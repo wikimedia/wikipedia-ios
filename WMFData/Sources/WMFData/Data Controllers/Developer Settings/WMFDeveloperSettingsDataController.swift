@@ -108,6 +108,11 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         set { saveFlag(.allowGestureZoomArticleWebview, newValue) }
     }
 
+    public var alsoZoomLeadImageWithArticleWebview: Bool {
+        get { loadFlag(.alsoZoomLeadImageWithArticleWebview) }
+        set { saveFlag(.alsoZoomLeadImageWithArticleWebview, newValue) }
+    }
+
     /// Debugging convenience: shows the Analytics Inspector pill over the app with the events the
     /// event pipeline receives.
     public var showAnalyticsInspector: Bool {
