@@ -2,25 +2,67 @@ name: Post to Phabricator
 
 on:
   pull_request:
-    types: [opened, closed]
+    types: [opened, closed, ready_for_review]
 
 jobs:
   post_to_phab:
     runs-on: ubuntu-latest
     steps:
-    - name: Post to Phabricator when pull request is opened or closed
-      if: ${{ github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'closed') }}
+    - name: Post to Phabricator when pull request is opened, closed or marked ready for review
       env:
         PR_BODY: ${{ github.event.pull_request.body }}
+        PR_URL: ${{ github.event.pull_request._links.html.href }}
+        PR_IS_DRAFT: ${{ github.event.pull_request.draft }}
+        ACTION: ${{ github.event.action }}
+        ACTOR: ${{ github.actor }}
+        MESSAGE_FILE: ${{ runner.temp }}/phab_message.txt
       run: |
-        message="${{ github.actor }} ${{ github.event.action }} ${{ github.event.pull_request._links.html.href }}"
         # Same acceptance as the release workflows (v2_deploy_*): a full URL, a URL
         # with no scheme, or a bare task ID, one or several, separated by spaces,
         # newlines or commas. "Bug: T12345" keeps working. "N/A" matches nothing.
-        python3 - <<'PYEOF' | while IFS= read -r line; do
+        # The Test Steps section is posted when QA can start: on opened (not draft)
+        # and on ready_for_review. A draft opening or a closing posts only the link.
+        python3 - <<'PYEOF' | { while IFS= read -r line; do
         import os
         import re
-        body = os.environ.get('PR_BODY', '')
+
+        body = os.environ.get('PR_BODY', '') or ''
+        action = os.environ['ACTION']
+        is_draft = os.environ.get('PR_IS_DRAFT') == 'true'
+
+        def test_steps(body):
+          body = re.sub(r'<!--.*?-->', '', body, flags=re.DOTALL)
+          match = re.search(
+            r'^#{1,6}\s*Test Steps\s*$(.*?)(?=^#{1,6}\s|\Z)',
+            body, re.IGNORECASE | re.MULTILINE | re.DOTALL
+          )
+          if not match:
+            return ''
+          steps = match.group(1).strip()
+          # The template placeholder ("1. ") alone counts as empty.
+          meaningful_lines = [
+            line for line in steps.splitlines()
+            if not re.fullmatch(r'\s*(\d+\.|[-*])?\s*', line)
+          ]
+          return steps if meaningful_lines else ''
+
+        steps = ''
+        if (action == 'opened' and not is_draft) or action == 'ready_for_review':
+          steps = test_steps(body)
+
+        if action == 'ready_for_review':
+          if not steps:
+            raise SystemExit(0)
+          message = f"{os.environ['ACTOR']} marked {os.environ['PR_URL']} as ready for review"
+        else:
+          message = f"{os.environ['ACTOR']} {action} {os.environ['PR_URL']}"
+
+        if steps:
+          message += f"\n\n**Test Steps**\n{steps}"
+
+        with open(os.environ['MESSAGE_FILE'], 'w') as message_file:
+          message_file.write(message)
+
         ids = []
         for section in re.findall(
           r'\*{0,2}Phabricator:\*{0,2}\s*((?:(?:https?://)?(?:phabricator\.wikimedia\.org/)?T\d+[\s,]*)+)',
@@ -32,10 +74,19 @@ jobs:
           print(f'T{i}')
         PYEOF
           echo "Processing: $line"
-          curl --header "User-Agent: GitHubPRBot/1.0 (https://phabricator.wikimedia.org/p/GitHubPRBot)" \
+          response=$(curl --silent --show-error \
+              --header "User-Agent: GitHubPRBot/1.0 (https://phabricator.wikimedia.org/p/GitHubPRBot)" \
               https://phabricator.wikimedia.org/api/maniphest.edit \
-              -d api.token=${{ secrets.PHAB_BOT_API_KEY }} \
-              -d transactions[0][type]=comment \
-              -d transactions[0][value]="${message}" \
-              -d objectIdentifier=${line}
+              --data-urlencode "api.token=${{ secrets.PHAB_BOT_API_KEY }}" \
+              --data-urlencode "transactions[0][type]=comment" \
+              --data-urlencode "transactions[0][value]@${MESSAGE_FILE}" \
+              --data-urlencode "objectIdentifier=${line}") || failed=1
+          echo "$response"
+          # Conduit answers HTTP 200 with an error_code on failure (e.g. no token on fork PRs).
+          if ! echo "$response" | python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("error_code") is None else 1)'; then
+            echo "::error::Could not comment on ${line}"
+            failed=1
+          fi
         done
+        exit ${failed:-0}
+        }
