@@ -18,6 +18,7 @@ import CoreData
     private let userDefaultsStore: WMFKeyValueStore?
     private let developerSettingsDataController: WMFDeveloperSettingsDataControlling
     private let experimentsDataController: WMFExperimentsDataController?
+    private let appStoreBuildNumber: Int?
 
     @objc public static let targetYear = 2026
     public static let appShareLink = "https://apps.apple.com/app/apple-store/id324715238?pt=208305&ct=yir_2026_share&mt=8"
@@ -52,7 +53,8 @@ import CoreData
     }
 
     public var config: WMFFeatureConfigResponse.Common.YearInReview? {
-        let remoteConfig = developerSettingsDataController.loadFeatureConfig()?.common.yir(year: Self.targetYear)
+        let featureConfig = developerSettingsDataController.loadFeatureConfig()
+        let remoteConfig = featureConfig?.common.yir(year: Self.targetYear)
 
         // TEMPORARY: while the developer force flag is on, use the remote entry, then the local copy.
         // The test wiki config has no `yirv2` entry, so a staging build uses the local copy. Builds
@@ -61,10 +63,32 @@ import CoreData
             return remoteConfig ?? WMFYearInReviewLocalConfig.year2026
         }
 
+        // Same rule as Android: without `yirMinAppVersion`, the App Store app does not show Year in Review.
+        if let appStoreBuildNumber {
+            let minAppVersion = featureConfig?.ios.yirMinAppVersion ?? Int.max
+            guard appStoreBuildNumber >= minAppVersion else {
+                return nil
+            }
+        }
+
         return remoteConfig
     }
 
-    public init(coreDataStore: WMFCoreDataStore? = WMFDataEnvironment.current.coreDataStore, userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore, developerSettingsDataController: WMFDeveloperSettingsDataControlling = WMFDeveloperSettingsDataController.shared, experimentStore: WMFKeyValueStore? = WMFDataEnvironment.current.sharedCacheStore) throws {
+    private static let appStoreBundleIdentifier = "org.wikimedia.wikipedia"
+
+    /// Nil for all builds other than the App Store app. Alpha, Staging and Experimental builds count
+    /// from different numbers, and local builds have build number 0, so `yirMinAppVersion` does not apply to them.
+    public static func appStoreBuildNumber(bundle: Bundle = .main) -> Int? {
+        guard bundle.bundleIdentifier == appStoreBundleIdentifier,
+              let buildString = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+              let buildNumber = Int(buildString),
+              buildNumber > 0 else {
+            return nil
+        }
+        return buildNumber
+    }
+
+    public init(coreDataStore: WMFCoreDataStore? = WMFDataEnvironment.current.coreDataStore, userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore, developerSettingsDataController: WMFDeveloperSettingsDataControlling = WMFDeveloperSettingsDataController.shared, experimentStore: WMFKeyValueStore? = WMFDataEnvironment.current.sharedCacheStore, appStoreBuildNumber: Int? = WMFYearInReviewDataController.appStoreBuildNumber()) throws {
 
         guard let coreDataStore else {
             throw WMFDataControllerError.coreDataStoreUnavailable
@@ -72,6 +96,7 @@ import CoreData
         self.coreDataStore = coreDataStore
         self.userDefaultsStore = userDefaultsStore
         self.developerSettingsDataController = developerSettingsDataController
+        self.appStoreBuildNumber = appStoreBuildNumber
         if let experimentStore {
             self.experimentsDataController = WMFExperimentsDataController(store: experimentStore)
         } else {

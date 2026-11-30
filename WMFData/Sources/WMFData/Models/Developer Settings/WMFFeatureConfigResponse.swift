@@ -156,6 +156,9 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
         /// The share of readers in the Discover experiment's control group, 0 to 100. Nil keeps
         /// the app default.
         public let discoverExperimentControlPercentage: Int?
+        /// The lowest build number (CFBundleVersion) of the App Store app that shows Year in Review.
+        /// Android reads the same key from `androidv1`.
+        public let yirMinAppVersion: Int?
         
         public struct HCaptcha: Codable, Sendable {
             public let baseURL: String
@@ -169,13 +172,14 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             public let editApiKey: String?
         }
 
-        public init(hCaptcha: HCaptcha?, visualEditorEnabled: Bool? = nil, semanticSearchLanguages: [String] = [], semanticSearchEnabled: Bool? = nil, discoverExperimentEnabled: Bool? = nil, discoverExperimentControlPercentage: Int? = nil) {
+        public init(hCaptcha: HCaptcha?, visualEditorEnabled: Bool? = nil, semanticSearchLanguages: [String] = [], semanticSearchEnabled: Bool? = nil, discoverExperimentEnabled: Bool? = nil, discoverExperimentControlPercentage: Int? = nil, yirMinAppVersion: Int? = nil) {
             self.hCaptcha = hCaptcha
             self.visualEditorEnabled = visualEditorEnabled
             self.semanticSearchLanguages = semanticSearchLanguages
             self.semanticSearchEnabled = semanticSearchEnabled
             self.discoverExperimentEnabled = discoverExperimentEnabled
             self.discoverExperimentControlPercentage = discoverExperimentControlPercentage
+            self.yirMinAppVersion = yirMinAppVersion
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -185,6 +189,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             case semanticSearchEnabled = "semanticSearchEnabledv2"
             case discoverExperimentEnabled
             case discoverExperimentControlPercentage
+            case yirMinAppVersion
         }
 
         public init(from decoder: Decoder) throws {
@@ -195,6 +200,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             semanticSearchEnabled = try container.decodeIfPresent(Bool.self, forKey: .semanticSearchEnabled)
             discoverExperimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .discoverExperimentEnabled)
             discoverExperimentControlPercentage = try container.decodeIfPresent(Int.self, forKey: .discoverExperimentControlPercentage)
+            yirMinAppVersion = try container.decodeIfPresent(Int.self, forKey: .yirMinAppVersion)
         }
     }
     
