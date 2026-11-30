@@ -1591,6 +1591,7 @@
 "wikitext-upload-save-terms-and-licenses-ccsa4" = "변경사항을 게시하면 당신은 $1이용 규약$2에 동의하며, 기여한 내용을 $3CC BY-SA 3.0$4 라이선스와 $5GFDL$6로 배포하는데 동의하는 것으로 간주합니다. 또한 기여한 문서에 대한 하이퍼링크나 URL을 이용하여 크리에이티브 커먼즈 라이선스로 저작권 표시를 하는 것으로 충분하다는데 동의하는 것으로 간주합니다. 이 동의는 철회할 수 없습니다.";
 "wikitext-upload-save-terms-name" = "이용 약관";
 "wmf-localizations-tests-nonexistent-key" = "폴백";
+"year-in-review-2026-highlights-rank" = "($1)";
 "year-in-review-2026-login-prompt-collective-title" = "위키백과는 계정을 만드는 것이 더 좋습니다";
 "year-in-review-button-title" = "올해를 돌아보면서";
 "year-in-review-feature-announcement-title-personalized" = "당신의 위키백과 연말 결산을 살펴보세요";

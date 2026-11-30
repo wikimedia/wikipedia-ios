@@ -809,8 +809,15 @@
 "home-button-home-accessibility-label" = "Вікіпедія, повернутися на Головну сторінку";
 "home-button-saved-accessibility-label" = "Вікіпедіє, повернутися до Збереженого";
 "home-card-more-options-accessibility-label" = "Більше опцій";
+"home-community-disclaimer" = "Контент та ресурси, відібрані спільнотою Вікімедіа та про неї.";
+"home-community-error-title" = "Не вдалося завантажити вміст";
+"home-community-more-on-this-day" = "Більше за цей день";
+"home-community-more-top-read" = "Більше найчитанішого";
+"home-community-picture-of-the-day-hint" = "Відкриває картинку на повний екрані, з описом і ліцензією.";
 "home-community-see-past-content" = "Переглянути давніший контент спільноти";
 "home-community-tab-title" = "Спільнота";
+"home-community-today-date-header" = "Сьогодні $1";
+"home-community-top-read-past-subtitle" = "Що було в тренді у Вікіпедії того дня";
 "home-empty-community-feed-subtitle" = "Увімкніть модулі $1«Спільнота»$2, щоб почати переглядати контент, курований учасниками руху Вікімедіа.";
 "home-empty-feed-manage-modules-button" = "Керування модулями";
 "home-empty-feed-title" = "Ваша стрічка порожня";
@@ -861,6 +868,7 @@
 "home-for-you-next-module-accessibility-action" = "Наступний модуль";
 "home-for-you-previous-module-accessibility-action" = "Попередній модуль";
 "home-for-you-tab-title" = "Для вас";
+"home-manage-languages-title" = "Керування мовами";
 "home-menu-hide-module" = "Приховати модуль";
 "home-more-like-footer" = "Більше схожого на $1";
 "home-nearby-footer" = "Більше місць поблизу";
@@ -1354,6 +1362,13 @@
 "search-button-accessibility-label" = "Пошук по Вікіпедії";
 "search-clear-title" = "Очистити";
 "search-field-placeholder-text" = "Пошук по Вікіпедії";
+"search-interleaved-info-experiment" = "Це експеримент, який допоможе нам поліпшити пошук.";
+"search-interleaved-info-summary" = "Деякі результати містять уривки, взяті зі статей, які люди досліджували, писали та редагували, кожна з яких підкріплена посиланнями на джерела, які ви можете перевірити.";
+"search-interleaved-info-turn-off" = "Вимкнути функцію";
+"search-interleaved-results-feedback-question" = "Чи цей результат релевантний?";
+"search-interleaved-results-feedback-thumbs-down-accessibility" = "Ні";
+"search-interleaved-results-feedback-thumbs-up-accessibility" = "Так";
+"search-interleaved-results-info-accessibility-label" = "Про ці результати";
 "search-interleaved-results-lead-section" = "Вступ";
 "search-recent-clear-confirmation-heading" = "Вилучити всі недавні пошукові запити?";
 "search-recent-clear-confirmation-sub-heading" = "Цю дію скасувати не можна!";
