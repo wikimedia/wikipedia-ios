@@ -74,15 +74,17 @@ extension CommunityFeedRobot {
     }
 
     /// The first section is today. Its header ends with today's date, in the format of the feed
-    /// language, so the check looks for today's day of the month and year.
+    /// language, so the check looks for today's day of the month and year as whole numbers in the label.
+    /// A substring check is not sufficient: "20" is in "2026".
     @discardableResult
     func assertTodayHeaderVisible(file: StaticString = #filePath, line: UInt = #line) -> Self {
         let header = dateHeaders.firstMatch
         base.assertExists(header, timeout: 30, description: "Community date header", file: file, line: line)
         let today = Calendar(identifier: .gregorian).dateComponents([.day, .year], from: Date())
         let label = header.label
+        let numbers = label.split(whereSeparator: { !$0.isASCII || !$0.isNumber }).compactMap { Int($0) }
         XCTAssertTrue(
-            label.contains(String(today.day ?? 0)) && label.contains(String(today.year ?? 0)),
+            numbers.contains(today.day ?? 0) && numbers.contains(today.year ?? 0),
             "Expected the first Community date header to show today, but it shows '\(label)'.",
             file: file,
             line: line
