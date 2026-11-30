@@ -375,6 +375,10 @@ public final class WMFDonationReminderDataController: Sendable {
             return nil
         }
 
+        guard forcedAssignment != nil || isExperimentOpenToReader else {
+            return nil
+        }
+
         let experimentsDataController = WMFExperimentsDataController(store: experimentStore)
         let bucketValue = try experimentsDataController.determineBucketForExperiment(.donationReminderV4, withPercentage: Self.experimentGroupPercentage)
 
@@ -403,7 +407,8 @@ public final class WMFDonationReminderDataController: Sendable {
             return developerSettingsForcedAssignment
         }
 
-        guard let experimentStore else {
+        guard isExperimentOpenToReader,
+              let experimentStore else {
             return nil
         }
 
@@ -444,6 +449,19 @@ public final class WMFDonationReminderDataController: Sendable {
 
         try? userDefaultsStore?.save(key: WMFUserDefaultsKey.donationReminderGroupAssignedLogged.rawValue, value: true)
         return true
+    }
+
+    /// True when the remote feature config lets new readers into the experiment, or when the reader is already in it.
+    /// A reader is in the experiment after the first Maybe Later tap on the experiment banner.
+    /// A config without `iosv1.donationReminderExperimentEnabled`, or a config older than four hours, keeps new readers out.
+    /// A reader with a group but without a Maybe Later tap is not in the experiment. That reader sees the usual campaign banner.
+    private var isExperimentOpenToReader: Bool {
+        if WMFDeveloperSettingsDataController.shared.loadFeatureConfig()?.ios.donationReminderExperimentEnabled == true {
+            return true
+        }
+
+        let isGroupAssignedLogged: Bool? = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.donationReminderGroupAssignedLogged.rawValue)
+        return isGroupAssignedLogged ?? false
     }
 
     // Overrides assignment at read time only, so the persisted bucket survives
