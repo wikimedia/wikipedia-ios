@@ -2,6 +2,7 @@
 // Exported from translatewiki.net
 // Author: Aftab1995
 // Author: Aftabuzzaman
+// Author: Amirhusenjihed
 // Author: Ankan
 // Author: Bodhisattwa
 // Author: Borhan
@@ -367,6 +368,10 @@
 "search-button-accessibility-label" = "উইকিপিডিয়া অনুসন্ধান";
 "search-clear-title" = "পরিষ্কার করুন";
 "search-field-placeholder-text" = "উইকিপিডিয়া অনুসন্ধান";
+"search-interleaved-info-experiment" = "এটি অনুসন্ধান ব্যবস্থা উন্নত করার একটি পরীক্ষা।";
+"search-interleaved-info-summary" = "কিছু ফলাফলে এমন সব প্রবন্ধ থেকে নেওয়া অংশ অন্তর্ভুক্ত থাকে, যেগুলো মানুষের গবেষণা, রচনা ও সম্পাদনার মাধ্যমে তৈরি এবং যার প্রত্যেকটির সমর্থনে যাচাইযোগ্য তথ্যসূত্র দেওয়া থাকে।";
+"search-interleaved-info-turn-off" = "বৈশিষ্ট্য বন্ধ করুন";
+"search-interleaved-results-info-accessibility-label" = "এই ফলাফলগুলো সম্পর্কে";
 "search-recent-clear-confirmation-heading" = "সাম্প্রতিক সব অনুসন্ধান মুছে ফেলবেন?";
 "search-recent-clear-confirmation-sub-heading" = "এই ক্রিয়াটি পূর্বাবস্থায় ফেরানো যাবে না!";
 "search-recent-clear-delete-all" = "সব মুছে ফেলুন";

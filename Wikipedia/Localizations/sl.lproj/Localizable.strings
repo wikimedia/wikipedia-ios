@@ -519,8 +519,15 @@
 "history-clear-delete-all" = "Da, izbriši vse";
 "history-title" = "Zgodovina";
 "home-button-saved-accessibility-label" = "Wikipedija, nazaj na Shranjeno";
+"home-community-disclaimer" = "Vsebina in viri, ki jih je izbrala skupnost Wikimedie in o njej.";
+"home-community-error-title" = "Vsebine ni bilo mogoče naložiti";
+"home-community-more-on-this-day" = "VEč na ta dan";
+"home-community-more-top-read" = "Več najbolj branega";
+"home-community-picture-of-the-day-hint" = "Odpre sliko v celozaslonskem načinu, skupaj z njenim opisom in licenco.";
 "home-community-see-past-content" = "Oglejte si preteklo vsebino skupnosti";
 "home-community-tab-title" = "Skupnost";
+"home-community-today-date-header" = "Danes – $1";
+"home-community-top-read-past-subtitle" = "Kaj je bilo tisti dan v trendu v Wikipediji";
 "home-feed-for-you-settings-header" = "Če modul izklopite, ga skrijete v viru »Za vas«. Tukaj ga lahko kadar koli znova omogočite.";
 "home-feed-interests-deselect-all" = "Odizberi vse";
 "home-feed-interests-header-title" = "Kaj vas zanima?";
@@ -528,6 +535,7 @@
 "home-feed-modules-top-read-subtitle" = "Kaj je danes v trendu v Wikipediji";
 "home-feed-settings-for-you-section-title" = "Za vas";
 "home-for-you-tab-title" = "Za vas";
+"home-manage-languages-title" = "Upravljaj jezike";
 "home-menu-hide-module" = "Skrij modul";
 "home-more-like-footer" = "Več kot $1";
 "home-nearby-footer" = "Več krajev blizu vaše lokacije";
@@ -953,6 +961,13 @@
 "search-button-accessibility-label" = "Preišči Wikipedijo";
 "search-clear-title" = "Počisti";
 "search-field-placeholder-text" = "Preiščite Wikipedijo";
+"search-interleaved-info-experiment" = "To je eksperiment, ki nam bo pomagal izboljšati iskanje.";
+"search-interleaved-info-summary" = "Nekateri zadetki vključujejo odlomke iz člankov, ki so jih ljudje raziskovali, napisali in urejali, pri čemer je vsak od dnjih podprt z navedenimi viri, ki jih lahko preverite.";
+"search-interleaved-info-turn-off" = "IZklopi možnost";
+"search-interleaved-results-feedback-question" = "Je ta rezultat relevanten?";
+"search-interleaved-results-feedback-thumbs-down-accessibility" = "Ne";
+"search-interleaved-results-feedback-thumbs-up-accessibility" = "Da";
+"search-interleaved-results-info-accessibility-label" = "O teh zadetkih";
 "search-interleaved-results-lead-section" = "Uvod";
 "search-recent-clear-confirmation-heading" = "Želite izbrisati vsa nedavna iskanja?";
 "search-recent-clear-confirmation-sub-heading" = "Tega dejanja ni mogoče razveljaviti!";

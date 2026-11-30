@@ -697,7 +697,7 @@
 "image-gallery-unknown-owner" = "Auteur onbekannt.";
 "image-rec-add-image-title" = "Dëst Bild derbäisetzen?";
 "image-rec-empty-title" = "Fir de Moment hu mir keng weider Billervirschléi fir Iech.";
-"image-rec-error-subtitle" = "Et ass eppes schif gaangen.";
+"image-rec-error-subtitle" = "Et ass eppes schifgaangen.";
 "image-rec-error-title" = "Säit konnt net geluede ginn";
 "image-rec-onboarding-item-1-body" = "Decidéiert, ob ee virgeschloent Bild an ee Wikipediaartikel derbäigesat soll ginn.";
 "image-rec-onboarding-item-1-title" = "E Virschlag weisen";
@@ -1086,6 +1086,7 @@
 "search-interleaved-results-feedback-question" = "Ass dëst Resultat relevant?";
 "search-interleaved-results-feedback-thumbs-down-accessibility" = "Nee";
 "search-interleaved-results-feedback-thumbs-up-accessibility" = "Jo";
+"search-interleaved-results-info-accessibility-label" = "Iwwer dës Resultater";
 "search-recent-clear-confirmation-heading" = "All rezent Ufroe fir ze siche läschen?";
 "search-recent-clear-confirmation-sub-heading" = "Dës Aktioun kann net réckgängeg gemaach ginn!";
 "search-recent-clear-delete-all" = "All läschen";
@@ -1099,7 +1100,7 @@
 "search-semantic-results-contributors" = "{{PLURAL:$1|$1 Contributeur|$1 Contributeuren}}";
 "search-semantic-results-empty-title" = "Keng Resultater fir dës Sich";
 "search-semantic-results-error-subtitle" = "Probéiert wgl. nach eng Kéier.";
-"search-semantic-results-error-title" = "Et ass eppes schif gaangen";
+"search-semantic-results-error-title" = "Et ass eppes schifgaangen";
 "search-semantic-results-last-updated" = "Fir d'lescht aktualiséiert de(n) $1";
 "search-semantic-results-rate-limited-subtitle" = "Waart een Ament a probéiert dann nach eng Kéier.";
 "search-semantic-results-rate-limited-title" = "Ze vill Sichufroen";
@@ -1201,7 +1202,7 @@
 "talk-page-discussion-unread-accessibility-label" = "Net gelies";
 "talk-page-error-alert-subtitle" = "D'App krut eng onerwaart Äntwert vum Server. Probéiert wgl. méi spéit nach eng Kéier.";
 "talk-page-error-alert-title" = "Onerwaarte Feeler";
-"talk-page-error-loading-subtitle" = "Et ass eppes schif gaangen.";
+"talk-page-error-loading-subtitle" = "Et ass eppes schifgaangen.";
 "talk-page-error-loading-title" = "Diskussiounssäit konnt net geluede ginn";
 "talk-page-find-in-page-button" = "Op der Säit sichen";
 "talk-page-overflow-menu-accessibility" = "Méi Diskussiounssäitenoptiounen";
@@ -1347,7 +1348,7 @@
 "which-came-first-correct-feedback" = "Richteg!";
 "which-came-first-correct-feedback2" = "+1 Punkt";
 "which-came-first-current-streak-label" = "aktuell Serie";
-"which-came-first-error-title" = "Et ass eppes schif gaangen";
+"which-came-first-error-title" = "Et ass eppes schifgaangen";
 "which-came-first-footer-a11y" = "Fro $1 vu(n) $2";
 "which-came-first-games-played-label" = "Spiller gespillt";
 "which-came-first-incorrect-answer-a11y" = "Falsch Äntwert";

@@ -4,6 +4,7 @@
 // Author: Anzx
 // Author: Nayvik
 // Author: Nemo bis
+// Author: Srf123
 // Author: VASANTH S.N.
 // Author: Vikashegde
 // Author: Vishwanatha Badikana
@@ -58,10 +59,8 @@
 "description-help-about-title" = "ಕುರಿತು";
 "description-help-more-info-title" = "ಹೆಚ್ಚಿನ ಮಾಹಿತಿ";
 "description-help-tips-for-example" = "ಉದಾಹರಣೆಗೆ:";
-// Fuzzy
-"diff-compare-header-from-info-heading" = "ಇಂದ:";
-// Fuzzy
-"diff-compare-header-to-info-heading" = "ಗೆ:";
+"diff-compare-header-from-info-heading" = "ಹಿಂದಿನ ಸಂಪಾದನೆ";
+"diff-compare-header-to-info-heading" = "ತೋರಿಸಲಾದ ಸಂಪಾದನೆ";
 "diff-context-lines-collapsed-button-title" = "ತೋರಿಸು";
 "diff-context-lines-expanded-button-title" = "ಅಡಗಿಸು";
 "diff-paragraph-moved-direction-down" = "ಕೆಳಗೆ";
@@ -96,6 +95,7 @@
 "forgot-password-username-or-email-title" = "ಅಥವಾ";
 "history-clear-delete-all" = "ಹೌದು, ಎಲ್ಲವನ್ನೂ ಅಳಿಸು";
 "history-title" = "ಇತಿಹಾಸ";
+"home-community-today-date-header" = "ಇಂದು - $1";
 "in-the-news-sub-title-from-language-wikipedia" = "$1 ವಿಕಿಪೀಡಿಯದಿಂದ";
 "in-the-news-sub-title-from-wikipedia" = "ವಿಕಿಪೀಡಿಯದಿಂದ";
 "in-the-news-title" = "ಸುದ್ದಿಯಲ್ಲಿ";
@@ -116,6 +116,9 @@
 "navbar-title-mode-edit-wikitext-preview" = "ಮುನ್ನೋಟ";
 "page-protected-can-not-edit-title" = "ಈ ಪುಟವನ್ನು ಸಂರಕ್ಷಿಸಲಾಗಿದೆ";
 "search-field-placeholder-text" = "ವಿಕಿಪೀಡಿಯ ಹುಡುಕು";
+"search-interleaved-results-feedback-thumbs-down-accessibility" = "ಇಲ್ಲ";
+"search-interleaved-results-feedback-thumbs-up-accessibility" = "ಹೌದು";
+"search-interleaved-results-info-accessibility-label" = "ಈ ಫಲಿತಾಂಶಗಳ ಬಗ್ಗೆ";
 "search-recent-clear-delete-all" = "ಎಲ್ಲವನ್ನೂ ಅಳಿಸಿ";
 "search-title" = "ಹುಡುಕಿ";
 "table-of-contents-close-accessibility-hint" = "ಮುಚ್ಚಿ";
