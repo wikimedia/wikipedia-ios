@@ -789,9 +789,8 @@ final class WMFDonationReminderDataControllerTests {
     @Test
     func readerAfterMaybeLaterKeepsTheReminderAndTheWrapUpWhenTheRemoteFlagTurnsOff() async throws {
         try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
-            WMFDeveloperSettingsDataController.shared.forceDonationReminderExperimentAssignment = .groupB
-            try assignExperiment(campaignCurrencyCode: "USD")
-            WMFDeveloperSettingsDataController.shared.forceDonationReminderExperimentAssignment = nil
+            try saveStoredBucket(.donationReminderV4GroupE)
+            #expect(try assignExperiment(campaignCurrencyCode: "USD") == .groupB)
             #expect(controller.markGroupAssignedLoggedIfNeeded())
             try await changeRemoteConfig(donationReminderExperimentEnabled: nil)
 
@@ -934,6 +933,12 @@ final class WMFDonationReminderDataControllerTests {
         let ios = WMFFeatureConfigResponse.IOS(hCaptcha: nil, donationReminderExperimentEnabled: donationReminderExperimentEnabled)
         let config = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: ios, cachedDate: Date())
         try sharedCacheStore.save(key: "Developer Settings", "AppsFeatureConfig", value: config)
+    }
+
+    /// Saves the experiment bucket directly. The developer settings force changes only the returned group, not the saved bucket.
+    private func saveStoredBucket(_ bucketValue: WMFExperimentsDataController.BucketValue) throws {
+        let experimentStore = try #require(WMFDataEnvironment.current.sharedCacheStore)
+        try WMFExperimentsDataController(store: experimentStore).determineBucketForExperiment(.donationReminderV4, withPercentage: WMFDonationReminderDataController.experimentGroupPercentage, forceValue: bucketValue)
     }
 
     /// Changes the remote flag during a test. The reset removes the config that the developer settings keep in memory.

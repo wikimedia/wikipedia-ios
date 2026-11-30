@@ -129,7 +129,7 @@ public final class WMFDonationReminderDataController: Sendable {
     private var userDefaultsStore: WMFKeyValueStore? { WMFDataEnvironment.current.userDefaultsStore }
     private var experimentStore: WMFKeyValueStore? { WMFDataEnvironment.current.sharedCacheStore }
 
-    private static let experimentGroupPercentage = 33
+    static let experimentGroupPercentage = 33
 
     private let stateLock = NSLock()
 
