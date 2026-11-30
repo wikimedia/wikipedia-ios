@@ -37,6 +37,25 @@ final class SavedArticleDownloadProgressObserverTests: XCTestCase {
         try? await Task.sleep(for: .seconds(seconds))
     }
 
+    /// Waits for a change of the pill. A fixed wait fails on a slow CI runner, where the observer's
+    /// timer can fire after the wait ends. Use the fixed wait only before a check that nothing changed.
+    private func waitUntil(
+        _ description: String,
+        timeout: Double = 5,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: () -> Bool
+    ) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            guard Date() < deadline else {
+                XCTFail("Timed out after \(timeout) seconds: \(description)", file: file, line: line)
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
     private func makeObserver() -> SavedArticleDownloadProgressObserver {
         SavedArticleDownloadProgressObserver(
             viewModel: viewModel,
@@ -62,17 +81,14 @@ final class SavedArticleDownloadProgressObserverTests: XCTestCase {
         await wait(seconds: 0.5)
         XCTAssertFalse(viewModel.isVisible, "too early")
 
-        await wait(seconds: WMFMinProgressDurationBeforeShowingProgressUI)
-        XCTAssertTrue(viewModel.isVisible, "a download still running after the minimum duration shows the pill")
+        await waitUntil("a download still running after the minimum duration shows the pill") { viewModel.isVisible }
 
         progress.completedUnitCount = 2
-        await wait(seconds: 0.1)
-        XCTAssertEqual(viewModel.fractionCompleted, 2.0 / 3.0, accuracy: 0.001)
+        await waitUntil("the bar shows two of three articles") { abs(viewModel.fractionCompleted - 2.0 / 3.0) < 0.001 }
         XCTAssertTrue(viewModel.isVisible)
 
         progress.completedUnitCount = 3
-        await wait(seconds: 0.1)
-        XCTAssertFalse(viewModel.isVisible, "a finished download hides the pill")
+        await waitUntil("a finished download hides the pill") { !viewModel.isVisible }
     }
 
     func testPillStaysHiddenWhenTheDownloadFinishesEarly() async {
@@ -85,12 +101,10 @@ final class SavedArticleDownloadProgressObserverTests: XCTestCase {
 
     func testANewProgressObjectHidesThePillAndRestartsTheClock() async {
         _ = startBatch(of: 2)
-        await wait(seconds: WMFMinProgressDurationBeforeShowingProgressUI + 0.3)
-        XCTAssertTrue(viewModel.isVisible)
+        await waitUntil("a running download shows the pill") { viewModel.isVisible }
 
         ProgressContainer.shared.articleFetcherProgress = Progress.discreteProgress(totalUnitCount: -1)
-        await wait(seconds: 0.1)
-        XCTAssertFalse(viewModel.isVisible, "the fetcher resets its progress when a batch ends")
+        await waitUntil("the fetcher resets its progress when a batch ends") { !viewModel.isVisible }
     }
 
     // MARK: - First reading list sync
@@ -101,8 +115,7 @@ final class SavedArticleDownloadProgressObserverTests: XCTestCase {
         await wait(seconds: 0.5)
         XCTAssertFalse(viewModel.isVisible, "too early")
 
-        await wait(seconds: WMFMinProgressDurationBeforeShowingProgressUI)
-        XCTAssertTrue(viewModel.isVisible, "a pending first sync shows the pill without a download")
+        await waitUntil("a pending first sync shows the pill without a download") { viewModel.isVisible }
         XCTAssertEqual(viewModel.fractionCompleted, 0)
     }
 
@@ -111,35 +124,30 @@ final class SavedArticleDownloadProgressObserverTests: XCTestCase {
         observer = makeObserver()
         let progress = startBatch(of: 4)
         progress.completedUnitCount = 2
-        await wait(seconds: WMFMinProgressDurationBeforeShowingProgressUI + 0.3)
-        XCTAssertTrue(viewModel.isVisible)
+        await waitUntil("a pending first sync shows the pill") { viewModel.isVisible }
         XCTAssertEqual(viewModel.fractionCompleted, 0, "the total still grows while the sync creates articles")
 
         initialSyncIsPending = false
         postSyncDidFinish()
-        await wait(seconds: 0.1)
+        await waitUntil("the bar shows the download after the first sync") { abs(viewModel.fractionCompleted - 0.5) < 0.001 }
         XCTAssertTrue(viewModel.isVisible, "the download keeps the pill")
-        XCTAssertEqual(viewModel.fractionCompleted, 0.5, accuracy: 0.001)
     }
 
     func testPillHidesWhenTheFirstSyncEndsWithoutADownload() async {
         initialSyncIsPending = true
         observer = makeObserver()
-        await wait(seconds: WMFMinProgressDurationBeforeShowingProgressUI + 0.3)
-        XCTAssertTrue(viewModel.isVisible)
+        await waitUntil("a pending first sync shows the pill") { viewModel.isVisible }
 
         initialSyncIsPending = false
         postSyncDidFinish()
-        await wait(seconds: 0.1)
-        XCTAssertFalse(viewModel.isVisible)
+        await waitUntil("the first sync ends without a download, so the pill hides") { !viewModel.isVisible }
     }
 
     func testPillStaysWhenTheFirstSyncStopsForABusyServer() async {
         initialSyncIsPending = true
         serverIsBusy = true
         observer = makeObserver()
-        await wait(seconds: WMFMinProgressDurationBeforeShowingProgressUI + 0.3)
-        XCTAssertTrue(viewModel.isVisible)
+        await waitUntil("a pending first sync shows the pill") { viewModel.isVisible }
 
         postSyncDidFinish(error: URLError(.unknown))
         await wait(seconds: 0.1)
@@ -149,15 +157,12 @@ final class SavedArticleDownloadProgressObserverTests: XCTestCase {
     func testPillHidesWhenTheFirstSyncFailsForAnotherReasonUntilTheNextSync() async {
         initialSyncIsPending = true
         observer = makeObserver()
-        await wait(seconds: WMFMinProgressDurationBeforeShowingProgressUI + 0.3)
-        XCTAssertTrue(viewModel.isVisible)
+        await waitUntil("a pending first sync shows the pill") { viewModel.isVisible }
 
         postSyncDidFinish(error: URLError(.notConnectedToInternet))
-        await wait(seconds: 0.1)
-        XCTAssertFalse(viewModel.isVisible, "an offline sync waits for the next sync")
+        await waitUntil("an offline sync waits for the next sync") { !viewModel.isVisible }
 
         postSyncDidStart()
-        await wait(seconds: WMFMinProgressDurationBeforeShowingProgressUI + 0.3)
-        XCTAssertTrue(viewModel.isVisible, "the next sync shows the pill again")
+        await waitUntil("the next sync shows the pill again") { viewModel.isVisible }
     }
 }
