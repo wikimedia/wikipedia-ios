@@ -1,6 +1,6 @@
 import Foundation
 
-/// TEMPORARY: a local copy of the 2026 entry of the remote feature config (`commonv1.yirv2` in
+/// TEMPORARY: a local copy of the 2026 entry of the remote feature config (`commonv1.yirv3` in
 /// `feed/configuration`). `WMFYearInReviewDataController.config` uses it only while the
 /// `forceYiREntryPoint2026` developer setting is on and the remote config has no 2026 entry, for
 /// example in a staging build or before the first fetch.

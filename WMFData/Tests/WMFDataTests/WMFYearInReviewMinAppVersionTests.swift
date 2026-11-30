@@ -91,7 +91,7 @@ final class WMFYearInReviewMinAppVersionTests: XCTestCase {
     // MARK: - Decoding
 
     func testDecodesMinimumFromIOSConfig() throws {
-        let json = #"{"commonv1": {"yirv2": []}, "iosv1": {"yirMinAppVersion": 6194}, "androidv1": {"yirMinAppVersion": 50610}}"#
+        let json = #"{"commonv1": {"yirv3": []}, "iosv1": {"yirMinAppVersion": 6194}, "androidv1": {"yirMinAppVersion": 50610}}"#
         let config = try JSONDecoder().decode(WMFFeatureConfigResponse.self, from: Data(json.utf8))
         XCTAssertEqual(config.ios.yirMinAppVersion, 6194)
 

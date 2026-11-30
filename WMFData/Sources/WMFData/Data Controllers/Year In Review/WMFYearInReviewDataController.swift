@@ -57,7 +57,7 @@ import CoreData
         let remoteConfig = featureConfig?.common.yir(year: Self.targetYear)
 
         // TEMPORARY: while the developer force flag is on, use the remote entry, then the local copy.
-        // The test wiki config has no `yirv2` entry, so a staging build uses the local copy. Builds
+        // The test wiki config has no `yirv3` entry, so a staging build uses the local copy. Builds
         // without the flag use only the remote entry, so the remote config still controls launch.
         if developerSettingsDataController.forceYiREntryPoint2026 {
             return remoteConfig ?? WMFYearInReviewLocalConfig.year2026
