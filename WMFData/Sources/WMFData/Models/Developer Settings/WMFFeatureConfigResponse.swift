@@ -132,13 +132,14 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             self.yir = yir
         }
 
-        // Older apps read `yir`, which is now empty, so they do not show an incomplete 2026 Year
-        // in Review. This app reads only `yirv2`.
+        // Each key belongs to a group of app versions. Apps up to 2026.11.24 read `yir` or `yirv2`,
+        // and cannot read `iosv1.yirMinAppVersion`. This app reads only `yirv3`, so the remote
+        // config can turn off Year in Review for the older apps and keep it for this one.
         enum CodingKeys: String, CodingKey {
-            case yir = "yirv2"
+            case yir = "yirv3"
         }
 
-        // A config without `yirv2`, such as the test wiki config, must still decode, because the
+        // A config without `yirv3`, such as the test wiki config, must still decode, because the
         // other features read the same response.
         public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -159,6 +160,9 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
         /// Lets new readers into the donation reminder experiment. Nil keeps new readers out.
         /// Readers who are already in the experiment continue.
         public let donationReminderExperimentEnabled: Bool?
+        /// The lowest build number (CFBundleVersion) of the App Store app that shows Year in Review.
+        /// Android reads the same key from `androidv1`.
+        public let yirMinAppVersion: Int?
         
         public struct HCaptcha: Codable, Sendable {
             public let baseURL: String
@@ -172,7 +176,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             public let editApiKey: String?
         }
 
-        public init(hCaptcha: HCaptcha?, visualEditorEnabled: Bool? = nil, semanticSearchLanguages: [String] = [], semanticSearchEnabled: Bool? = nil, discoverExperimentEnabled: Bool? = nil, discoverExperimentControlPercentage: Int? = nil, donationReminderExperimentEnabled: Bool? = nil) {
+        public init(hCaptcha: HCaptcha?, visualEditorEnabled: Bool? = nil, semanticSearchLanguages: [String] = [], semanticSearchEnabled: Bool? = nil, discoverExperimentEnabled: Bool? = nil, discoverExperimentControlPercentage: Int? = nil, donationReminderExperimentEnabled: Bool? = nil, yirMinAppVersion: Int? = nil) {
             self.hCaptcha = hCaptcha
             self.visualEditorEnabled = visualEditorEnabled
             self.semanticSearchLanguages = semanticSearchLanguages
@@ -180,6 +184,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             self.discoverExperimentEnabled = discoverExperimentEnabled
             self.discoverExperimentControlPercentage = discoverExperimentControlPercentage
             self.donationReminderExperimentEnabled = donationReminderExperimentEnabled
+            self.yirMinAppVersion = yirMinAppVersion
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -190,6 +195,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             case discoverExperimentEnabled
             case discoverExperimentControlPercentage
             case donationReminderExperimentEnabled
+            case yirMinAppVersion
         }
 
         public init(from decoder: Decoder) throws {
@@ -201,6 +207,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             discoverExperimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .discoverExperimentEnabled)
             discoverExperimentControlPercentage = try container.decodeIfPresent(Int.self, forKey: .discoverExperimentControlPercentage)
             donationReminderExperimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .donationReminderExperimentEnabled)
+            yirMinAppVersion = try container.decodeIfPresent(Int.self, forKey: .yirMinAppVersion)
         }
     }
     
