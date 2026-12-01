@@ -31,19 +31,68 @@ import WMF
         return keys
     }
 
-    // Returns deleted URLs
+    /// An article that the first phase found, and that the second phase deletes.
+    @objc(WMFArticleDeletionCandidate) final class ArticleDeletionCandidate: NSObject {
+        let key: String
+        let objectID: NSManagedObjectID
+
+        init(key: String, objectID: NSManagedObjectID) {
+            self.key = key
+            self.objectID = objectID
+        }
+    }
+
     // Note: A cleanupLevel of high will attempt to do additional scrubbing in the case of vandalism.
     // The caller must own the queue of the context. Do not use the main queue view context.
-    @discardableResult @objc func performHousekeeping(on moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel) throws -> [URL] {
-        
+    //
+    // The first phase deletes the stale content groups and announcements, then returns the
+    // articles that no group refers to. It deletes no article. The caller then reads the keys
+    // of the articles in use again, because the user can open an article during this phase,
+    // and gives them to `deleteArticles`.
+    @discardableResult @objc func planHousekeeping(on moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel) throws -> [ArticleDeletionCandidate] {
+
         if cleanupLevel == .high {
             moc.navigationState = nil
         }
-        
-        let urls = try deleteStaleUnreferencedArticles(moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: cleanupLevel)
+
+        let candidates = try findStaleUnreferencedArticles(moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: cleanupLevel)
 
         try deleteAnnouncements(moc)
 
+        return candidates
+    }
+
+    /// Deletes the candidates of the first phase, but not the articles in `excludedArticleKeys`.
+    /// Returns the URLs of the deleted articles. The caller must own the queue of the context.
+    @discardableResult @objc func deleteArticles(_ candidates: [ArticleDeletionCandidate], excludedArticleKeys: Set<String>, on moc: NSManagedObjectContext) throws -> [URL] {
+
+        var urls: [URL] = []
+
+        for candidate in candidates {
+            guard !excludedArticleKeys.contains(candidate.key),
+                  let article = try? moc.existingObject(with: candidate.objectID) as? WMFArticle else {
+                continue
+            }
+            moc.delete(article)
+            guard let url = article.url else {
+                continue
+            }
+            urls.append(url)
+        }
+
+        if moc.hasChanges {
+            try moc.save()
+        }
+
+        return urls
+    }
+
+    /// Does both phases on one context. The caller reads no new keys between them, thus use
+    /// this only when no article can come on screen during the pass.
+    @discardableResult @objc func performHousekeeping(on moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel) throws -> [URL] {
+        let candidates = try planHousekeeping(on: moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: cleanupLevel)
+        let urls = try deleteArticles(candidates, excludedArticleKeys: excludedArticleKeys, on: moc)
+        postDidCompleteNotification()
         return urls
     }
     
@@ -61,7 +110,7 @@ import WMF
         }
     }
 
-    private func deleteStaleUnreferencedArticles(_ moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel = .low) throws -> [URL] {
+    private func findStaleUnreferencedArticles(_ moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel = .low) throws -> [ArticleDeletionCandidate] {
         
         /**
  
@@ -166,15 +215,14 @@ import WMF
             - Items with `isExcludedFromFeed == YES` need to stay in the database so that they will continue to be excluded from the feed
         */
         
-        var urls: [URL] = []
+        var candidates: [ArticleDeletionCandidate] = []
 
         // The high level deletes no articles. The earlier `isFault` test gave the same result.
         guard cleanupLevel != .high else {
             if moc.hasChanges {
                 try moc.save()
             }
-            postDidCompleteNotification()
-            return urls
+            return candidates
         }
 
         // Read only the key and the object ID of each candidate, and apply the limit after the referenced keys are removed.
@@ -190,40 +238,28 @@ import WMF
         candidatesFetchRequest.resultType = .dictionaryResultType
         candidatesFetchRequest.propertiesToFetch = ["key", objectIDDescription]
 
-        var objectIDsToDelete: [NSManagedObjectID] = []
-        for candidate in try moc.fetch(candidatesFetchRequest) {
-            guard let key = candidate["key"] as? String, !referencedArticleKeys.contains(key),
-                  let objectID = candidate["objectID"] as? NSManagedObjectID else {
+        for row in try moc.fetch(candidatesFetchRequest) {
+            guard let key = row["key"] as? String, !referencedArticleKeys.contains(key),
+                  let objectID = row["objectID"] as? NSManagedObjectID else {
                 continue
             }
-            objectIDsToDelete.append(objectID)
-            if objectIDsToDelete.count >= Self.articleDeletionLimit {
+            candidates.append(ArticleDeletionCandidate(key: key, objectID: objectID))
+            if candidates.count >= Self.articleDeletionLimit {
                 break
             }
         }
 
-        for objectID in objectIDsToDelete {
-            guard let obj = try? moc.existingObject(with: objectID) as? WMFArticle else {
-                continue
-            }
-            moc.delete(obj)
-            guard let url = obj.url else {
-                continue
-            }
-            urls.append(url)
-        }
-        
-        
+        // Save the content group deletions now. The second phase deletes the articles.
         if moc.hasChanges {
             try moc.save()
         }
-        
-        postDidCompleteNotification()
-        
-        return urls
+
+        return candidates
     }
 
-    private func postDidCompleteNotification() {
+    /// Tells the observers that a pass ended. A pass that deletes only content groups also
+    /// changes the feed, thus every pass must send this.
+    @objc func postDidCompleteNotification() {
         // The observers change the UI, therefore send the notification on the main actor.
         Task { @MainActor in
             NotificationCenter.default.post(name: .databaseHousekeeperDidComplete, object: nil)

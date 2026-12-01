@@ -78,6 +78,26 @@ class WMFDatabaseHousekeeperTests: XCTestCase {
         XCTAssertNil(dataStore.fetchArticle(withKey: staleKey))
     }
 
+    /// A pass keeps an article that comes in use between the two phases.
+    func testArticleThatBecomesInUseBetweenPhasesIsNotDeleted() throws {
+        let moc = dataStore.viewContext
+        let article = try XCTUnwrap(dataStore.fetchOrCreateArticle(with: URL(string: "https://en.wikipedia.org/wiki/OpenedDuringPass")!))
+        let key = try XCTUnwrap(article.key)
+        try moc.save()
+
+        let housekeeper = WMFDatabaseHousekeeper()
+
+        // The first phase runs while no article is in use, thus it finds this article.
+        let candidates = try housekeeper.planHousekeeping(on: moc, excludedArticleKeys: [], cleanupLevel: .low)
+        XCTAssertTrue(candidates.contains { $0.key == key })
+
+        // The user opens the article before the second phase.
+        let deletedURLs = try housekeeper.deleteArticles(candidates, excludedArticleKeys: [key], on: moc)
+
+        XCTAssertTrue(deletedURLs.isEmpty)
+        XCTAssertNotNil(dataStore.fetchArticle(withKey: key))
+    }
+
     /// The preserved keys hold an article that is realized in the view context.
     func testArticleKeysToPreserveIncludesRealizedArticles() throws {
         let article = try XCTUnwrap(dataStore.fetchOrCreateArticle(with: URL(string: "https://en.wikipedia.org/wiki/Realized")!))

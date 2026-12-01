@@ -707,6 +707,9 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
     /// The completions of the pass that runs now. Nil when no pass runs.
     private var databaseHousekeepingCompletions: [(Error?) -> Void]?
 
+    /// True after the background task expired. The pass then starts no more stages.
+    private var isDatabaseHousekeepingCancelled = false
+
     /// Does a housekeeping pass on a background context if sufficient time went by after the last pass.
     func performDatabaseHousekeepingIfNeeded() {
         guard isMigrationComplete else {
@@ -735,8 +738,10 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
     /// The time to wait after the app becomes active.
     private static let databaseHousekeepingLaunchDelay: UInt64 = 5 * NSEC_PER_SEC
 
-    /// Stops the WMFData prune. The legacy pass has no stop point, thus it runs to the end.
+    /// Stops the pass that runs now. The legacy Core Data work has no stop point, thus the
+    /// stage that runs continues to its end. The pass starts no stage after this call.
     func cancelDatabaseHousekeeping() {
+        isDatabaseHousekeepingCancelled = true
         wmfDataHousekeepingTask?.cancel()
     }
 
@@ -746,7 +751,15 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
             databaseHousekeepingCompletions?.append(completion)
             return
         }
+        // The background task calls this method directly. Each caller shares the interval,
+        // thus a background pass after a launch pass does no work.
+        guard UserDefaults.standard.wmf_shouldPerformDatabaseHousekeeping else {
+            completion(nil)
+            return
+        }
+
         databaseHousekeepingCompletions = [completion]
+        isDatabaseHousekeepingCancelled = false
 
         let housekeeper = WMFDatabaseHousekeeper()
 
@@ -755,9 +768,10 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
 
         dataStore.performBackgroundCoreDataOperation { moc in
             var housekeepingError: Error?
+            var candidates: [WMFDatabaseHousekeeper.ArticleDeletionCandidate] = []
 
             do {
-                try housekeeper.performHousekeeping(on: moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: .low)
+                candidates = try housekeeper.planHousekeeping(on: moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: .low)
             } catch {
                 housekeepingError = error
                 DDLogError("Error on cleanup: \(error)")
@@ -773,14 +787,39 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
                     return
                 }
 
-                // Wait for the WMFData prune. The caller must not report completion before it ends.
-                let wmfDataTask = Task { await self.performWMFDataHousekeeping() }
-                self.wmfDataHousekeepingTask = wmfDataTask
-                let wmfDataError = await wmfDataTask.value
-                self.wmfDataHousekeepingTask = nil
+                // The user can bring an article on screen during the first phase. Read the keys
+                // of the articles in use again, so that the second phase keeps them.
+                if !candidates.isEmpty && !self.isDatabaseHousekeepingCancelled {
+                    let liveArticleKeys = housekeeper.articleKeysToPreserve(in: self.dataStore, navigationStateController: self.navigationStateController)
+
+                    await withCheckedContinuation { continuation in
+                        self.dataStore.performBackgroundCoreDataOperation { moc in
+                            do {
+                                try housekeeper.deleteArticles(candidates, excludedArticleKeys: liveArticleKeys, on: moc)
+                            } catch {
+                                DDLogError("Error deleting stale articles: \(error)")
+                            }
+                            continuation.resume()
+                        }
+                    }
+                }
+
+                housekeeper.postDidCompleteNotification()
+
+                var wmfDataError: Error?
+
+                // Start the WMFData prune only if the background task has time left. Wait for
+                // it, because the caller must not report completion before it ends.
+                if !self.isDatabaseHousekeepingCancelled {
+                    let wmfDataTask = Task { await self.performWMFDataHousekeeping() }
+                    self.wmfDataHousekeepingTask = wmfDataTask
+                    wmfDataError = await wmfDataTask.value
+                    self.wmfDataHousekeepingTask = nil
+                }
 
                 let error = housekeepingError ?? wmfDataError
-                if error == nil {
+                // A pass that stopped early is not a complete pass. Keep the earlier date.
+                if error == nil && !self.isDatabaseHousekeepingCancelled {
                     UserDefaults.standard.wmf_lastDatabaseHousekeepingDate = Date()
                 }
 
@@ -2971,6 +3010,10 @@ extension WMFAppViewController {
         } catch {
             firstError = error
             DDLogError("Error pruning WMFData database: \(error)")
+        }
+
+        guard !Task.isCancelled else {
+            return firstError
         }
 
         do {
