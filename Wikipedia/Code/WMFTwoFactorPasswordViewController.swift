@@ -29,6 +29,8 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
     fileprivate var theme = Theme.standard
     
     public var loginSuccessCompletion: (() -> Void)?
+    /// Set to false when the caller presents its own screen after log in, because the sync panel would block it.
+    public var showsEnableSyncPanelAfterLogin = true
     
     public var userName:String?
     public var password:String?
@@ -367,7 +369,9 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
                 self.authInstrument?.submitInteraction(action: "success", actionSource: self.loggingCustomActionSource, actionContext: actionContext)
 
                 let presenter = self.presentingViewController
+                let showsEnableSyncPanel = self.showsEnableSyncPanelAfterLogin
                 self.dismiss(animated: true, completion: {
+                    guard showsEnableSyncPanel else { return }
                     presenter?.wmf_showEnableReadingListSyncPanel(theme: self.theme, oncePerLogin: true)
                 })
             case .failure(let error):

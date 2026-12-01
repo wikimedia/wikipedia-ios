@@ -27,6 +27,8 @@ class WMFLoginViewController: WMFScrollViewController, UITextFieldDelegate, WMFC
     public var loginSuccessCompletion: (() -> Void)?
     public var createAccountSuccessCustomDismissBlock: (() -> Void)?
     public var loginDismissedCompletion: (() -> Void)?
+    /// Passed to the two factor screen, which is the only log in screen that shows the sync panel.
+    public var showsEnableSyncPanelAfterLogin = true
     @objc public var loginDismissedHandler: (() -> Void)? {
         get { loginDismissedCompletion }
         set { loginDismissedCompletion = newValue }
@@ -350,6 +352,7 @@ class WMFLoginViewController: WMFScrollViewController, UITextFieldDelegate, WMFC
         
         twoFactorViewController.authInstrument = authInstrument
         twoFactorViewController.loginSuccessCompletion = loginSuccessCompletion
+        twoFactorViewController.showsEnableSyncPanelAfterLogin = showsEnableSyncPanelAfterLogin
         twoFactorViewController.category = category
         
         if isEmailAuth {

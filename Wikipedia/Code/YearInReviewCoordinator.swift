@@ -430,6 +430,9 @@ final class YearInReviewCoordinator: NSObject, Coordinator {
     private func startAnnouncementLogin() {
         let loginCoordinator = LoginCoordinator(navigationController: navigationController, theme: theme, loggingCategory: .yir)
 
+        // After two factor log in, the sync panel would take the screen that the slides need, so they would not open.
+        loginCoordinator.showsEnableSyncPanelAfterLogin = false
+
         // The log in screen calls this before it dismisses itself, so wait for that to finish.
         loginCoordinator.loginSuccessCompletion = { [weak self] in
             Task { @MainActor [weak self] in

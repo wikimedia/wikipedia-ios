@@ -11,6 +11,8 @@ final class LoginCoordinator: Coordinator {
     var createAccountSuccessCustomDismissBlock: (() -> Void)?
     /// Only the close button of the log in screen calls this, not the screens that log in opens.
     var loginDismissedCompletion: (() -> Void)?
+    /// Set to false when `loginSuccessCompletion` presents a screen, because the sync panel shown after two factor log in would block it.
+    var showsEnableSyncPanelAfterLogin = true
 
     // MARK: Properties
 
@@ -51,6 +53,7 @@ final class LoginCoordinator: Coordinator {
         loginVC.loginSuccessCompletion = loginSuccessCompletion
         loginVC.createAccountSuccessCustomDismissBlock = createAccountSuccessCustomDismissBlock
         loginVC.loginDismissedCompletion = loginDismissedCompletion
+        loginVC.showsEnableSyncPanelAfterLogin = showsEnableSyncPanelAfterLogin
 
         present(loginNavVC)
 
