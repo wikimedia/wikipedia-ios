@@ -1421,6 +1421,7 @@
 "settings-recommendations-header" = "Recommendations";
 "settings-search-footer-text" = "Set the app to open the Search tab instead of the Explore tab";
 "settings-search-footer-text-home" = "Set the app to open the Search tab instead of the Home tab";
+"settings-search-interleaved-results-subtitle" = "Some results include passages from articles that people researched, wrote, and edited.";
 "settings-search-open-app-on-search" = "Open app on Search tab";
 "settings-search-semantic-search-subtitle" = "Jump straight into the relevant passage";
 "settings-search-semantic-search-title" = "Search within articles";
