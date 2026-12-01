@@ -2,40 +2,71 @@ import UIKit
 import WMF
 import WMFComponents
 
-/// Coordinator for the WikiRun web game: presents it and handles leaving it for an article or
-/// the share sheet.
+/// Coordinator for a web game: presents it and handles leaving it for an article, the share sheet
+/// or the app's sign-in flow.
 @MainActor
-final class WikiRunCoordinator: NSObject, Coordinator {
+final class WebGameCoordinator: NSObject, Coordinator {
 
     var navigationController: UINavigationController
 
     private let dataStore: MWKDataStore
     private let theme: Theme
-    private let baseURL: URL
+    private let config: WMFWebGameConfig
     private weak var gameNavigationController: UINavigationController?
 
-    init(navigationController: UINavigationController, dataStore: MWKDataStore, theme: Theme, baseURL: URL) {
+    init(navigationController: UINavigationController,
+         dataStore: MWKDataStore,
+         theme: Theme,
+         config: WMFWebGameConfig) {
         self.navigationController = navigationController
         self.dataStore = dataStore
         self.theme = theme
-        self.baseURL = baseURL
+        self.config = config
     }
 
     @discardableResult
     func start() -> Bool {
-        let viewModel = WMFWikiRunViewModel(baseURL: baseURL)
+        let viewModel = WMFWebGameViewModel(config: config, isLoggedIn: isLoggedIn)
         viewModel.onOpenArticle = { [weak self] url in self?.openArticle(url) }
         viewModel.onShare = { [weak self] text, url in self?.share(text: text, url: url) }
+        viewModel.onLogin = { [weak self] in self?.logIn() }
         viewModel.onClose = { [weak self] in self?.gameNavigationController?.dismiss(animated: true) }
 
         // Keep the game on screen behind the article, so back returns to the game-over screen.
         let gameNavigationController = WMFComponentNavigationController(
-            rootViewController: WMFWikiRunHostingController(viewModel: viewModel),
+            rootViewController: WMFWebGameHostingController(viewModel: viewModel),
             modalPresentationStyle: .fullScreen
         )
         self.gameNavigationController = gameNavigationController
         navigationController.present(gameNavigationController, animated: true)
         return true
+    }
+
+    private var isLoggedIn: Bool {
+        dataStore.authenticationManager.authStateIsPermanent
+    }
+
+    // MARK: - Sign-in
+
+    private func logIn() {
+        guard let gameNavigationController else { return }
+        let loginCoordinator = LoginCoordinator(navigationController: gameNavigationController, theme: theme, loggingCategory: .game)
+        loginCoordinator.loginSuccessCompletion = { [weak self] in
+            self?.publishAuthState()
+        }
+        loginCoordinator.loginDismissedCompletion = { [weak self] in
+            self?.publishAuthState()
+        }
+        loginCoordinator.start()
+    }
+
+    /// Tells the game whether the app is signed in, once the flow it opened has finished.
+    private func publishAuthState() {
+        guard let viewModel = (gameNavigationController?.viewControllers.first as? WMFWebGameHostingController)?.viewModel else {
+            return
+        }
+        gameNavigationController?.presentedViewController?.dismiss(animated: true)
+        viewModel.isLoggedIn = isLoggedIn
     }
 
     // MARK: - Navigation

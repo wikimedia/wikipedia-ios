@@ -744,6 +744,11 @@
 "games-wcf-explore-complete-subtitle" = "Description text on Which Came First card in the Explore tab, shown when a game is completed. $1 is replaced by the number of questions answered correctly, $2 is replaced by the number of total questions. $3 is replaced by a countdown timer string, indicating the number of hours / minutes / seconds left until the next game is available.";
 "games-wcf-explore-in-progress-subtitle" = "Description text on Which Came First card in the Explore tab, shown when a game is in progress. $1 is replaced by which question the user left off of.";
 "games-wcf-explore-title" = "Title on Which Came First card in the Explore tab.";
+"web-game-error-close-button" = "Button that closes a web game from its error state.";
+"web-game-error-message" = "Message shown when a web game cannot load.";
+"web-game-error-title" = "Title shown when a web game cannot load.";
+"games-wikirun-explore-title" = "Title for the WikiRun button in the Games card.";
+"games-world-of-wikipedia-explore-title" = "Title for the World of Wikipedia button in the Games card.";
 "gan-variants-alert-body" = "Body text of alert used to inform users about Gan variant support. Please do not translate the newlines (\n) or Gan characters (贛語 原文, etc.).";
 "gan-variants-alert-title" = "Title of alert used to inform users about Gan variant support.";
 "history-clear-confirmation-heading" = "Heading text of delete all confirmation dialog";
@@ -1705,10 +1710,6 @@
 "wikimedia-articletopics-topic-tv-and-film" = "Article topic label";
 "wikimedia-articletopics-topic-video-games" = "Article topic label";
 "wikimedia-articletopics-topic-women" = "Article topic label";
-"wikirun-error-close-button" = "Button that closes the WikiRun game from its error state.";
-"wikirun-error-message" = "Message shown when the WikiRun game cannot load.";
-"wikirun-error-title" = "Title shown when the WikiRun game cannot load.";
-"wikirun-feed-card-title" = "Title for the WikiRun button in the Games card.";
 "wikitext-preview-changes" = "Alert text shown when getting preview of user changes to wikitext";
 "wikitext-preview-link-external-preview-description" = "Description for external link preview popup. $1$@ is the external url.";
 "wikitext-preview-link-external-preview-title" = "Title for external link preview popup";

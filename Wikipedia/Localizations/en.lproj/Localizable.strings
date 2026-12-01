@@ -744,6 +744,11 @@
 "games-wcf-explore-complete-subtitle" = "You scored $1/$2 on today's game. Next game in $3";
 "games-wcf-explore-in-progress-subtitle" = "You're on question $1. Continue guessing which event came first on this day in history.";
 "games-wcf-explore-title" = "Which came first?";
+"web-game-error-close-button" = "Close";
+"web-game-error-message" = "The game could not load. Check your connection and try again.";
+"web-game-error-title" = "Something went wrong";
+"games-wikirun-explore-title" = "WikiRun";
+"games-world-of-wikipedia-explore-title" = "World of Wikipedia";
 "gan-variants-alert-body" = "The Wikipedia app now supports the following Gan variants as primary or secondary languages within the app, making it easier to read, search and edit in your preferred variants:\n\n贛語 原文 Gan (gan)\n赣语 简体 Gan, Simplified (gan-hans)\n贛語 繁體 Gan, Traditional (gan-hant)";
 "gan-variants-alert-title" = "Updates to Gan variant support";
 "history-clear-confirmation-heading" = "Are you sure you want to delete all your recent items?";
@@ -1705,10 +1710,6 @@
 "wikimedia-articletopics-topic-tv-and-film" = "TV and film";
 "wikimedia-articletopics-topic-video-games" = "Video games";
 "wikimedia-articletopics-topic-women" = "Biography (women)";
-"wikirun-error-close-button" = "Close";
-"wikirun-error-message" = "The game could not load. Check your connection and try again.";
-"wikirun-error-title" = "Something went wrong";
-"wikirun-feed-card-title" = "WikiRun";
 "wikitext-preview-changes" = "Retrieving preview of your changes...";
 "wikitext-preview-link-external-preview-description" = "This link leads to an external website: $1";
 "wikitext-preview-link-external-preview-title" = "External link";

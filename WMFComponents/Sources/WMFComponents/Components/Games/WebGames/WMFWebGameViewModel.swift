@@ -4,9 +4,9 @@ import UIKit
 import WMFData
 import WMFNativeLocalizations
 
-/// State and behaviour for the WikiRun web game hosted in a WebView.
+/// State and behaviour for a web game hosted in a WebView.
 @MainActor
-public final class WMFWikiRunViewModel: ObservableObject {
+public final class WMFWebGameViewModel: ObservableObject {
 
     public enum SnapshotSaveResult {
         case saved
@@ -45,18 +45,24 @@ public final class WMFWikiRunViewModel: ObservableObject {
     /// Set by the presenter: shares the game's result with the system share sheet.
     public var onShare: (@MainActor @Sendable (_ text: String?, _ url: URL?) -> Void)?
 
+    /// Set by the presenter: runs the app's sign-in flow, because a game cannot sign anyone in.
+    public var onLogin: (@MainActor @Sendable () -> Void)?
+
     /// Set by the presenter: dismisses the game.
     public var onClose: (@MainActor @Sendable () -> Void)?
 
     public let localizedStrings = LocalizedStrings(
-        errorTitle: WMFLocalizedString("wikirun-error-title", value: "Something went wrong", comment: "Title shown when the WikiRun game cannot load."),
-        errorMessage: WMFLocalizedString("wikirun-error-message", value: "The game could not load. Check your connection and try again.", comment: "Message shown when the WikiRun game cannot load."),
+        errorTitle: WMFLocalizedString("web-game-error-title", value: "Something went wrong", comment: "Title shown when a web game cannot load."),
+        errorMessage: WMFLocalizedString("web-game-error-message", value: "The game could not load. Check your connection and try again.", comment: "Message shown when a web game cannot load."),
         retryButton: CommonStrings.retryActionTitle,
-        closeButton: WMFLocalizedString("wikirun-error-close-button", value: "Close", comment: "Button that closes the WikiRun game from its error state.")
+        closeButton: WMFLocalizedString("web-game-error-close-button", value: "Close", comment: "Button that closes a web game from its error state.")
     )
 
     /// The app theme the game should follow.
     @Published public private(set) var isDarkMode: Bool
+
+    /// Whether the app has a signed-in account, which the game uses to unlock its own features.
+    @Published public var isLoggedIn: Bool
 
     /// Whether the game loaded or failed, so the host can offer a way out of a blank screen.
     @Published public private(set) var loadState: LoadState = .loading
@@ -64,15 +70,16 @@ public final class WMFWikiRunViewModel: ObservableObject {
     /// Changes when the game should be loaded again, after a failure.
     @Published public private(set) var reloadToken = 0
 
-    /// The snapshot layout this host understands.
-    private static let snapshotVersion = 1
+    public let config: WMFWebGameConfig
 
-    private let dataController: WMFWikiRunDataController
+    private let dataController: WMFWebGameSnapshotDataController
 
-    public init(baseURL: URL, dataController: WMFWikiRunDataController = WMFWikiRunDataController.shared) {
-        self.gameURL = Self.embedURL(from: baseURL)
-        self.dataController = dataController
+    public init(config: WMFWebGameConfig, isLoggedIn: Bool = false, dataController: WMFWebGameSnapshotDataController? = nil) {
+        self.config = config
+        self.gameURL = Self.embedURL(from: config.baseURL)
+        self.dataController = dataController ?? WMFWebGameSnapshotDataController(webGame: config.webGame)
         self.isDarkMode = WMFAppEnvironment.current.theme.userInterfaceStyle == .dark
+        self.isLoggedIn = isLoggedIn
     }
 
     /// Re-reads the app theme after `WMFAppEnvironment` changes, so the game can follow it.
@@ -100,12 +107,13 @@ public final class WMFWikiRunViewModel: ObservableObject {
 
     // MARK: - Bridge
 
-    func loadSnapshot() async -> WMFWikiRunDataController.WMFWikiRunSnapshot? {
+    func loadSnapshot() async -> WMFWebGameSnapshotDataController.Snapshot? {
         try? await dataController.loadSnapshot()
     }
 
+    /// Stores whatever the game sent. The layout is the game's business: the host only keeps it.
     func saveSnapshot(version: Int?, values: [String: String]?) async -> SnapshotSaveResult {
-        guard let version, version == Self.snapshotVersion, let values else {
+        guard let version, let values else {
             return .invalidSnapshot
         }
 
@@ -131,6 +139,10 @@ public final class WMFWikiRunViewModel: ObservableObject {
 
     func share(text: String?, url: URL?) {
         onShare?(text, url)
+    }
+
+    func login() {
+        onLogin?()
     }
 
     func close() {

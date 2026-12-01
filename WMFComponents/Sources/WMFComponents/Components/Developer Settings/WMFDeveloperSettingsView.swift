@@ -214,18 +214,29 @@ struct WMFDeveloperSettingsView: View {
             .listRowBackground(rowBackground)
 
             Section {
-                captionedRow(caption: "Shows the WikiRun prototype entry point in the Games card.") {
-                    Toggle("Enable WikiRun", isOn: $viewModel.enableWikiRunPrototype)
+                captionedRow(caption: "Forces the web games experiment arm. Control offers no game, A offers WikiRun, and B offers World of Wikipedia. Not forced leaves the app's own assignment in place.") {
+                    Picker("Experiment group", selection: $viewModel.webGamesExperimentGroup) {
+                        Text("Not forced").tag(WMFWebGamesExperimentGroup?.none)
+                        ForEach(WMFWebGamesExperimentGroup.allCases, id: \.self) { group in
+                            Text(group.settingsLabel).tag(WMFWebGamesExperimentGroup?.some(group))
+                        }
+                    }
                 }
-                captionedRow(caption: "Points the WikiRun game at another server, for example http://localhost:5173 while developing the web game. Leave empty to use production.") {
-                    TextField("Production", text: $viewModel.wikiRunBaseURL)
+                captionedRow(caption: "The web games kill switch. Remote flag follows the config; forced off hides the games without exposing anyone new, and keeps saved progress and experiment arms.") {
+                    Picker("Games kill switch", selection: $viewModel.webGamesEnabled) {
+                        Text("Remote flag").tag(Bool?.none)
+                        Text("Forced on").tag(Bool?.some(true))
+                        Text("Forced off").tag(Bool?.some(false))
+                    }
+                }
+                captionedRow(caption: "Points whichever web game is loaded at another server, for example http://localhost:5173 while developing the game. Leave empty to use production.") {
+                    TextField("Production", text: $viewModel.webGamesBaseURL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                         .font(Font(WMFFont.for(.callout)))
                         .foregroundStyle(Color(theme.text))
                 }
-                .disabled(!viewModel.enableWikiRunPrototype)
             } header: {
                 sectionHeader("Games")
             }
@@ -388,6 +399,21 @@ struct WMFDeveloperSettingsView: View {
             Text(caption)
                 .font(Font(WMFFont.for(.caption1)))
                 .foregroundStyle(Color(theme.secondaryText))
+        }
+    }
+}
+
+private extension WMFWebGamesExperimentGroup {
+
+    /// The label shown in the developer settings experiment group picker.
+    var settingsLabel: String {
+        switch self {
+        case .control:
+            return "Control (0)"
+        case .groupA:
+            return "A — WikiRun (1)"
+        case .groupB:
+            return "B — World of Wikipedia (2)"
         }
     }
 }
