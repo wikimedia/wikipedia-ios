@@ -140,6 +140,11 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
         /// The share of readers in the Discover experiment's control group, 0 to 100. Nil keeps
         /// the app default.
         public let discoverExperimentControlPercentage: Int?
+        /// Whether the web games are offered at all. Nil, or a failed fetch, leaves them on.
+        public let webGamesEnabled: Bool?
+        /// The oldest app version offered the web games, as a dotted marketing version. Nil, or a
+        /// failed fetch, applies no floor.
+        public let webGamesMinVersion: String?
         
         public struct HCaptcha: Codable, Sendable {
             public let baseURL: String
@@ -152,12 +157,14 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             public let apiKey: String
         }
 
-        public init(hCaptcha: HCaptcha?, visualEditorEnabled: Bool? = nil, semanticSearchLanguages: [String] = [], semanticSearchEnabled: Bool? = nil, discoverExperimentControlPercentage: Int? = nil) {
+        public init(hCaptcha: HCaptcha?, visualEditorEnabled: Bool? = nil, semanticSearchLanguages: [String] = [], semanticSearchEnabled: Bool? = nil, discoverExperimentControlPercentage: Int? = nil, webGamesEnabled: Bool? = nil, webGamesMinVersion: String? = nil) {
             self.hCaptcha = hCaptcha
             self.visualEditorEnabled = visualEditorEnabled
             self.semanticSearchLanguages = semanticSearchLanguages
             self.semanticSearchEnabled = semanticSearchEnabled
             self.discoverExperimentControlPercentage = discoverExperimentControlPercentage
+            self.webGamesEnabled = webGamesEnabled
+            self.webGamesMinVersion = webGamesMinVersion
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -166,6 +173,8 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             case semanticSearchLanguages = "semanticSearchLanguagesv2"
             case semanticSearchEnabled = "semanticSearchEnabledv2"
             case discoverExperimentControlPercentage
+            case webGamesEnabled
+            case webGamesMinVersion
         }
 
         public init(from decoder: Decoder) throws {
@@ -175,6 +184,8 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             semanticSearchLanguages = try container.decodeIfPresent([String].self, forKey: .semanticSearchLanguages) ?? []
             semanticSearchEnabled = try container.decodeIfPresent(Bool.self, forKey: .semanticSearchEnabled)
             discoverExperimentControlPercentage = try container.decodeIfPresent(Int.self, forKey: .discoverExperimentControlPercentage)
+            webGamesEnabled = try container.decodeIfPresent(Bool.self, forKey: .webGamesEnabled)
+            webGamesMinVersion = try container.decodeIfPresent(String.self, forKey: .webGamesMinVersion)
         }
     }
     

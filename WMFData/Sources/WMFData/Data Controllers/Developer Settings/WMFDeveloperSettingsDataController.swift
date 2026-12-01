@@ -371,6 +371,64 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         }
     }
 
+    /// The experiment arm forced in developer settings. Nil lets the app's own assignment decide.
+    public var webGamesExperimentGroup: WMFWebGamesExperimentGroup? {
+        get {
+            let rawValue: Int? = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsWebGamesExperimentGroup.rawValue)
+            return rawValue.flatMap(WMFWebGamesExperimentGroup.init(rawValue:))
+        }
+        set {
+            let oldValue = webGamesExperimentGroup
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsWebGamesExperimentGroup.rawValue, value: newValue.rawValue)
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsWebGamesExperimentGroup.rawValue)
+            }
+            if oldValue != newValue {
+                NotificationCenter.default.post(name: WMFNSNotification.gamesConfigurationDidChange, object: nil)
+            }
+        }
+    }
+
+    /// Forces the web games kill switch in developer settings: "1" forces the games on, "0" forces
+    /// them off, and anything else follows the remote flag, which is what shipping builds do.
+    public var webGamesEnabled: Bool? {
+        get {
+            guard let rawValue: String = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsWebGamesEnabled.rawValue) else {
+                return nil
+            }
+            return switch rawValue {
+            case "1": true
+            case "0": false
+            default: nil
+            }
+        }
+        set {
+            let oldValue = webGamesEnabled
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsWebGamesEnabled.rawValue, value: newValue ? "1" : "0")
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsWebGamesEnabled.rawValue)
+            }
+            if oldValue != newValue {
+                NotificationCenter.default.post(name: WMFNSNotification.gamesConfigurationDidChange, object: nil)
+            }
+        }
+    }
+
+    /// Points whichever web game is loaded at another server, for example http://localhost:5173
+    /// while developing a game. Nil uses each game's production URL.
+    public var webGamesBaseURL: String? {
+        get { try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsWebGamesBaseURL.rawValue) }
+        set {
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsWebGamesBaseURL.rawValue, value: newValue)
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsWebGamesBaseURL.rawValue)
+            }
+        }
+    }
+
     // MARK: - Local Notifications
 
     /// Gates the daily top read local notification prototype. Off by default.
