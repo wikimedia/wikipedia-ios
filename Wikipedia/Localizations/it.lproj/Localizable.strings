@@ -532,7 +532,7 @@
 "history-title" = "Cronologia";
 "home-button-saved-accessibility-label" = "Wikipedia, ritorna alle pagine salvate";
 "home-community-tab-title" = "Comunità";
-"home-edit-languages-title" = "Aggiungi o modifica lingue";
+"home-community-today-date-header" = "Oggi - $1";
 "home-feed-for-you-based-on-interests-title" = "In base ai tuoi interessi";
 "home-feed-for-you-settings-title" = "Moduli";
 "home-feed-settings-community-section-title" = "Comunità";
@@ -863,6 +863,7 @@
 "search-button-accessibility-label" = "Cerca su Wikipedia";
 "search-clear-title" = "Pulisci";
 "search-field-placeholder-text" = "Cerca su Wikipedia";
+"search-interleaved-info-experiment" = "Questo è un esperimento per aiutarci a migliorare la ricerca.";
 "search-recent-clear-confirmation-heading" = "Eliminare tutte le ricerche recenti?";
 "search-recent-clear-confirmation-sub-heading" = "Questa azione non può essere annullata!";
 "search-recent-clear-delete-all" = "Cancella tutto";

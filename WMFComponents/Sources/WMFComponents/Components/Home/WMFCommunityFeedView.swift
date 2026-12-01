@@ -24,6 +24,9 @@ struct WMFCommunityFeedView: View {
     let isLoadingPreviousPage: Bool
     let previousPageFailed: Bool
     let previousPageErrorTitle: String
+    /// Set when today could not load and an earlier stored day is on screen. A note with a retry
+    /// then shows above the feed.
+    let todayErrorTitle: String?
     let retryTitle: String
     let onHideModule: (WMFCommunityModule) -> Void
     let onHideCard: (String) -> Void
@@ -31,6 +34,8 @@ struct WMFCommunityFeedView: View {
     let onCustomize: (() -> Void)?
     let onRefresh: () async -> Void
     let onTapSeePastContent: () -> Void
+    let isRetryingToday: Bool
+    let onRetryToday: () -> Void
     let onArticleAction: (WMFCommunityArticleAction, String, WMFProject, WMFCommunityModule) -> Void
     let isArticleSaved: (String, WMFProject) -> Bool
     let onTapNewsStory: (WMFFeedNewsItem, WMFProject) -> Void
@@ -77,6 +82,9 @@ struct WMFCommunityFeedView: View {
                         .frame(height: 0)
                         .id(Self.topAnchorID)
                     LazyVStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.moduleSpacing) {
+                        if let todayErrorTitle {
+                            todayErrorNote(todayErrorTitle)
+                        }
                         // On iPad the disclaimer is drawn inside the first day's leading column, so
                         // the trailing column starts at the top beside it, as in the Figma. A first
                         // day drawn at full width has no leading column, so it goes above it.
@@ -103,6 +111,7 @@ struct WMFCommunityFeedView: View {
                 // stack, and every module runs past the trailing edge of the screen.
                 .containerRelativeFrame(.horizontal)
             }
+            .accessibilityIdentifier(AccessibilityIdentifiers.Community.feed)
             .contentMargins(.top, topContentInset, for: .scrollContent)
             .contentMargins(.top, topContentInset, for: .scrollIndicators)
             .refreshable {
@@ -116,6 +125,35 @@ struct WMFCommunityFeedView: View {
         }
         .background(Color(uiColor: theme.paperBackground))
         .environment(\.layoutDirection, layoutDirection)
+    }
+
+    // MARK: - Today error
+
+    /// One line over a stored earlier day: today did not load. The date header below already
+    /// says which day the reader sees.
+    private func todayErrorNote(_ title: String) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(Font(WMFFont.for(.subheadline)))
+                .foregroundStyle(Color(uiColor: theme.secondaryText))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if isRetryingToday {
+                ProgressView()
+                    .frame(minHeight: 44)
+            } else {
+                Button(action: onRetryToday) {
+                    Text(retryTitle)
+                        .font(Font(WMFFont.for(.semiboldSubheadline)))
+                        .foregroundStyle(Color(uiColor: theme.link))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(AccessibilityIdentifiers.Community.todayErrorRetryButton)
+            }
+        }
+        .padding(.horizontal, Self.horizontalPadding)
     }
 
     // MARK: - Disclaimer
@@ -202,6 +240,7 @@ struct WMFCommunityFeedView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Self.horizontalPadding)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Community.dateHeader)
     }
 
     private func moduleColumn(_ modules: [WMFCommunityModule], page: WMFHomeCommunityViewModel) -> some View {
@@ -237,6 +276,7 @@ struct WMFCommunityFeedView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.Community.featuredArticle)
                     .articleContextMenu(item, page: page, module: .featuredArticle, isSaved: isArticleSaved(item.title, page.project), onAction: onArticleAction)
                     saveButton(item, page: page, module: .featuredArticle)
                 }
@@ -247,15 +287,16 @@ struct WMFCommunityFeedView: View {
                 ForEach(page.topReadItems, id: \.title) { item in
                     articleRow(item, page: page, module: .topRead)
                 }
-                moreLink(strings.moreTopRead) {
+                moreLink(strings.moreTopRead, accessibilityIdentifier: AccessibilityIdentifiers.Community.moreTopReadButton) {
                     onTapMoreTopRead(page)
                 }
             }
             .padding(.horizontal, Self.horizontalPadding)
         case .inTheNews:
             // The story card brings its own horizontal padding.
+            let newsStoryHint = WMFCommunityFeedStrings.newsStoryHint(storyCount: page.newsItems.count)
             TabView {
-                ForEach(page.newsItems, id: \.story) { item in
+                ForEach(page.newsItems, id: \.id) { item in
                     Button {
                         onTapNewsStory(item.newsItem, page.project)
                     } label: {
@@ -263,6 +304,8 @@ struct WMFCommunityFeedView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityHint(newsStoryHint)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.Community.newsStory)
                 }
             }
             .tabViewStyle(.page)
@@ -274,7 +317,7 @@ struct WMFCommunityFeedView: View {
                 ForEach(page.onThisDayItems ?? [], id: \.id) { item in
                     onThisDayEvent(item, page: page)
                 }
-                moreLink(strings.moreOnThisDay) {
+                moreLink(strings.moreOnThisDay, accessibilityIdentifier: AccessibilityIdentifiers.Community.moreOnThisDayButton) {
                     onTapOnThisDay(page, nil)
                 }
             }
@@ -292,6 +335,7 @@ struct WMFCommunityFeedView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(page.pictureOfDayCaption ?? module.title(languageCode: page.strings.languageCode))
                 .accessibilityHint(WMFCommunityFeedStrings.pictureOfTheDayHint)
+                .accessibilityIdentifier(AccessibilityIdentifiers.Community.pictureOfTheDay)
                 .padding(.horizontal, isRegularWidth ? Self.horizontalPadding : 0)
             }
         }
@@ -304,7 +348,7 @@ struct WMFCommunityFeedView: View {
                 onTapOnThisDay(page, item)
             } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: String(item.year))
+                    Text(verbatim: item.yearText)
                         .font(Font(WMFFont.for(.boldTitle3)))
                         .foregroundStyle(Color(uiColor: theme.text))
                     Text(item.yearsAgo)
@@ -320,6 +364,7 @@ struct WMFCommunityFeedView: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Community.onThisDayEvent)
             if !item.pages.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 12) {
@@ -345,6 +390,10 @@ struct WMFCommunityFeedView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // The button is the one VoiceOver element of the row, so VoiceOver reads the plain title
+        // and the description once, with one "button" trait.
+        .accessibilityLabel([article.plainTitle, article.description].compactMap { $0 }.joined(separator: ", "))
+        .optionalAccessibilityIdentifier(module == .topRead ? AccessibilityIdentifiers.Community.topReadRow : nil)
         .articleContextMenu(article, page: page, module: module, isSaved: isArticleSaved(article.title, page.project), onAction: onArticleAction)
     }
 
@@ -367,12 +416,13 @@ struct WMFCommunityFeedView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(AccessibilityIdentifiers.Community.saveForLaterButton)
         // No separate accessibility label: the visible "Save for later" or "Saved for later" is
         // the label, so VoiceOver reads both states in the feed's language.
     }
 
     /// A trailing link with a chevron under a module, such as "More top read".
-    private func moreLink(_ title: String, action: @escaping () -> Void) -> some View {
+    private func moreLink(_ title: String, accessibilityIdentifier: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(title)
@@ -387,6 +437,7 @@ struct WMFCommunityFeedView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityIdentifier)
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
@@ -401,6 +452,7 @@ struct WMFCommunityFeedView: View {
                 .font(Font(WMFFont.for(.boldTitle3)))
                 .foregroundStyle(Color(uiColor: theme.text))
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(AccessibilityIdentifiers.Community.module(module.accessibilityID))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 // Room for the button, which is an overlay so that its 44 pt touch target does
@@ -432,6 +484,7 @@ struct WMFCommunityFeedView: View {
                 }
             }
             .disabled(hideKey == nil)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Community.menuHideCardItem)
             Button(role: .destructive) {
                 onHideModule(module)
             } label: {
@@ -441,6 +494,7 @@ struct WMFCommunityFeedView: View {
                     Image(uiImage: WMFSFSymbolIcon.for(symbol: .xmarkCircle) ?? UIImage())
                 }
             }
+            .accessibilityIdentifier(AccessibilityIdentifiers.Community.menuHideModuleItem)
             if let onCustomize {
                 Divider()
                 Button(action: onCustomize) {
@@ -450,6 +504,7 @@ struct WMFCommunityFeedView: View {
                         Image(uiImage: WMFSFSymbolIcon.for(symbol: .gear) ?? UIImage())
                     }
                 }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Community.menuCustomizeItem)
             }
         } label: {
             Image(uiImage: WMFSFSymbolIcon.for(symbol: .ellipsis) ?? UIImage())
@@ -458,6 +513,7 @@ struct WMFCommunityFeedView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(WMFHomeLocalizedStrings.moreOptions)
+        .accessibilityIdentifier(AccessibilityIdentifiers.Community.moduleMenuButton(module.accessibilityID))
     }
 
     // MARK: - Footer
@@ -495,6 +551,7 @@ struct WMFCommunityFeedView: View {
                     .padding(.vertical, 12)
                     .background(Capsule().fill(Color(uiColor: theme.link)))
                 }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Community.seePastContentButton)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -616,9 +673,6 @@ private struct WMFCommunityArticleRow: View {
             .accessibilityHidden(true)
         }
         .padding(.vertical, 10)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([article.plainTitle, article.description].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityAddTraits(.isButton)
         .task(id: article.thumbnailURL) {
             await imageViewModel.load(url: article.thumbnailURL)
         }
@@ -890,6 +944,30 @@ private struct WMFCommunityColumnsLayout: Layout {
         }
         if subviews.indices.contains(2) {
             subviews[2].place(at: CGPoint(x: bounds.minX + metrics.columnWidth, y: bounds.minY + metrics.footerY), anchor: .topLeading, proposal: column)
+        }
+    }
+}
+
+private extension WMFCommunityModule {
+    /// The module's part of its UI-test accessibility identifiers.
+    var accessibilityID: String {
+        switch self {
+        case .featuredArticle: return "featured_article"
+        case .topRead: return "top_read"
+        case .inTheNews: return "in_the_news"
+        case .onThisDay: return "on_this_day"
+        case .pictureOfDay: return "picture_of_the_day"
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func optionalAccessibilityIdentifier(_ identifier: String?) -> some View {
+        if let identifier {
+            accessibilityIdentifier(identifier)
+        } else {
+            self
         }
     }
 }
