@@ -136,6 +136,23 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         XCTAssertEqual(makeViewModel(result: makeResult(sectionTitle: "Vision")).displayedSectionTitle, "Vision")
     }
 
+    func testAnEmptyDescriptionIsNoDescription() {
+        XCTAssertNil(makeViewModel(result: makeResult(description: nil)).displayedDescription)
+        XCTAssertNil(makeViewModel(result: makeResult(description: "")).displayedDescription)
+        XCTAssertNil(makeViewModel(result: makeResult(description: " \n ")).displayedDescription)
+        XCTAssertEqual(makeViewModel(result: makeResult(description: "Petit mammifère")).displayedDescription, "Petit mammifère")
+    }
+
+    func testOnlyTheFirstLineOfTheDescriptionIsShown() {
+        XCTAssertEqual(makeViewModel(result: makeResult(description: "Petit mammifère\nDeuxième ligne")).displayedDescription, "Petit mammifère")
+    }
+
+    func testAccessibilityTextSkipsAnEmptyDescription() {
+        let viewModel = makeViewModel(result: makeResult(title: "Chat", description: ""))
+
+        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat, Read in article")
+    }
+
     func testTheSectionLineShowsOnlyWithAnExtract() {
         XCTAssertTrue(makeViewModel(result: makeResult(extract: "Le chat est un félin.")).showsSectionRow)
         XCTAssertTrue(makeViewModel(result: makeResult(extract: "Le chat est un félin.", sectionTitle: "Vision")).showsSectionRow)

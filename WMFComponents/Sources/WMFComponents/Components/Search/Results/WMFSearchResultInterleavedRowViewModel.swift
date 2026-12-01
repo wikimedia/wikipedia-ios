@@ -100,6 +100,15 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
 
     // MARK: - Presentation
 
+    /// The first line of the description, or nil when there is none. An empty description is none, so the card
+    /// does not leave a blank line under the title.
+    var displayedDescription: String? {
+        guard let description = result.displayedDescription?.trimmingCharacters(in: .whitespacesAndNewlines), !description.isEmpty else {
+            return nil
+        }
+        return description
+    }
+
     private var hasExtract: Bool {
         guard let extract = result.extract else { return false }
         return !extract.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -168,8 +177,8 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     /// VoiceOver merges the labels of the children.
     var accessibilityText: AttributedString {
         var parts = [result.title]
-        if let description = result.description {
-            parts.append(description)
+        if let displayedDescription {
+            parts.append(displayedDescription)
         }
         if showsSectionRow, let extract = result.extract {
             parts.append(displayedSectionTitle)

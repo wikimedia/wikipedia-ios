@@ -62,7 +62,7 @@ struct WMFSearchResultInterleavedCard: View {
                     .font(Font(WMFFont.for(.boldCallout)))
                     .foregroundStyle(Color(theme.text))
                     .lineLimit(2)
-                if let displayedDescription = result.displayedDescription {
+                if let displayedDescription = rowViewModel.displayedDescription {
                     Text(displayedDescription)
                         .font(Font(WMFFont.for(.subheadline)))
                         .foregroundStyle(Color(theme.secondaryText))
