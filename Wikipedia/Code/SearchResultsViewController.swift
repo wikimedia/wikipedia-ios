@@ -102,6 +102,8 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
 
     private var searchTerm: String?
     private var lastSearchSiteURL: URL?
+    /// True when the last search ran as the interleaved list.
+    private var lastSearchIsInterleaved = false
     private var _siteURL: URL?
     private var searchTask: Task<Void, Never>?
 
@@ -372,12 +374,14 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
             instrumentation.logSearchInit(searchTerm: searchTerm, project: project, origin: origin)
         }
         recentSearchTermPendingInit = nil
+        lastSearchIsInterleaved = false
         if let languageCode = siteURL.wmf_languageCode {
             enrollInSemanticSearchExperimentIfNeeded(languageCode: languageCode)
             enrollInSemanticSearchInterleavedExperimentIfNeeded(languageCode: languageCode)
             if takesPartInSemanticSearchExperiment,
                WMFSemanticSearchInterleavedDataController.shared.shouldInterleave(languageCode: languageCode),
                let project = SearchResultsMapper.project(for: siteURL) {
+                lastSearchIsInterleaved = true
                 await performInterleavedSearch(for: searchTerm, siteURL: siteURL, project: project)
                 return
             }
@@ -418,6 +422,19 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
         } catch {
             assertionFailure("Unexpected search error: \(error)")
         }
+    }
+
+    /// Applies the Settings toggle of the interleaved results after the reader comes back from it. The query runs
+    /// again, so the list changes to lexical or to interleaved immediately. This also replaces a search that was
+    /// in progress when the reader changed the toggle. The new search sends a search init event, so the funnel
+    /// shows the change between the lexical and the interleaved list.
+    func searchAgainIfInterleavingChanged() {
+        guard isShowingSearchResults, let searchTerm, let languageCode = lastSearchSiteURL?.wmf_languageCode else { return }
+
+        let interleaves = takesPartInSemanticSearchExperiment && WMFSemanticSearchInterleavedDataController.shared.shouldInterleave(languageCode: languageCode)
+        guard interleaves != lastSearchIsInterleaved else { return }
+
+        search(for: searchTerm)
     }
 
     private lazy var fetcher = WMFSearchFetcher()
