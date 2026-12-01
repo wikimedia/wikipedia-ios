@@ -334,6 +334,65 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         }
     }
 
+    // MARK: - Semantic Search Interleaved
+
+    /// Local flag that turns the semantic search interleaved experiment on while there is no remote config.
+    /// TODO: Replace with a key in the remote feature config (the kill switch), keeping this as a
+    /// developer override, once the key name is agreed with Android.
+    public var enableSemanticSearchInterleaved: Bool {
+        get { loadFlag(.developerSettingsEnableSemanticSearchInterleaved) }
+        set { saveFlag(.developerSettingsEnableSemanticSearchInterleaved, newValue) }
+    }
+
+    /// Labels each row of the interleaved list with the request that gave it and the state the list ended in.
+    public var showSemanticSearchInterleavedSourceBadge: Bool {
+        get { loadFlag(.developerSettingsShowSemanticSearchInterleavedSourceBadge) }
+        set { saveFlag(.developerSettingsShowSemanticSearchInterleavedSourceBadge, newValue) }
+    }
+
+    public var forceSemanticSearchInterleavedExperimentAssignment: WMFSemanticSearchInterleavedDataController.ExperimentAssignment? {
+        get {
+            guard let rawValue: String = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsForceSemanticSearchInterleavedExperimentAssignment.rawValue) else {
+                return nil
+            }
+            return WMFSemanticSearchInterleavedDataController.ExperimentAssignment(rawValue: rawValue)
+        }
+        set {
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsForceSemanticSearchInterleavedExperimentAssignment.rawValue, value: newValue.rawValue)
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsForceSemanticSearchInterleavedExperimentAssignment.rawValue)
+            }
+        }
+    }
+
+    public var addSemanticSearchInterleavedTargetLanguageCode: String? {
+        get { try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsAddSemanticSearchInterleavedTargetLanguageCode.rawValue) }
+        set {
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsAddSemanticSearchInterleavedTargetLanguageCode.rawValue, value: newValue)
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsAddSemanticSearchInterleavedTargetLanguageCode.rawValue)
+            }
+        }
+    }
+
+    public var forceSemanticSearchInterleavedRetrievalScenario: WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario? {
+        get {
+            guard let rawValue: String = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsForceSemanticSearchInterleavedRetrievalScenario.rawValue) else {
+                return nil
+            }
+            return WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario(rawValue: rawValue)
+        }
+        set {
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsForceSemanticSearchInterleavedRetrievalScenario.rawValue, value: newValue.rawValue)
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsForceSemanticSearchInterleavedRetrievalScenario.rawValue)
+            }
+        }
+    }
+
     // MARK: - Discover
 
     /// Forces the whole Discover feature on, without the remote feature config. In production the
@@ -362,6 +421,26 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
                 try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsForceDiscoverExperimentAssignment.rawValue)
             }
             NotificationCenter.default.post(name: WMFNSNotification.discoverAnnouncementStateDidChange, object: nil)
+        }
+    }
+
+    // MARK: - Year in Review end screen cards
+
+    /// Debugging convenience: overrides the persisted Year in Review end screen cards bucket at read
+    /// time without re-rolling it. The language gate still applies. Nil means no override.
+    public var forceYiREndCardsExperimentAssignment: WMFYearInReviewEndCardsDataController.Assignment? {
+        get {
+            guard let rawValue: String = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsForceYiREndCardsExperimentAssignment.rawValue) else {
+                return nil
+            }
+            return WMFYearInReviewEndCardsDataController.Assignment(rawValue: rawValue)
+        }
+        set {
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsForceYiREndCardsExperimentAssignment.rawValue, value: newValue.rawValue)
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsForceYiREndCardsExperimentAssignment.rawValue)
+            }
         }
     }
 

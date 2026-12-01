@@ -185,9 +185,6 @@
 "activity-tab-year-in-review-data-rich-title" = "Dein Jahresrückblick ist da";
 "activity-tab-year-in-review-low-data-subtitle" = "Erlebe das Jahr auf Wikipedia noch einmal.";
 "activity-tab-year-in-review-low-data-title" = "Unser Jahresrückblick ist da";
-"activity-tab-you-edited" = "Du hast {{PLURAL:$1|$1 Mal}} diese Woche bearbeitet.";
-"activity-tab-you-read" = "Du hast {{PLURAL:$1|$1 Artikel}} diese Woche gelesen.";
-"activity-tab-you-saved" = "Du hast {{PLURAL:$1|$1 Artikel}} diese Woche gespeichert.";
 "activity-tab-your-impact" = "Deine Wirkung";
 "add-articles-to-reading-list" = "{{PLURAL:$1|Einen|$1}} Artikel zu einer Leseliste hinzufügen";
 "advanced-settings-title" = "Erweiterte Einstellungen";
@@ -802,7 +799,6 @@
 "home-card-more-options-accessibility-label" = "Weitere Optionen";
 "home-community-see-past-content" = "Frühere Community-Inhalte ansehen";
 "home-community-tab-title" = "Gemeinschaft";
-"home-edit-languages-title" = "Sprachen hinzufügen oder bearbeiten";
 "home-empty-community-feed-subtitle" = "Aktiviere die Module unter $1„Community“$2, um Inhalte zu sehen, die von Mitwirkenden aus der gesamten Wikimedia-Bewegung kuratiert werden.";
 "home-empty-feed-manage-modules-button" = "Module verwalten";
 "home-empty-feed-title" = "Dein Feed ist leer";
@@ -1218,7 +1214,6 @@
 "potd-sample-entry-description" = "Zwei Stiere laufen, während der Jockey sich an ihnen festhält beim Pacu Jawi (aus dem Minangkabau, \"Stierrennen\"), einem traditionellen Stierrennen in Tanah Datar, West-Sumatra, Indonesien. 2015, Final-45.";
 "potd-widget-description" = "Genieße täglich ein schönes Foto, das von unserer Gemeinschaft ausgewählt wurde.";
 "potd-widget-title" = "Bild des Tages";
-"preference-summary-eventlogging-opt-in" = "Der Wikimedia Foundation erlauben, Informationen über deine Verwendung der App zu sammeln, um die App zu verbessern.";
 "privacy-policy-title" = "Datenschutzrichtlinie";
 "problem-with-feature-title" = "Problem mit der Funktion";
 "profile-button-accessibility-hint" = "Navigiert zur Profilansicht.";
@@ -1389,7 +1384,6 @@
 "semantic-search-feedback-thumbs-down-accessibility" = "Nein";
 "semantic-search-feedback-thumbs-up-accessibility" = "Ja";
 "semantic-search-feedback-title" = "Feedback";
-"semantic-search-passage-not-found" = "Dieser Abschnitt ist nicht mehr im Artikel.";
 "serbian-variants-alert-body" = "Die Wikipedia-App unterstützt nun die folgenden Serbisch-Varianten als primäre oder sekundäre Sprachen innerhalb der App, was das Lesen, Suchen und Bearbeiten in Ihren bevorzugten Varianten erleichtert:\n\nсрпски ћирилица Serbisch, Kyrillisch (sr-ec)\nsrpski latinica Serbisch, Lateinisch (sr-el)";
 "serbian-variants-alert-title" = "Updates zur Serbisch-Varianten-Unterstützung";
 "settings-account" = "Benutzerkonto";
@@ -1397,7 +1391,6 @@
 "settings-clear-cache" = "Gecachte Daten löschen";
 "settings-clear-cache-are-you-sure-message" = "Das Löschen gecachter Daten gibt etwa $1 Speicherplatz frei. Es löscht nicht deine gespeicherten Artikel.";
 "settings-clear-cache-are-you-sure-title" = "Gecachte Daten löschen?";
-"settings-clear-cache-cancel" = "Abbrechen";
 "settings-clear-cache-ok" = "Cache löschen";
 "settings-clear-donation-history" = "Spendenverlauf löschen";
 "settings-community-feed-title" = "Community";
@@ -1821,7 +1814,6 @@
 "year-in-review-2026-games-card-subtitle" = "Stell dein Wikipedia-Wissen mit kurzen Spielen auf die Probe, inspiriert vom Wissen der Welt.";
 "year-in-review-2026-games-card-title" = "Bereit für die nächste Herausforderung?";
 "year-in-review-2026-highlights-articles-read" = "Anzahl gelesener Artikel:";
-// Fuzzy
 "year-in-review-2026-highlights-created-with" = "Erstellt mit der Wikipedia-App";
 "year-in-review-2026-highlights-minutes-read" = "Lesezeit in Minuten:";
 "year-in-review-2026-highlights-niche-category" = "Erkundete Nischenkategorie:";

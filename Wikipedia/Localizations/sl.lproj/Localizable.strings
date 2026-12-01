@@ -93,6 +93,7 @@
 "activity-tab-time-spent-reading" = "Čas, porabljen za branje ta teden";
 "activity-tab-top-categories" = "Najbolj brane kategorije ta mesec";
 "add-articles-to-reading-list" = "Dodaj {{PLURAL:$1|$1 članek|$1 članka|$1 članke|$1 člankov}} na bralni seznam";
+"alert-temporary-account" = "Uporabljate začasni račun. Račun bo potekel čez 90 dni.";
 "announcements-dismiss" = "Opusti";
 "app-onboarding-feed-preference-community-option" = "S skupnostjo povezano vsebino";
 "app-onboarding-feed-preference-personalized-option" = "Osebno prilagojeno vsebino";
@@ -131,6 +132,7 @@
 "article-share" = "Deli";
 "article-talk-page" = "Pogovorna stran članka";
 "article-toolbar-reading-themes-controls-toolbar-item" = "Upravljanje bralnih tem";
+"article-view-controller-editing-temp-account-created-title" = "Začasni račun ustvarjen";
 "back-button-accessibility-label" = "Nazaj";
 "back-button-popover-title" = "Tapnite, da se vrnete nazaj";
 "button-go-back" = "Nazaj";
@@ -287,6 +289,7 @@
 "edit-notices-always-display" = "Vedno prikaži obvestila o urejanju";
 "edit-notices-please-read" = "Prosimo, preberite pred urejanjem";
 "edit-preview-simplified-format-message" = "Vsa vsebina je prikazana v poenostavljeni obliki.";
+"edit-sheet-temp-account-notice" = "Obvestilo o začasnem računu";
 "edit-show-web-preview" = "Prikaži spletni predogled";
 "edit-summary-add-summary-text" = "Dodaj povzetek urejanja";
 "edit-summary-choice-fixed-grammar" = "Slovnični popravek";
@@ -516,8 +519,15 @@
 "history-clear-delete-all" = "Da, izbriši vse";
 "history-title" = "Zgodovina";
 "home-button-saved-accessibility-label" = "Wikipedija, nazaj na Shranjeno";
+"home-community-disclaimer" = "Vsebina in viri, ki jih je izbrala skupnost Wikimedie in o njej.";
+"home-community-error-title" = "Vsebine ni bilo mogoče naložiti";
+"home-community-more-on-this-day" = "VEč na ta dan";
+"home-community-more-top-read" = "Več najbolj branega";
+"home-community-picture-of-the-day-hint" = "Odpre sliko v celozaslonskem načinu, skupaj z njenim opisom in licenco.";
 "home-community-see-past-content" = "Oglejte si preteklo vsebino skupnosti";
 "home-community-tab-title" = "Skupnost";
+"home-community-today-date-header" = "Danes – $1";
+"home-community-top-read-past-subtitle" = "Kaj je bilo tisti dan v trendu v Wikipediji";
 "home-feed-for-you-settings-header" = "Če modul izklopite, ga skrijete v viru »Za vas«. Tukaj ga lahko kadar koli znova omogočite.";
 "home-feed-interests-deselect-all" = "Odizberi vse";
 "home-feed-interests-header-title" = "Kaj vas zanima?";
@@ -525,6 +535,7 @@
 "home-feed-modules-top-read-subtitle" = "Kaj je danes v trendu v Wikipediji";
 "home-feed-settings-for-you-section-title" = "Za vas";
 "home-for-you-tab-title" = "Za vas";
+"home-manage-languages-title" = "Upravljaj jezike";
 "home-menu-hide-module" = "Skrij modul";
 "home-more-like-footer" = "Več kot $1";
 "home-nearby-footer" = "Več krajev blizu vaše lokacije";
@@ -833,7 +844,6 @@
 "potd-sample-entry-description" = "Dva bika tečeta, medtem ko ju džokej drži v pacu jawi (iz Minangkabau, »tekma bikov«), tradicionalna tekma bikov v Tanah Datar, Zahodna Sumatra, Indonezija. 2015, finale-45.";
 "potd-widget-description" = "Uživajte v čudoviti dnevni fotografiji, ki jo je izbrala naša skupnost.";
 "potd-widget-title" = "Slika dneva";
-"preference-summary-eventlogging-opt-in" = "Omogočite Fundaciji Wikimedia zbiranje podatkov o tem, kako uporabljate aplikacijo, da bo ta postala še boljša.";
 "privacy-policy-title" = "Pravilnik o zasebnosti";
 "problem-with-feature-title" = "Problem z možnostjo";
 "profile-button-accessibility-hint" = "Pomakne se na pogled profila.";
@@ -951,6 +961,14 @@
 "search-button-accessibility-label" = "Preišči Wikipedijo";
 "search-clear-title" = "Počisti";
 "search-field-placeholder-text" = "Preiščite Wikipedijo";
+"search-interleaved-info-experiment" = "To je eksperiment, ki nam bo pomagal izboljšati iskanje.";
+"search-interleaved-info-summary" = "Nekateri zadetki vključujejo odlomke iz člankov, ki so jih ljudje raziskovali, napisali in urejali, pri čemer je vsak od dnjih podprt z navedenimi viri, ki jih lahko preverite.";
+"search-interleaved-info-turn-off" = "IZklopi možnost";
+"search-interleaved-results-feedback-question" = "Je ta rezultat relevanten?";
+"search-interleaved-results-feedback-thumbs-down-accessibility" = "Ne";
+"search-interleaved-results-feedback-thumbs-up-accessibility" = "Da";
+"search-interleaved-results-info-accessibility-label" = "O teh zadetkih";
+"search-interleaved-results-lead-section" = "Uvod";
 "search-recent-clear-confirmation-heading" = "Želite izbrisati vsa nedavna iskanja?";
 "search-recent-clear-confirmation-sub-heading" = "Tega dejanja ni mogoče razveljaviti!";
 "search-recent-clear-delete-all" = "izbriši vse";
@@ -967,7 +985,6 @@
 "settings-clear-cache" = "Počisti predpomnjene podatke";
 "settings-clear-cache-are-you-sure-message" = "Počiščenje predpomnjenih podatkov bo sprostilo približno $1 prostora. Vaše shranjene strani ne bodo izbrisane.";
 "settings-clear-cache-are-you-sure-title" = "Počistim predpomnjene podatke?";
-"settings-clear-cache-cancel" = "Prekliči";
 "settings-clear-cache-ok" = "Počisti predpomnenje";
 "settings-donate" = "Donirajte";
 "settings-help-and-feedback" = "Pomoč in odziv";
@@ -992,6 +1009,7 @@
 "settings-storage-and-syncing-show-default-reading-list-footer-text" = "V pogledu bralnih seznamov prikažite shranjeni (npr. privzeti) bralni seznam kot ločen seznam. Ta seznam se prikaže v napravah Android.";
 "settings-storage-and-syncing-show-default-reading-list-title" = "Prikaži bralni seznam Shranjeno";
 "settings-storage-and-syncing-title" = "Shranjevanje in sinhroniziranje člankov";
+"settings-temp-accounts-talk-page-footer" = "Začasni račun bo potekel čez 90 dni";
 "settings-title" = "Nastavitve";
 "share-a-fact-made-with" = "Ustvarjeno z aplikacijo Wikipedija";
 "share-article-name-on-wikipedia" = "»$1« v Wikipediji:";
@@ -1089,6 +1107,7 @@
 "talk-pages-user-groups" = "Uporabniške skupine";
 "talk-pages-user-logs" = "Dnevniki";
 "talk-pages-view-title" = "Pogovor";
+"temporary-account" = "Začasni račun";
 "terms-of-use-title" = "Pogoji uporabe";
 "theme-black-display-name" = "Črna";
 "theme-dark-display-name" = "Temna";
@@ -1242,3 +1261,9 @@
 "wikitext-upload-save-anonymously-warning" = "Urejanja bodo pripisana naslovu IP-naslovu vaše naprave. Če boste izbrali $1, boste imeli več zasebnosti.";
 "wikitext-upload-save-terms-and-licenses-ccsa4" = "Z objavo sprememb izražate strinjanje s $1Pogoji uporabe$2 ter svoj prispevek nepreklicno objavljate pod licencama $3CC BY-SA.0$4 in $5GDFL$6. Strinjate se, da kot navedba avtorja pod licenco Creative Commons zadostuje hiperpovezava ali URL.";
 "wikitext-upload-save-terms-name" = "Pogoji uporabe";
+"year-in-review-2026-time-of-day-afternoons" = "Popoldnevi";
+"year-in-review-2026-time-of-day-evenings" = "Večeri";
+"year-in-review-2026-time-of-day-late-nights" = "Pozne noči";
+"year-in-review-2026-time-of-day-middays" = "Opoldnevi";
+"year-in-review-2026-time-of-day-mornings" = "Jutra";
+"year-in-review-2026-time-of-day-nights" = "Noči";

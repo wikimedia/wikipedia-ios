@@ -190,9 +190,6 @@
 "activity-tab-very-satisfied" = "راضٍ جدًا";
 "activity-tab-very-unsatisfied" = "غير راضٍ للغاية";
 "activity-tab-week-graph-label" = "أسبوع";
-"activity-tab-you-edited" = "لقد قمت بالتعديل {{PLURAL:$1|$1 مرة| $1 مرات}} هذا الأسبوع.";
-"activity-tab-you-read" = "لقد قرأت {{PLURAL:$1|$1 مقال|$1 مقالات}} هذا الأسبوع.";
-"activity-tab-you-saved" = "لقد وفرت {{PLURAL:$1|$1 مقال|$1 مقالات}} هذا الأسبوع.";
 "activity-tab-your-impact" = "تأثيرك";
 "add-articles-to-reading-list" = "أضف {{PLURAL:$1|$1 مقالة|$1 مقالات}} إلى قائمة القراءة";
 "advanced-settings-title" = "إعدادات متقدمة";
@@ -670,7 +667,6 @@
 "history-title" = "التاريخ";
 "home-button-saved-accessibility-label" = "ويكيبيديا، ارجع إلى المحفوظة";
 "home-community-tab-title" = "مجتمع";
-"home-edit-languages-title" = "إضافة أو تعديل اللغات";
 "home-feed-for-you-settings-title" = "الوحدات";
 "home-feed-interests-deselect-all" = "أزل اختيار الكل";
 "home-feed-interests-header-title" = "ما الذي يثير اهتمامك؟";
@@ -1053,7 +1049,6 @@
 "potd-sample-entry-description" = "ثيران يركضان بينما يتشبث الفارس بهما في باكو جاوي (من مينانجكابو ، \"سباق الثيران\") ، وهو سباق ثيران تقليدي في تاناه داتار ، غرب سومطرة ، إندونيسيا. 2015 ، نهائي 45.";
 "potd-widget-description" = "شاهد صورة يومية اختارها مجتمعنا";
 "potd-widget-title" = "صورة اليوم";
-"preference-summary-eventlogging-opt-in" = "السماح لويكيميديا بجمع المعلومات حول كيفية استخدام التطبيق لتحسينه";
 "privacy-policy-title" = "سياسة الخصوصية";
 "problem-with-feature-title" = "مشكلة مع الميزة";
 "profile-button-accessibility-hint" = "ينتقل إلى عرض الملف الشخصي.";
@@ -1222,7 +1217,6 @@
 "semantic-search-feedback-thumbs-down-accessibility" = "لا";
 "semantic-search-feedback-thumbs-up-accessibility" = "نعم";
 "semantic-search-feedback-title" = "ملاحظات";
-"semantic-search-passage-not-found" = "هذا المقطع لم يعد موجودًا في المقالة";
 "serbian-variants-alert-body" = "يدعم تطبيق Wikipedia الآن المتغيرات الصربية التالية كلغات أساسية أو ثانوية داخل التطبيق ، مما يسهل القراءة والبحث والتحرير في المتغيرات المفضلة لديك:! N !! N! српски ћирилица الصربية ، السيريلية (sr-ec)! ! srpski latinica الصربية، اللاتينية (sr-el)";
 "serbian-variants-alert-title" = "تحديثات لدعم النسخة الصربية";
 "settings-account" = "حساب";
@@ -1230,7 +1224,6 @@
 "settings-clear-cache" = "مسح المحتوى المخزن";
 "settings-clear-cache-are-you-sure-message" = "مسح المحتوى المخزن سيتيح حوالي مساحة $1. هذا لن يحذف المقالات المحفوظة.";
 "settings-clear-cache-are-you-sure-title" = "مسح المحتوى المخزن؟";
-"settings-clear-cache-cancel" = "إلغاء";
 "settings-clear-cache-ok" = "مسح المخزون";
 "settings-community-feed-title" = "المجتمع";
 "settings-donate" = "تبرع";

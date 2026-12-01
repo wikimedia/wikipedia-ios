@@ -1,5 +1,6 @@
 import SwiftUI
 import WMFData
+import WMFNativeLocalizations
 
 @MainActor
 public final class WMFSearchResultsViewModel: ObservableObject {
@@ -44,11 +45,17 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         public let title: String
         public let titleHTML: String
         public let description: String?
+        /// The start of the article's lead section. Only the semantic search interleaved treatment fetches it.
+        public let extract: String?
+        /// The section the extract comes from. Nil for the lead section.
+        public let sectionTitle: String?
         public let thumbnailURL: URL?
         public let isArticle: Bool
         public let hasLocation: Bool
         public let isSavable: Bool
         public var isSaved: Bool
+        /// Developer label of the semantic search interleaved experiment: which request gave the result. Nil unless the developer setting is on.
+        public var sourceBadge: String?
 
         public var id: String {
             articleURL.absoluteString
@@ -64,22 +71,28 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             title: String,
             titleHTML: String,
             description: String?,
+            extract: String? = nil,
+            sectionTitle: String? = nil,
             thumbnailURL: URL?,
             isArticle: Bool = true,
             hasLocation: Bool = false,
             isSavable: Bool = true,
-            isSaved: Bool = false
+            isSaved: Bool = false,
+            sourceBadge: String? = nil
         ) {
             self.articleURL = articleURL
             self.pageTitle = pageTitle
             self.title = title
             self.titleHTML = titleHTML
             self.description = description
+            self.extract = extract
+            self.sectionTitle = sectionTitle
             self.thumbnailURL = thumbnailURL
             self.isArticle = isArticle
             self.hasLocation = hasLocation
             self.isSavable = isSavable
             self.isSaved = isSaved
+            self.sourceBadge = sourceBadge
         }
     }
 
@@ -97,12 +110,31 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     public typealias SaveAction = @MainActor @Sendable (SearchResult, Int, ActionSource) -> Void
     public typealias ShareAction = @MainActor @Sendable (SearchResult, Int, CGRect?, ActionSource) -> Void
     public typealias IsSavedAction = @MainActor @Sendable (SearchResult) -> Bool
+    /// The reader rated a result of the interleaved list. The index is the position of the result in the list.
+    /// Returns true when the answer is sent. When it returns false, the card does not take the answer.
+    public typealias RatingAction = @MainActor @Sendable (SearchResult, Int, WMFSemanticSearchFeedbackViewModel.Rating) -> Bool
     public typealias SummaryProvider = @Sendable (WMFProject, String) async throws -> WMFArticleSummary
+    public typealias AttributionProvider = @Sendable (WMFProject, String) async throws -> WMFSemanticSearchAttribution
+    public typealias InfoAction = @MainActor @Sendable () -> Void
+
+    /// How the list draws its results. The semantic search interleaved treatment uses its own rows.
+    public enum RowStyle: Equatable, Sendable {
+        case standard
+        case interleaved
+    }
 
     @Published private(set) var results: [SearchResult] = []
     @Published private(set) var searchTerm: String?
     @Published private(set) var emptyState: EmptyState?
     @Published private(set) var project: WMFProject?
+    @Published private(set) var rowStyle: RowStyle = .standard
+    /// A spinner stands in for the list. Only the semantic search interleaved treatment sets it, because
+    /// it waits for two requests before it shows anything.
+    @Published private(set) var isLoading = false
+    /// The view model of each card of the interleaved list, by result. The list keeps them, so a card that
+    /// scrolls away and back neither asks for its counts again nor changes size. Not published: a card
+    /// observes its own, so one that loads redraws that card only.
+    private var interleavedRowViewModels: [String: WMFSearchResultInterleavedRowViewModel] = [:]
     @Published private(set) var isRightToLeft: Bool = false
     @Published public private(set) var semanticSearchEntryPointViewModel: WMFSemanticSearchEntryPointViewModel?
     @Published private(set) var accessibilityFocusRequestID = 0
@@ -124,7 +156,10 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     private let openOnMapAction: ResultAction
     private let saveOrUnsaveAction: SaveAction
     private let shareAction: ShareAction
+    private let ratingAction: RatingAction
     private let summaryProvider: SummaryProvider
+    private let attributionProvider: AttributionProvider
+    private let interleavedInfoAction: InfoAction?
 
     public init(
         localizedStrings: LocalizedStrings,
@@ -137,7 +172,10 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         openOnMapAction: @escaping ResultAction,
         saveOrUnsaveAction: @escaping SaveAction,
         shareAction: @escaping ShareAction,
-        summaryProvider: SummaryProvider? = nil
+        ratingAction: @escaping RatingAction = { _, _, _ in true },
+        summaryProvider: SummaryProvider? = nil,
+        attributionProvider: AttributionProvider? = nil,
+        interleavedInfoAction: InfoAction? = nil
     ) {
         self.localizedStrings = localizedStrings
         self.noInternetConnectionImage = noInternetConnectionImage
@@ -149,16 +187,23 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         self.openOnMapAction = openOnMapAction
         self.saveOrUnsaveAction = saveOrUnsaveAction
         self.shareAction = shareAction
+        self.ratingAction = ratingAction
+        self.interleavedInfoAction = interleavedInfoAction
         self.summaryProvider = summaryProvider ?? { project, title in
             try await WMFArticleSummaryDataController.shared.fetchArticleSummary(project: project, title: title)
+        }
+        self.attributionProvider = attributionProvider ?? { project, title in
+            try await WMFSemanticSearchDataController.shared.fetchAttribution(title: title, project: project)
         }
     }
 
     // MARK: - Public
 
-    public func showResults(_ newResults: [SearchResult], searchTerm: String?, project: WMFProject?) {
+    public func showResults(_ newResults: [SearchResult], searchTerm: String?, project: WMFProject?, rowStyle: RowStyle = .standard) {
         self.searchTerm = searchTerm
         self.project = project
+        self.rowStyle = rowStyle
+        isLoading = false
         isRightToLeft = project?.isRTL ?? false
         results = newResults.map { result in
             var result = result
@@ -166,11 +211,22 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             return result
         }
         emptyState = results.isEmpty ? .noResults : nil
+        interleavedRowViewModels = rowStyle == .interleaved ? makeInterleavedRowViewModels(for: results) : [:]
         fulfillPendingAccessibilityFocusRequest()
     }
 
-    public func showEmptyState(_ state: EmptyState) {
+    /// Replaces the list with a spinner until `showResults` or `showEmptyState` is called.
+    public func showLoading() {
         results = []
+        interleavedRowViewModels = [:]
+        emptyState = nil
+        isLoading = true
+    }
+
+    public func showEmptyState(_ state: EmptyState) {
+        isLoading = false
+        results = []
+        interleavedRowViewModels = [:]
         emptyState = state
         hasPendingAccessibilityFocusRequest = false
     }
@@ -179,6 +235,9 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         results = []
         searchTerm = nil
         emptyState = nil
+        rowStyle = .standard
+        isLoading = false
+        interleavedRowViewModels = [:]
     }
 
     public func showSemanticSearchEntryPoint(_ viewModel: WMFSemanticSearchEntryPointViewModel) {
@@ -194,6 +253,24 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     /// shows the card alone instead of the no results message.
     var showsSemanticSearchEntryPointInsteadOfEmptyState: Bool {
         emptyState == .noResults && semanticSearchEntryPointViewModel != nil
+    }
+
+    /// The interleaved list starts with a row that says the results are an experiment. It comes with
+    /// the results, so it does not move them after they render.
+    var showsInterleavedHeader: Bool {
+        rowStyle == .interleaved && !results.isEmpty && interleavedInfoAction != nil
+    }
+
+    var betaLabel: String {
+        CommonStrings.betaLabel(languageCode: languageCode)
+    }
+
+    var interleavedInfoAccessibilityLabel: String {
+        WMFLocalizedString("search-interleaved-results-info-accessibility-label", languageCode: languageCode, value: "About these results", comment: "Accessibility label of the info button above the search results that can include passages from inside articles. The button opens a sheet that explains the experiment.")
+    }
+
+    func showInterleavedInfo() {
+        interleavedInfoAction?()
     }
 
     var firstAccessibilityElementID: String? {
@@ -282,6 +359,37 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             isSaved: result.isSaved,
             snippet: summary.extract
         )
+    }
+
+    /// The view model of the card of `result` in the interleaved list.
+    func interleavedRowViewModel(for result: SearchResult) -> WMFSearchResultInterleavedRowViewModel {
+        if let rowViewModel = interleavedRowViewModels[result.id] {
+            return rowViewModel
+        }
+        return makeInterleavedRowViewModel(for: result)
+    }
+
+    private func makeInterleavedRowViewModels(for results: [SearchResult]) -> [String: WMFSearchResultInterleavedRowViewModel] {
+        Dictionary(results.map { ($0.id, makeInterleavedRowViewModel(for: $0)) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private func makeInterleavedRowViewModel(for result: SearchResult) -> WMFSearchResultInterleavedRowViewModel {
+        WMFSearchResultInterleavedRowViewModel(
+            result: result,
+            project: project,
+            showsLastUpdatedInPlaceOfReferences: WMFSemanticSearchInterleavedDataController.shared.showsLastUpdatedInPlaceOfReferences(languageCode: languageCode),
+            attributionProvider: attributionProvider,
+            ratingAction: { [weak self] result, rating in
+                self?.rate(result, rating) ?? false
+            })
+    }
+
+    /// Passes the answer on and thanks the reader. Returns false, with no thanks, when the answer is not sent.
+    private func rate(_ result: SearchResult, _ rating: WMFSemanticSearchFeedbackViewModel.Rating) -> Bool {
+        guard let index = index(of: result), ratingAction(result, index, rating) else { return false }
+
+        WMFToastPresenter.shared.show(WMFToastConfig(title: WMFSemanticSearchFeedbackViewModel.thanksToastTitle(languageCode: languageCode)))
+        return true
     }
 
     func loadImage(url: URL?) async -> UIImage? {

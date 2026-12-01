@@ -1,4 +1,5 @@
 import Foundation
+import WMFData
 
 public extension DateFormatter {
 
@@ -61,6 +62,41 @@ public extension DateFormatter {
         return dateFormatter
     }()
 
+    /// Short month, day and year: e.g. `Aug 22, 2025`
+    static var wmfShortMonthDayYearDateFormatter: DateFormatter = {
+        let dateFormatter = DateFormatter()
+        dateFormatter.timeStyle = .none
+        dateFormatter.locale = .current
+        dateFormatter.setLocalizedDateFormatFromTemplate("MMM d yyyy")
+        return dateFormatter
+    }()
+
+    private static var wmfEventYearFormatters: [String: DateFormatter] = [:]
+
+    /// The year of an On this day event in the language of `languageCode`: `1984`, or `44 BC` for
+    /// a year before year 1. The feed gives a year before year 1 as a negative number with no
+    /// year 0, so -44 is 44 BC. Thus the era is set, and the year is not counted back from year 0.
+    static func wmfEventYearString(_ year: Int, languageCode: String?) -> String {
+        let isBeforeYearOne = year < 0
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let key = "\(languageCode ?? "")|\(isBeforeYearOne)"
+        let formatter: DateFormatter
+        if let cached = wmfEventYearFormatters[key] {
+            formatter = cached
+        } else {
+            formatter = DateFormatter()
+            formatter.locale = Locale.formatting(forWikipediaLanguageCode: languageCode)
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.setLocalizedDateFormatFromTemplate(isBeforeYearOne ? "y G" : "y")
+            wmfEventYearFormatters[key] = formatter
+        }
+        let components = DateComponents(era: isBeforeYearOne ? 0 : 1, year: abs(year))
+        guard let date = calendar.date(from: components) else { return String(year) }
+        return formatter.string(from: date)
+    }
+
     /// Smart formatter for "Last Read" dates:
     /// - If the date is today → show time (e.g. `2:48 PM`)
     /// - Otherwise → show month and day (e.g. `August 22`)
@@ -121,15 +157,6 @@ public extension DateFormatter {
         return formatter
     }()
     
-    /// Parses a `yyyy-MM-dd` string and returns "Month Day" e.g. `December 19`
-    static func wmfMonthDayFromDailyGameDate(_ dateString: String) -> String {
-        let parser = DateFormatter()
-        parser.dateFormat = "yyyy-MM-dd"
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        guard let date = parser.date(from: dateString) else { return dateString }
-        return wmfMonthDayDateFormatter.string(from: date)
-    }
-
     /// Parses a `yyyy-MM-dd` string and returns "Month Day, Year" e.g. `December 19, 2025`
     static func wmfMonthDayYearFromDailyGameDate(_ dateString: String) -> String {
         let parser = DateFormatter()

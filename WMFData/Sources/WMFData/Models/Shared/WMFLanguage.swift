@@ -16,7 +16,13 @@ public struct WMFLanguage: Equatable, Codable, Sendable, Identifiable {
     }
 
     public var localizedName: String {
-        Locale.current.localizedString(forLanguageCode: languageCode) ?? languageCode
+        Locale.current.localizedString(forWikipediaLanguageCode: languageCode) ?? languageCode
+    }
+
+    /// The language's name in that language itself, such as "العربية" for Arabic. Falls back to
+    /// `localizedName` when the system has no name for the code.
+    public var nativeName: String {
+        Locale.nativeName(forWikipediaLanguageCode: languageCode) ?? localizedName
     }
 
     var isRTL: Bool {

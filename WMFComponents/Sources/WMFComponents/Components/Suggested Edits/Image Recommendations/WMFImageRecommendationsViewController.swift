@@ -18,9 +18,6 @@ public protocol WMFImageRecommendationsDelegate: AnyObject {
 public protocol WMFImageRecommendationsLoggingDelegate: AnyObject {
     func logOnboardingDidTapPrimaryButton()
     func logOnboardingDidTapSecondaryButton()
-    func logTooltipsDidTapFirstNext()
-    func logTooltipsDidTapSecondNext()
-    func logTooltipsDidTapThirdOK()
     func logBottomSheetDidAppear()
     func logBottomSheetDidTapYes()
     func logBottomSheetDidTapNo()
@@ -196,7 +193,7 @@ public final class WMFImageRecommendationsViewController: WMFCanvasViewControlle
             bottomSheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
         }
 
-        navigationController?.present(imageRecommendationBottomSheetController, animated: true, completion: {
+        navigationController?.present(imageRecommendationBottomSheetController, animated: true, completion: { [weak self] in
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
 
