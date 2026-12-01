@@ -150,7 +150,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
     func testAccessibilityTextSkipsAnEmptyDescription() {
         let viewModel = makeViewModel(result: makeResult(title: "Chat", description: ""))
 
-        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat, Read in article")
+        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat")
     }
 
     func testTheSectionLineShowsOnlyWithAnExtract() {
@@ -162,6 +162,13 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         XCTAssertFalse(makeViewModel(result: makeResult(extract: nil)).showsSectionRow)
         XCTAssertFalse(makeViewModel(result: makeResult(extract: "")).showsSectionRow)
         XCTAssertFalse(makeViewModel(result: makeResult(extract: " \n ")).showsSectionRow)
+    }
+
+    func testReadInArticleShowsOnlyWithAnExtract() {
+        XCTAssertTrue(makeViewModel(result: makeResult(extract: "Le chat est un félin.")).showsReadInArticle)
+        XCTAssertFalse(makeViewModel(result: makeResult(extract: nil)).showsReadInArticle)
+        XCTAssertFalse(makeViewModel(result: makeResult(extract: "")).showsReadInArticle)
+        XCTAssertFalse(makeViewModel(result: makeResult(extract: " \n ")).showsReadInArticle)
     }
 
     // MARK: - VoiceOver
@@ -181,13 +188,13 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
     func testAccessibilityTextLeavesOutWhatTheCardDoesNotShow() {
         let viewModel = makeViewModel(result: makeResult(title: "Chat"))
 
-        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat, Read in article")
+        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat")
     }
 
     func testAccessibilityTextOfACardWithoutAnExtractKeepsTheDescription() {
         let viewModel = makeViewModel(result: makeResult(title: "Chat", description: "Petit mammifère"))
 
-        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat, Petit mammifère, Read in article")
+        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat, Petit mammifère")
     }
 
     // MARK: - Feedback

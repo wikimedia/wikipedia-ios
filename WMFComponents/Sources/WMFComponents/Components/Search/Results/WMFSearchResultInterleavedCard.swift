@@ -37,7 +37,9 @@ struct WMFSearchResultInterleavedCard: View {
                 divider
                 extractText(extract)
             }
-            readInArticle
+            if rowViewModel.showsReadInArticle {
+                readInArticle
+            }
             if rowViewModel.showsAttributionRow {
                 divider
                 attributionRow

@@ -121,6 +121,11 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         hasExtract
     }
 
+    /// "Read in article" invites the reader to continue the extract, so a result with no extract has none.
+    var showsReadInArticle: Bool {
+        hasExtract
+    }
+
     /// The section the extract comes from. A result without one comes from the lead section.
     var displayedSectionTitle: String {
         guard let sectionTitle = result.sectionTitle, !sectionTitle.isEmpty else {
@@ -184,7 +189,9 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
             parts.append(displayedSectionTitle)
             parts.append(extract)
         }
-        parts.append(localizedStrings.readInArticleTitle)
+        if showsReadInArticle {
+            parts.append(localizedStrings.readInArticleTitle)
+        }
         parts.append(contentsOf: [contributorsText, referencesText, lastUpdatedAccessibilityText].compactMap { $0 })
 
         var text = AttributedString(parts.joined(separator: ", "))
