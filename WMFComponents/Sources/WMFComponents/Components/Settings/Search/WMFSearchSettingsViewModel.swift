@@ -13,8 +13,8 @@ public final class WMFSearchSettingsViewModel: ObservableObject {
 
     var footerText: String {
         WMFDeveloperSettingsDataController.shared.isCommunityFeedMode
-            ? WMFLocalizedString("settings-search-footer-text-home", value: "Set the app to open to the Search tab instead of the Home tab", comment: "Footer text for section that allows users to customize certain Search settings, shown while the Home tab experiment is enabled")
-            : WMFLocalizedString("settings-search-footer-text", value: "Set the app to open to the Search tab instead of the Explore tab", comment: "Footer text for section that allows users to customize certain Search settings")
+            ? WMFLocalizedString("settings-search-footer-text-home", value: "Set the app to open the Search tab instead of the Home tab", comment: "Footer text for section that allows users to customize certain Search settings, shown while the Home tab experiment is enabled")
+            : WMFLocalizedString("settings-search-footer-text", value: "Set the app to open the Search tab instead of the Explore tab", comment: "Footer text for section that allows users to customize certain Search settings")
     }
 
     @Published public private(set) var sections: [SettingsSection] = []
