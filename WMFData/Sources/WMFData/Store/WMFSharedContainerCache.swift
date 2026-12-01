@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 public enum WMFSharedContainerCacheError: Error {
     case missingContainerURL
@@ -10,14 +11,22 @@ public final class WMFSharedContainerCache: Sendable {
     /// The Info.plist key that holds the app group identifier. Every target that uses this cache (the app, the widgets and the notification service extension) must set it to `$(WMF_APP_GROUP_IDENTIFIER)`.
     static let appGroupIdentifierInfoPlistKey = "WMFAppGroupIdentifier"
 
-    /// The app group container of the current process, or `nil` if the Info.plist of the main bundle does not have the app group identifier.
+    /// The app group container of the current process, or `nil` if the Info.plist of the main bundle does not have the app group identifier. When it is `nil`, the cache does not load or save, so a fault goes to the log.
     public static let defaultContainerURL: URL? = {
+        let bundleIdentifier = Bundle.main.bundleIdentifier ?? "unknown"
         guard let identifier = Bundle.main.object(forInfoDictionaryKey: appGroupIdentifierInfoPlistKey) as? String,
               !identifier.isEmpty else {
+            logger.fault("\(appGroupIdentifierInfoPlistKey, privacy: .public) is missing from the Info.plist of \(bundleIdentifier, privacy: .public). The shared container cache does not load or save.")
             return nil
         }
-        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
+        guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) else {
+            logger.fault("No container for app group \(identifier, privacy: .public) in \(bundleIdentifier, privacy: .public). The shared container cache does not load or save.")
+            return nil
+        }
+        return containerURL
     }()
+
+    private static let logger = Logger(subsystem: "org.wikimedia.WMFData", category: "WMFSharedContainerCache")
 
     private let fileName: String
     private let subdirectoryPathComponent: String?
