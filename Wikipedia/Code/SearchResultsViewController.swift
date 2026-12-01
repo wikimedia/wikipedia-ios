@@ -32,6 +32,11 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
     /// for navigating to the given URL.
     var articleTappedAction: ((URL, NeedsNewTab) -> Void)?
 
+    /// Called when the reader opens a semantic row of the interleaved list, with a tap or from the
+    /// long-press menu. The caller opens the article at the passage. If it is nil, the row opens
+    /// through `articleTappedAction`, at the top of the article.
+    var semanticResultTappedAction: (@MainActor @Sendable (WMFSemanticSearchResult, WMFProject, NeedsNewTab) -> Void)?
+
     /// Called with the query and the project of the search when the reader taps the semantic
     /// search entry point.
     /// Follows the search into the sheet of passages and the article. The search screen owns it.
@@ -46,6 +51,8 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
     /// Called with the search language code when the reader taps the info button of the
     /// semantic search entry point.
     var semanticSearchInfoTappedAction: (@MainActor @Sendable (String) -> Void)?
+    /// Opens the sheet that explains the interleaved list, in the language of the search.
+    var interleavedResultsInfoTappedAction: (@MainActor @Sendable (String) -> Void)?
 
     /// Called when the user selects a recently-searched term so the parent can write the text into
     /// its own search bar and activate it.
@@ -111,6 +118,12 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
     /// bar without asking for that edit, so an empty bar that doesn't match it is a tap on clear.
     var expectedSearchBarText: String?
     var searchResultsByArticleURL: [String: MWKSearchResult] = [:]
+    /// The semantic results of the interleaved list as the API returned them, by article URL. A row shows
+    /// the passage as plain text. This keeps the passage with its markup and its section, so that opening
+    /// the article from a semantic row can highlight it, as the semantic search sheet does.
+    var semanticResultsByArticleURL: [String: WMFSemanticSearchResult] = [:]
+    /// The search IDs of the interleaved list on screen. The feedback of a card carries them.
+    var displayedInterleavedSearchIDs: WMFSemanticSearchInterleavedIDs?
 
     var siteURL: URL? {
         get {
@@ -361,6 +374,13 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
         recentSearchTermPendingInit = nil
         if let languageCode = siteURL.wmf_languageCode {
             enrollInSemanticSearchExperimentIfNeeded(languageCode: languageCode)
+            enrollInSemanticSearchInterleavedExperimentIfNeeded(languageCode: languageCode)
+            if takesPartInSemanticSearchExperiment,
+               WMFSemanticSearchInterleavedDataController.shared.shouldInterleave(languageCode: languageCode),
+               let project = SearchResultsMapper.project(for: siteURL) {
+                await performInterleavedSearch(for: searchTerm, siteURL: siteURL, project: project)
+                return
+            }
         }
         do {
             let outcome = try await resultsLoader.fetchResults(for: searchTerm, siteURL: siteURL)
@@ -379,8 +399,30 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
         }
     }
 
+    /// The treatment arm of the semantic search interleaved experiment: the lexical and the semantic
+    /// requests, merged into one list.
+    private func performInterleavedSearch(for searchTerm: String, siteURL: URL, project: WMFProject) async {
+        resultsViewModel.showLoading()
+        do {
+            let forcedScenario = siteURL.wmf_languageCode.flatMap { WMFSemanticSearchInterleavedDataController.shared.forcedRetrievalScenario(languageCode: $0) }
+            let outcome = try await interleavedLoader.fetchResults(for: searchTerm, siteURL: siteURL, project: project, forcedScenario: forcedScenario)
+            guard !Task.isCancelled else { return }
+            NSUserActivity.wmf_makeActive(NSUserActivity.wmf_searchResultsActivitySearchSiteURL(siteURL, searchTerm: searchTerm))
+            displayedSearchResults = nil
+            displayInterleavedSearchResults(outcome, searchTerm: searchTerm, siteURL: siteURL)
+        } catch is CancellationError {
+            return
+        } catch let SearchResultsLoader.Failure.fetch(error, _) {
+            guard !Task.isCancelled, !(error as NSError).wmf_isCancelledError() else { return }
+            displaySearchError(error)
+        } catch {
+            assertionFailure("Unexpected search error: \(error)")
+        }
+    }
+
     private lazy var fetcher = WMFSearchFetcher()
     private lazy var resultsLoader = SearchResultsLoader(fetcher: fetcher)
+    private lazy var interleavedLoader = SemanticSearchInterleavedLoader(lexicalLoader: resultsLoader)
 
     func resetSearchResults() {
         searchTask?.cancel()
@@ -416,6 +458,27 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
             }
         } catch {
             DDLogError("Semantic search experiment assignment failed: \(error)")
+        }
+    }
+
+    /// Semantic search interleaved assigns at the same moment as Dive: when search opens for a reader
+    /// with a target app language.
+    private func enrollInSemanticSearchInterleavedExperimentIfNeeded() {
+        guard takesPartInSemanticSearchExperiment else { return }
+        do {
+            try WMFSemanticSearchInterleavedDataController.shared.enrollIfNeeded()
+        } catch {
+            DDLogError("Semantic search interleaved experiment assignment failed: \(error)")
+        }
+    }
+
+    /// And when a search runs on a target wiki, like Dive.
+    private func enrollInSemanticSearchInterleavedExperimentIfNeeded(languageCode: String) {
+        guard takesPartInSemanticSearchExperiment else { return }
+        do {
+            try WMFSemanticSearchInterleavedDataController.shared.enrollIfNeeded(languageCode: languageCode)
+        } catch {
+            DDLogError("Semantic search interleaved experiment assignment failed: \(error)")
         }
     }
 
@@ -601,6 +664,7 @@ extension SearchResultsViewController: UISearchControllerDelegate {
     /// keeps the funnel. The reader gets a group first, so the impression carries it.
     func willPresentSearchController(_ searchController: UISearchController) {
         enrollInSemanticSearchExperimentIfNeeded()
+        enrollInSemanticSearchInterleavedExperimentIfNeeded()
         instrumentation.logSearchScreenImpression(source: source, project: siteURL.flatMap { SearchResultsMapper.project(for: $0) })
         searchBarIPadCustomizer.willPresentSearchController(searchController)
         parentSearchControllerDelegate?.willPresentSearchController?(searchController)

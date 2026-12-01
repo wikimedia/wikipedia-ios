@@ -22,6 +22,16 @@ final class WMFHomeViewModelTests: XCTestCase {
         return (vm, controller)
     }
 
+    /// A data controller that reads the given feed. On this day fails at once, as if offline, so a
+    /// Community load never waits for the live API.
+    private func makeDataController(feed: any WMFFeedDataControlling) -> WMFHomeDataController {
+        WMFHomeDataController(
+            feedDataController: feed,
+            userDefaultsStore: WMFMockKeyValueStore(),
+            onThisDayDataController: WMFOnThisDayDataController(basicService: WMFMockServiceNoInternetConnection())
+        )
+    }
+
     private func makeForYouCardViewModel() -> WMFForYouArticleCardViewModel {
         let article = WMFForYouArticle(title: "Octopus", project: .wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil)))
         let header = WMFForYouHeaderLabel(format: "Test %1$@", highlight: "")
@@ -246,6 +256,588 @@ final class WMFHomeViewModelTests: XCTestCase {
         vm.selectedLanguage = spanish
 
         XCTAssertTrue(vm.communityPages.isEmpty)
+    }
+
+    /// Waits on the main actor until `condition` holds. Gives up after about two seconds, so a
+    /// broken test fails instead of hanging the suite.
+    private func waitUntil(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<200 {
+            if condition() { return true }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        return condition()
+    }
+
+    private let emptyFeed = WMFFeedAPIResponse(todaysFeaturedArticle: nil, mostRead: nil, image: nil, news: nil)
+
+    /// The English load is still in flight when the reader picks Spanish, and it finishes after the
+    /// Spanish feed is on screen. It belongs to the old language, so it must not replace that feed.
+    func testACommunityLoadFinishingAfterALanguageChangeIsDropped() async {
+        let english = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+        let spanish = WMFLanguage(languageCode: "es", languageVariantCode: nil)
+        let englishProjectID = WMFProject.wikipedia(english).id
+        // A day with content, so that the feed does not go back to earlier days by itself.
+        let withContent = try? JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "tfa": { "title": "Black_hole" } }"#.utf8))
+        let feed = WMFMockGatedFeedDataController(response: withContent ?? emptyFeed) { project, _ in
+            project.id == englishProjectID
+        }
+        let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed))
+        vm.selectedTab = .community
+
+        vm.selectedLanguage = english
+        let englishIsHeld = await feed.waitUntilHeld()
+        XCTAssertTrue(englishIsHeld)
+
+        vm.selectedLanguage = spanish
+        let spanishLoaded = await waitUntil { !vm.communityPages.isEmpty }
+        XCTAssertTrue(spanishLoaded)
+
+        await feed.releaseHeld()
+        // Give the English task the time to finish and, without its cancellation checks, write.
+        try? await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(vm.communityPages.map(\.project.id), [WMFProject.wikipedia(spanish).id])
+        XCTAssertFalse(vm.isLoadingCommunity)
+        XCTAssertNil(vm.communityFeedError)
+    }
+
+    // MARK: - Community empty feed and errors
+
+    func testCommunityFeedIsEmptyWhenEveryModuleIsOff() async {
+        let feed = WMFMockGatedFeedDataController(response: emptyFeed, holdCount: 0) { _, _ in false }
+        let controller = makeDataController(feed: feed)
+        controller.setCommunityFeaturedArticleIsOn(false)
+        controller.setCommunityTopReadIsOn(false)
+        controller.setCommunityInTheNewsIsOn(false)
+        controller.setCommunityOnThisDayIsOn(false)
+        controller.setCommunityPictureOfTheDayIsOn(false)
+        let vm = WMFHomeViewModel(dataController: controller)
+        vm.selectedTab = .community
+        vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+        let loaded = await waitUntil { !vm.communityPages.isEmpty }
+        XCTAssertTrue(loaded)
+
+        XCTAssertTrue(vm.isCommunityFeedEmpty)
+    }
+
+    /// Hiding every card of today from the menu must not trap the reader in the empty state: its
+    /// button opens settings, which cannot unhide cards, and the feed's "See past" would be gone.
+    func testHidingEveryCardKeepsTheFeed() async {
+        let tfa = try? JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "tfa": { "title": "Black_hole" } }"#.utf8))
+        let feed = WMFMockGatedFeedDataController(response: tfa ?? emptyFeed, holdCount: 0) { _, _ in false }
+        let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed))
+        vm.selectedTab = .community
+        vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+        let loaded = await waitUntil { !vm.communityPages.isEmpty }
+        XCTAssertTrue(loaded)
+
+        for page in vm.communityPages {
+            for module in WMFCommunityModule.allCases {
+                if let key = page.hideKey(for: module) { vm.hideCard(key: key) }
+            }
+        }
+
+        XCTAssertFalse(vm.isCommunityFeedEmpty)
+    }
+
+    // MARK: - Community days without content
+
+    /// Makes a view model whose feed has content only on the days `daysWithContent` (0 is today,
+    /// 1 yesterday). On this day is off, so its own endpoint is never asked.
+    private func makeCommunityViewModel(daysWithContent: Set<Int>) -> (WMFHomeViewModel, WMFDatedFeedDataController) {
+        let withContent = try? JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "tfa": { "title": "Black_hole" } }"#.utf8))
+        let feed = WMFDatedFeedDataController(withContent: withContent ?? emptyFeed, empty: emptyFeed, daysWithContent: daysWithContent)
+        let controller = makeDataController(feed: feed)
+        controller.setCommunityOnThisDayIsOn(false)
+        let vm = WMFHomeViewModel(dataController: controller)
+        vm.selectedTab = .community
+        return (vm, feed)
+    }
+
+    /// A small wiki often has nothing yet for today. The feed goes back to yesterday by itself.
+    func testAnEmptyTodayLoadsTheDayBefore() async {
+        let (vm, _) = makeCommunityViewModel(daysWithContent: [1])
+        vm.selectedLanguage = WMFLanguage(languageCode: "sco", languageVariantCode: nil)
+
+        let loaded = await waitUntil { vm.communityPages.count == 2 && !vm.isLoadingCommunityPreviousPage }
+        XCTAssertTrue(loaded)
+        XCTAssertFalse(vm.hasCommunityContent(vm.communityPages[0]))
+        XCTAssertTrue(vm.hasCommunityContent(vm.communityPages[1]))
+    }
+
+    /// Yesterday is fetched together with today, so an empty today costs no second wait and
+    /// no second request.
+    func testAnEmptyTodayShowsYesterdayFromTheParallelFetch() async {
+        let (vm, feed) = makeCommunityViewModel(daysWithContent: [1])
+        vm.selectedLanguage = WMFLanguage(languageCode: "sco", languageVariantCode: nil)
+
+        let loaded = await waitUntil { vm.communityPages.count == 2 && !vm.isLoadingCommunityPreviousPage && !vm.isLoadingCommunity }
+        XCTAssertTrue(loaded)
+        let calls = await feed.callCount
+        XCTAssertEqual(calls, 2)
+    }
+
+    /// "See past" skips days with nothing to show, so a tap always adds a day the reader can see.
+    func testSeePastSkipsDaysWithNothingToShow() async {
+        let (vm, feed) = makeCommunityViewModel(daysWithContent: [0, 3])
+        vm.selectedLanguage = WMFLanguage(languageCode: "yo", languageVariantCode: nil)
+        let loaded = await waitUntil { vm.communityPages.count == 1 }
+        XCTAssertTrue(loaded)
+
+        vm.loadCommunityPreviousPage()
+        let skipped = await waitUntil { !vm.isLoadingCommunityPreviousPage && vm.communityPages.count == 4 }
+        XCTAssertTrue(skipped)
+        XCTAssertTrue(vm.hasCommunityContent(vm.communityPages[3]))
+        let calls = await feed.callCount
+        XCTAssertEqual(calls, 4)
+    }
+
+    // MARK: - Community refresh and "See past"
+
+    private func makeGatedCommunityViewModel() async -> (WMFHomeViewModel, WMFDayGatedFeedDataController) {
+        let withContent = try? JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "tfa": { "title": "Black_hole" } }"#.utf8))
+        let feed = WMFDayGatedFeedDataController(response: withContent ?? emptyFeed)
+        let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed))
+        vm.selectedTab = .community
+        vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+        let loaded = await waitUntil { vm.communityPages.count == 1 }
+        XCTAssertTrue(loaded)
+        return (vm, feed)
+    }
+
+    private func daysAgo(_ vm: WMFHomeViewModel) -> [Int] {
+        vm.communityPages.map { WMFDayGatedFeedDataController.daysAgo($0.feedDate) }
+    }
+
+    /// Brings the feed to today and yesterday. Yesterday comes from the parallel fetch of the
+    /// first load, so the first "See past" tap needs no request.
+    private func loadYesterday(_ vm: WMFHomeViewModel) async {
+        vm.loadCommunityPreviousPage()
+        let loaded = await waitUntil { vm.communityPages.count == 2 && !vm.isLoadingCommunityPreviousPage }
+        XCTAssertTrue(loaded)
+        XCTAssertEqual(daysAgo(vm), [0, 1])
+    }
+
+    /// The reader taps "See past" while a pull to refresh runs, and the refresh finishes first. The
+    /// day belongs to the feed the refresh replaced, so it is dropped, and the next tap loads
+    /// yesterday.
+    func testSeePastStartedDuringARefreshIsDroppedWhenTheRefreshFinishesFirst() async {
+        let (vm, feed) = await makeGatedCommunityViewModel()
+        await loadYesterday(vm)
+
+        await feed.hold(day: 0)
+        let refresh = Task { await vm.refreshCommunityFeed() }
+        let refreshIsHeld = await feed.waitUntilHeld(day: 0)
+        XCTAssertTrue(refreshIsHeld)
+
+        await feed.hold(day: 2)
+        vm.loadCommunityPreviousPage()
+        let seePastIsHeld = await feed.waitUntilHeld(day: 2)
+        XCTAssertTrue(seePastIsHeld)
+
+        await feed.release(day: 0)
+        await refresh.value
+        await feed.release(day: 2)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(daysAgo(vm), [0])
+        XCTAssertFalse(vm.isLoadingCommunityPreviousPage)
+
+        vm.loadCommunityPreviousPage()
+        let loaded = await waitUntil { vm.communityPages.count == 2 && !vm.isLoadingCommunityPreviousPage }
+        XCTAssertTrue(loaded)
+        XCTAssertEqual(daysAgo(vm), [0, 1])
+    }
+
+    /// The reader taps "See past", then pulls to refresh, and the refresh fails. The feed on screen
+    /// stays, so the day it asked for still arrives, and the next tap continues from it.
+    func testSeePastFinishesWhenTheRefreshFails() async {
+        let (vm, feed) = await makeGatedCommunityViewModel()
+        await loadYesterday(vm)
+
+        await feed.hold(day: 2)
+        vm.loadCommunityPreviousPage()
+        let seePastIsHeld = await feed.waitUntilHeld(day: 2)
+        XCTAssertTrue(seePastIsHeld)
+
+        await feed.fail(day: 0)
+        await vm.refreshCommunityFeed()
+        await feed.release(day: 2)
+
+        let loaded = await waitUntil { vm.communityPages.count == 3 && !vm.isLoadingCommunityPreviousPage }
+        XCTAssertTrue(loaded)
+        XCTAssertEqual(daysAgo(vm), [0, 1, 2])
+        XCTAssertNil(vm.communityFeedError)
+        XCTAssertNil(vm.communityTodayError, "Today is on screen, so a failed refresh needs no note")
+
+        vm.loadCommunityPreviousPage()
+        let loadedMore = await waitUntil { vm.communityPages.count == 4 && !vm.isLoadingCommunityPreviousPage }
+        XCTAssertTrue(loadedMore)
+        XCTAssertEqual(daysAgo(vm), [0, 1, 2, 3])
+    }
+
+    /// A day that does not follow the oldest day of the feed is never appended, whatever its
+    /// timing. Here a refresh replaced the feed while "See past" waited for day 2.
+    func testOnlyTheDayBeforeTheOldestDayIsAppended() async {
+        let (vm, feed) = await makeGatedCommunityViewModel()
+        await loadYesterday(vm)
+
+        await feed.hold(day: 2)
+        vm.loadCommunityPreviousPage()
+        let seePastIsHeld = await feed.waitUntilHeld(day: 2)
+        XCTAssertTrue(seePastIsHeld)
+
+        await vm.refreshCommunityFeed()
+        XCTAssertEqual(daysAgo(vm), [0])
+        await feed.release(day: 2)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(daysAgo(vm), [0], "Day 2 would leave a gap where yesterday belongs")
+    }
+
+    // MARK: - Community stored page and day change
+
+    private let english = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+
+    private var feedWithContent: WMFFeedAPIResponse {
+        (try? JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "tfa": { "title": "Black_hole" } }"#.utf8))) ?? emptyFeed
+    }
+
+    /// Puts yesterday's page on disk, as a launch on an earlier day leaves it.
+    private func storeYesterday(project: WMFProject) throws {
+        let yesterday = WMFFeedDay.today().adding(days: -1)
+        let response = WMFCommunityResponse(date: yesterday.date, feedResponse: feedWithContent, onThisDay: nil)
+        let entry = WMFHomeCommunityFirstPageCacheEntry(date: yesterday.date, response: response)
+        try WMFDataEnvironment.current.sharedCacheStore?.save(key: WMFHomeDataController.communityCacheKey(for: project), value: entry)
+    }
+
+    private func configureCacheStore() async {
+        WMFDataEnvironment.current.sharedCacheStore = WMFMockKeyValueStore()
+    }
+
+    /// The first open of a day shows the page stored on an earlier day before any answer from
+    /// the network, with its own date. Today then replaces it.
+    func testAStoredEarlierDayShowsWhileTodayLoads() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureCacheStore) {
+            let project = WMFProject.wikipedia(english)
+            try storeYesterday(project: project)
+            let feed = WMFDayGatedFeedDataController(response: feedWithContent)
+            await feed.hold(day: 0)
+            let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed), selectedLanguage: english)
+            vm.selectedTab = .community
+            vm.loadCommunityFeedIfNeeded()
+
+            let storedShows = await waitUntil { vm.communityPages.count == 1 }
+            XCTAssertTrue(storedShows)
+            XCTAssertEqual(vm.communityPages.first?.day, WMFFeedDay.today().adding(days: -1))
+            XCTAssertEqual(vm.communityPages.first?.isToday, false)
+            XCTAssertTrue(vm.isLoadingCommunity)
+
+            await feed.release(day: 0)
+            let todayShows = await waitUntil { vm.communityPages.first?.day == WMFFeedDay.today() && !vm.isLoadingCommunity }
+            XCTAssertTrue(todayShows)
+            XCTAssertEqual(vm.communityPages.first?.isToday, true)
+            XCTAssertNil(vm.communityTodayError)
+        }
+    }
+
+    /// Today has content, so the load ends without a wait for the parallel fetch of yesterday.
+    func testTheLoadDoesNotWaitForYesterdayWhenTodayHasContent() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureCacheStore) {
+            let feed = WMFDayGatedFeedDataController(response: feedWithContent)
+            await feed.hold(day: 1)
+            let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed), selectedLanguage: english)
+            vm.selectedTab = .community
+            vm.loadCommunityFeedIfNeeded()
+
+            let loaded = await waitUntil { vm.communityPages.first?.day == WMFFeedDay.today() && !vm.isLoadingCommunity }
+            XCTAssertTrue(loaded)
+            let yesterdayIsHeld = await feed.waitUntilHeld(day: 1)
+            XCTAssertTrue(yesterdayIsHeld, "Yesterday is still in flight")
+            await feed.release(day: 1)
+        }
+    }
+
+    /// Offline on the first open of a day: the stored earlier day stays on screen with a note,
+    /// not the full-screen error.
+    func testOfflineFirstOpenOfADayKeepsTheStoredDay() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureCacheStore) {
+            let project = WMFProject.wikipedia(english)
+            try storeYesterday(project: project)
+            let feed = WMFDayGatedFeedDataController(response: feedWithContent)
+            await feed.fail(day: 0)
+            let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed), selectedLanguage: english)
+            vm.selectedTab = .community
+            vm.loadCommunityFeedIfNeeded()
+
+            let done = await waitUntil { !vm.isLoadingCommunity && !vm.communityPages.isEmpty }
+            XCTAssertTrue(done)
+            XCTAssertEqual(vm.communityPages.first?.day, WMFFeedDay.today().adding(days: -1))
+            XCTAssertNil(vm.communityFeedError)
+            XCTAssertNotNil(vm.communityTodayError)
+        }
+    }
+
+    /// A second tap on Retry while the first retry runs starts no second request.
+    func testRetryOfTodayRunsOnceAtATime() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureCacheStore) {
+            let project = WMFProject.wikipedia(english)
+            try storeYesterday(project: project)
+            let feed = WMFDayGatedFeedDataController(response: feedWithContent)
+            await feed.fail(day: 0)
+            let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed), selectedLanguage: english)
+            vm.selectedTab = .community
+            vm.loadCommunityFeedIfNeeded()
+            let noteShows = await waitUntil { !vm.isLoadingCommunity && vm.communityTodayError != nil }
+            XCTAssertTrue(noteShows)
+
+            await feed.hold(day: 0)
+            vm.retryCommunityToday()
+            vm.retryCommunityToday()
+            XCTAssertTrue(vm.isRetryingCommunityToday)
+            let retryIsHeld = await feed.waitUntilHeld(day: 0)
+            XCTAssertTrue(retryIsHeld)
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            let heldRequests = await feed.heldCount(day: 0)
+            XCTAssertEqual(heldRequests, 1)
+
+            await feed.release(day: 0)
+            let retryEnded = await waitUntil { !vm.isRetryingCommunityToday }
+            XCTAssertTrue(retryEnded)
+            XCTAssertNotNil(vm.communityTodayError, "Today still fails, so the note stays")
+        }
+    }
+
+    /// The feed opens late on one day, and the reader loads an earlier day after midnight. The
+    /// append must not count as a load of the new day, so the day change still opens today.
+    func testAnEarlierDayAppendedAfterMidnightDoesNotHideTheDayChange() async throws {
+        let feed = WMFDayGatedFeedDataController(response: feedWithContent)
+        let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed), selectedLanguage: english)
+        vm.selectedTab = .community
+        let lateYesterday = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -1, to: Date()))
+        vm.loadCommunityFeedIfNeeded(now: lateYesterday)
+        let opened = await waitUntil { vm.communityPages.count == 1 && !vm.isLoadingCommunity }
+        XCTAssertTrue(opened)
+
+        vm.loadCommunityPreviousPage()
+        let appended = await waitUntil { vm.communityPages.count == 2 && !vm.isLoadingCommunityPreviousPage }
+        XCTAssertTrue(appended)
+
+        vm.refreshFeedsIfDayChanged()
+        let reopened = await waitUntil { vm.communityPages.first?.day == WMFFeedDay.today() && !vm.isLoadingCommunity }
+        XCTAssertTrue(reopened)
+        XCTAssertEqual(vm.communityPages.first?.isToday, true)
+    }
+
+    /// A wiki without feed content must not start an endless run of requests.
+    func testSkippingEmptyDaysStopsAtTheLimit() async {
+        let (vm, feed) = makeCommunityViewModel(daysWithContent: [0])
+        vm.selectedLanguage = WMFLanguage(languageCode: "ast", languageVariantCode: nil)
+        let loaded = await waitUntil { vm.communityPages.count == 1 }
+        XCTAssertTrue(loaded)
+
+        vm.loadCommunityPreviousPage()
+        let stopped = await waitUntil { !vm.isLoadingCommunityPreviousPage && vm.communityPages.count > 1 }
+        XCTAssertTrue(stopped)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(vm.communityPages.count, 1 + 1 + WMFHomeViewModel.maxEmptyCommunityDaysSkipped)
+        let calls = await feed.callCount
+        XCTAssertEqual(calls, 1 + 1 + WMFHomeViewModel.maxEmptyCommunityDaysSkipped)
+    }
+
+    /// With every module off the empty state shows. It must not set off a search for content.
+    func testAnEmptyTodayWithEveryModuleOffLoadsNothingMore() async {
+        let (vm, feed) = makeCommunityViewModel(daysWithContent: [1])
+        let controller = vm.dataController
+        controller.setCommunityFeaturedArticleIsOn(false)
+        controller.setCommunityTopReadIsOn(false)
+        controller.setCommunityInTheNewsIsOn(false)
+        controller.setCommunityPictureOfTheDayIsOn(false)
+        vm.selectedLanguage = WMFLanguage(languageCode: "simple", languageVariantCode: nil)
+        let loaded = await waitUntil { vm.communityPages.count == 1 }
+        XCTAssertTrue(loaded)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertEqual(vm.communityPages.count, 1)
+        // Today and the parallel fetch of yesterday, and nothing after them.
+        let calls = await feed.callCount
+        XCTAssertEqual(calls, 2)
+    }
+
+    func testTappingACommunityArticleReachesTheCoordinatorWithItsModuleAndAction() {
+        let (vm, _) = makeViewModel()
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "ar", languageVariantCode: nil))
+        var opened: (String, String, WMFCommunityModule, WMFCommunityArticleAction)?
+        vm.didTapCommunityArticle = { title, project, module, action in opened = (title, project.id, module, action) }
+
+        vm.performCommunityArticleAction(.openInBackgroundTab, title: "Black_hole", project: project, module: .topRead)
+
+        XCTAssertEqual(opened?.0, "Black_hole")
+        XCTAssertEqual(opened?.1, project.id)
+        XCTAssertEqual(opened?.2, .topRead)
+        XCTAssertEqual(opened?.3, .openInBackgroundTab)
+    }
+
+    /// The Save button turns into "Saved for later" at once, before the saved list reports back.
+    func testSavingACommunityArticleMarksItSaved() {
+        let (vm, _) = makeViewModel()
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.didTapCommunityArticle = { _, _, _, _ in }
+
+        vm.performCommunityArticleAction(.save, title: "Black_hole", project: project, module: .featuredArticle)
+        XCTAssertTrue(vm.isCommunityArticleSaved(title: "Black_hole", project: project))
+
+        vm.performCommunityArticleAction(.unsave, title: "Black_hole", project: project, module: .featuredArticle)
+        XCTAssertFalse(vm.isCommunityArticleSaved(title: "Black_hole", project: project))
+    }
+
+    func testSavedStatesComeFromTheCoordinatorForLoadedArticles() async {
+        let tfa = try? JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "tfa": { "title": "Black_hole" }, "mostread": { "articles": [ { "title": "Octopus" } ] } }"#.utf8))
+        let feed = WMFMockGatedFeedDataController(response: tfa ?? emptyFeed, holdCount: 0) { _, _ in false }
+        let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed))
+        vm.isCommunityArticleSaved = { title, _ in title == "Octopus" }
+        vm.selectedTab = .community
+        vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+        let loaded = await waitUntil { !vm.communityPages.isEmpty }
+        XCTAssertTrue(loaded)
+
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        XCTAssertTrue(vm.isCommunityArticleSaved(title: "Octopus", project: project))
+        XCTAssertFalse(vm.isCommunityArticleSaved(title: "Black_hole", project: project))
+    }
+
+    /// A save or an unsave elsewhere changes one article. Only that article is asked about again.
+    func testAChangeToOneArticleAsksOnlyAboutThatArticle() async {
+        let tfa = try? JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "tfa": { "title": "Black_hole" }, "mostread": { "articles": [ { "title": "Octopus" }, { "title": "Dog" } ] } }"#.utf8))
+        let feed = WMFMockGatedFeedDataController(response: tfa ?? emptyFeed, holdCount: 0) { _, _ in false }
+        let vm = WMFHomeViewModel(dataController: makeDataController(feed: feed))
+        let savedList = WMFSavedTitlesSpy(savedTitles: ["Octopus"])
+        vm.isCommunityArticleSaved = { title, _ in
+            savedList.askedTitles.append(title)
+            return savedList.savedTitles.contains(title)
+        }
+        vm.selectedTab = .community
+        vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+        let loaded = await waitUntil { !vm.communityPages.isEmpty && !vm.isLoadingCommunity }
+        XCTAssertTrue(loaded)
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+
+        savedList.savedTitles = ["Dog"]
+        savedList.askedTitles = []
+        vm.refreshCommunitySavedStates { title, _ in title == "Dog" }
+
+        XCTAssertEqual(savedList.askedTitles, ["Dog"])
+        XCTAssertTrue(vm.isCommunityArticleSaved(title: "Dog", project: project))
+        XCTAssertTrue(vm.isCommunityArticleSaved(title: "Octopus", project: project), "Octopus was not asked about, so it keeps its state")
+
+        vm.refreshCommunitySavedStates()
+        XCTAssertFalse(vm.isCommunityArticleSaved(title: "Octopus", project: project), "A full refresh asks about every article again")
+    }
+
+    func testMoreTopReadReachesTheCoordinatorWithEveryTitle() throws {
+        let (vm, _) = makeViewModel()
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        let feedResponse = try JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "mostread": { "articles": [ { "title": "A" }, { "title": "B" }, { "title": "C" }, { "title": "D" }, { "title": "E" }, { "title": "F" } ] } }"#.utf8))
+        let page = WMFHomeCommunityViewModel(response: WMFCommunityResponse(date: Date(), feedResponse: feedResponse, onThisDay: nil), project: project)
+        var opened: [String]?
+        vm.didTapCommunityTopReadList = { titles, _, _ in opened = titles }
+
+        vm.openCommunityTopReadList(for: page)
+
+        XCTAssertEqual(opened, ["A", "B", "C", "D", "E", "F"])
+    }
+
+    func testTappingAnOnThisDayEventReachesTheCoordinatorWithThatEvent() throws {
+        let (vm, _) = makeViewModel()
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        let feedResponse = try JSONDecoder().decode(WMFFeedAPIResponse.self, from: Data(#"{ "onthisday": [ { "text": "Nuremberg trials begin", "year": 1945, "pages": [] } ] }"#.utf8))
+        let page = WMFHomeCommunityViewModel(response: WMFCommunityResponse(date: Date(), feedResponse: feedResponse, onThisDay: nil), project: project)
+        var opened: (year: Int, text: String)?
+        var didOpen = false
+        vm.didTapCommunityOnThisDay = { _, _, event in
+            didOpen = true
+            opened = event
+        }
+
+        vm.openCommunityOnThisDay(for: page, event: page.onThisDayItems?.first)
+        XCTAssertEqual(opened?.year, 1945)
+        XCTAssertEqual(opened?.text, "Nuremberg trials begin")
+
+        vm.openCommunityOnThisDay(for: page, event: nil)
+        XCTAssertTrue(didOpen)
+        XCTAssertNil(opened, "More on this day opens the list at its top")
+    }
+
+    func testTappingANewsStoryReachesTheCoordinatorWithTheWholeStory() throws {
+        let (vm, _) = makeViewModel()
+        let story = try JSONDecoder().decode(WMFFeedNewsItem.self, from: Data(#"{ "story": "A story", "links": [ { "title": "A" }, { "title": "B" } ] }"#.utf8))
+        var opened: WMFFeedNewsItem?
+        vm.didTapCommunityNewsStory = { story, _ in opened = story }
+
+        vm.openCommunityNewsStory(story, project: .wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil)))
+
+        XCTAssertEqual(opened?.links?.compactMap(\.title), ["A", "B"])
+    }
+
+    func testTappingThePictureOfTheDayReachesTheCoordinatorWithItsDate() {
+        let (vm, _) = makeViewModel()
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        var opened: Date?
+        vm.didTapCommunityPictureOfTheDay = { opened = $0 }
+
+        vm.openCommunityPictureOfTheDay(date: date)
+
+        XCTAssertEqual(opened, date)
+    }
+
+    func testCommunityFeedIsNotEmptyBeforeItLoads() {
+        let (vm, _) = makeViewModel()
+        XCTAssertFalse(vm.isCommunityFeedEmpty, "Loading and error states have their own views")
+    }
+
+    func testOfflineErrorsGetTheOfflineCopy() {
+        let (vm, _) = makeViewModel()
+        let offline = URLError(.notConnectedToInternet)
+        XCTAssertEqual(vm.communityErrorTitle(for: offline), vm.forYouErrorTitle)
+        XCTAssertEqual(vm.communityErrorSubtitle(for: offline), vm.forYouErrorSubtitle)
+    }
+
+    func testAWrappedOfflineErrorGetsTheOfflineCopy() {
+        let (vm, _) = makeViewModel()
+        let wrapped = NSError(domain: "WMFService", code: 1, userInfo: [NSUnderlyingErrorKey: URLError(.networkConnectionLost) as NSError])
+        XCTAssertEqual(vm.communityErrorTitle(for: wrapped), vm.forYouErrorTitle)
+    }
+
+    func testOtherErrorsDoNotTellAnOnlineReaderToConnect() {
+        let (vm, _) = makeViewModel()
+        let serverError = URLError(.badServerResponse)
+        XCTAssertEqual(vm.communityErrorTitle(for: serverError), vm.communityLoadErrorTitle)
+        XCTAssertNotEqual(vm.communityErrorTitle(for: serverError), vm.forYouErrorTitle)
+        XCTAssertEqual(vm.communityErrorTitle(for: DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: ""))), vm.communityLoadErrorTitle)
+    }
+
+    func testChangingLanguageStopsTheForYouLoadInFlight() {
+        let (vm, _) = makeViewModel()
+        vm.selectedTab = .forYou
+        vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+        vm.loadForYouFeedIfNeeded()
+        XCTAssertTrue(vm.isLoadingForYou)
+
+        vm.selectedLanguage = WMFLanguage(languageCode: "es", languageVariantCode: nil)
+
+        XCTAssertTrue(vm.isLoadingForYou)
+        XCTAssertNil(vm.forYouViewModel)
+    }
+
+    func testPreviousPageNeedsAFirstPage() {
+        let (vm, _) = makeViewModel()
+        vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+
+        vm.loadCommunityPreviousPage()
+
+        XCTAssertFalse(vm.isLoadingCommunityPreviousPage)
+        XCTAssertNil(vm.communityPreviousPageError)
     }
 
     func testSettingSameLanguageDoesNotClearForYouFeed() {
@@ -478,4 +1070,86 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertEqual(capturedElementId, "customize_feed")
     }
 
+}
+
+/// A feed that has content only on some days, counted back from today.
+actor WMFDatedFeedDataController: WMFFeedDataControlling {
+    private let withContent: WMFFeedAPIResponse
+    private let empty: WMFFeedAPIResponse
+    private let daysWithContent: Set<Int>
+    private(set) var callCount = 0
+
+    init(withContent: WMFFeedAPIResponse, empty: WMFFeedAPIResponse, daysWithContent: Set<Int>) {
+        self.withContent = withContent
+        self.empty = empty
+        self.daysWithContent = daysWithContent
+    }
+
+    func fetchFeed(project: WMFProject, date: Date) async throws -> WMFFeedAPIResponse {
+        callCount += 1
+        let calendar = Calendar(identifier: .gregorian)
+        let daysAgo = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
+        return daysWithContent.contains(daysAgo) ? withContent : empty
+    }
+}
+
+/// A feed with content on every day, whose requests a test can hold or fail one day at a time
+/// (0 is today, 1 yesterday). Thus a test sets the order in which a refresh and "See past" finish.
+actor WMFDayGatedFeedDataController: WMFFeedDataControlling {
+    private let response: WMFFeedAPIResponse
+    private var heldDays: Set<Int> = []
+    private var failingDays: Set<Int> = []
+    private var held: [Int: [CheckedContinuation<Void, Never>]] = [:]
+
+    init(response: WMFFeedAPIResponse) {
+        self.response = response
+    }
+
+    func hold(day: Int) { heldDays.insert(day) }
+    func fail(day: Int) { failingDays.insert(day) }
+
+    func release(day: Int) {
+        heldDays.remove(day)
+        held.removeValue(forKey: day)?.forEach { $0.resume() }
+    }
+
+    /// How many requests for `day` wait for a release.
+    func heldCount(day: Int) -> Int { held[day]?.count ?? 0 }
+
+    /// Gives up after about two seconds, so a broken test fails instead of hanging the suite.
+    func waitUntilHeld(day: Int) async -> Bool {
+        for _ in 0..<200 {
+            if !(held[day] ?? []).isEmpty { return true }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        return !(held[day] ?? []).isEmpty
+    }
+
+    func fetchFeed(project: WMFProject, date: Date) async throws -> WMFFeedAPIResponse {
+        let day = Self.daysAgo(date)
+        if heldDays.contains(day) {
+            await withCheckedContinuation { held[day, default: []].append($0) }
+        }
+        if failingDays.contains(day) {
+            throw URLError(.badServerResponse)
+        }
+        return response
+    }
+
+    static func daysAgo(_ date: Date) -> Int {
+        let calendar = Calendar(identifier: .gregorian)
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
+    }
+}
+
+/// The saved list of the coordinator, for tests: which titles are saved, and which titles the
+/// view model asked about.
+@MainActor
+private final class WMFSavedTitlesSpy {
+    var savedTitles: Set<String>
+    var askedTitles: [String] = []
+
+    init(savedTitles: Set<String>) {
+        self.savedTitles = savedTitles
+    }
 }

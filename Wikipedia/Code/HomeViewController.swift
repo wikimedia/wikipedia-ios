@@ -49,14 +49,8 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         edgesForExtendedLayout = .all
         extendedLayoutIncludesOpaqueBars = true
 
-        // Assigned before the hosting controller is embedded: embedding runs the SwiftUI `task`,
-        // which loads the feed and refreshes saved state. If this closure is still nil at that
-        // point, every card reads as unsaved.
-        viewModel.isArticleSaved = { [weak self] card in
-            guard let self, let articleURL = Self.articleURL(for: card) else { return false }
-            return dataStore.savedPageList.isAnyVariantSaved(articleURL)
-        }
-
+        // `HomeCoordinator` sets the feed actions, including the saved-state lookups, before it
+        // makes this view controller. Thus they are set when the embed below loads the feed.
         embedHostingController()
 
         viewModel.didSelectLanguage = { [weak self] language in
@@ -65,40 +59,13 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         viewModel.didTapEditLanguages = { [weak self] in
             self?.presentLanguagesViewController()
         }
-        viewModel.didTapCustomizeInterests = { [weak self] in
-            self?.presentInterestsSettings()
-        }
-        viewModel.didTapCustomizeHomeFeed = { [weak self] in
-            self?.presentHomeFeedSettings()
-        }
         // While the reworked community feed (home phase 2) is in development, the Community segment
         // hosts the legacy Explore feed. With phase 2 enabled, the new community feed renders instead.
         if !WMFDeveloperSettingsDataController.shared.enableHomePhase2 {
             viewModel.makeEmbeddedCommunityViewController = { [weak self] in
                 self?.embeddedExploreViewController() ?? UIViewController()
             }
-            viewModel.didTapCustomizeCommunityFeed = { [weak self] in
-                self?.pushCommunityFeedSettings()
-            }
         }
-        viewModel.didTapForYouCard = { [weak self] article in
-            self?.navigateToForYouArticle(article)
-        }
-        viewModel.didSaveForYouCard = { [weak self] article in
-            self?.saveForYouArticle(article)
-        }
-        viewModel.didShareForYouCard = { [weak self] article in
-            self?.shareForYouArticle(article)
-        }
-        viewModel.didTapUnsaveForYouCard = { [weak self] article in
-            self?.unsaveForYouArticle(article)
-        }
-        viewModel.didInteractWithForYouFeed = {
-            // The reading list toast sits over the bottom of a card, so get it out of the way as
-            // soon as the user swipes. Posting with no toast on screen is a no-op.
-            NotificationCenter.default.post(name: NSNotification.dismissReadingListToast, object: nil)
-        }
-
         viewModel.didChangeTab = { [weak self] tab in
             self?.updateChromeAppearance(for: tab)
         }
@@ -182,15 +149,6 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         }
     }
 
-    /// The article URL a For You card points at. Cards carry a `WMFProject` and a title, so the
-    /// translation to a legacy article URL happens here on the app side.
-    private static func articleURL(for card: WMFForYouArticleCardViewModel) -> URL? {
-        guard let siteURL = card.project.siteURL,
-              var articleURL = siteURL.wmf_URL(withTitle: card.title) else { return nil }
-        articleURL.wmf_languageVariantCode = card.project.languageVariantCode
-        return articleURL
-    }
-
     @objc private func articleDidChange(_ note: Notification) {
         guard let article = note.object as? WMFArticle,
               article.hasChangedValuesForCurrentEventThatAffectSavedState,
@@ -199,50 +157,11 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         // Only refresh the card for the article that actually changed. Matching on the in-memory
         // key is how the rest of the app identifies an article, and it handles language variants.
         viewModel.refreshSavedStates { card in
-            Self.articleURL(for: card)?.wmf_inMemoryKey == changedKey
+            HomeCoordinator.articleURL(for: card)?.wmf_inMemoryKey == changedKey
         }
-    }
-    
-    private func unsaveForYouArticle(_ article: WMFForYouArticleCardViewModel) {
-        guard let articleURL = Self.articleURL(for: article) else { return }
-        dataStore.savedPageList.removeEntry(with: articleURL)
-    }
-
-    private func navigateToForYouArticle(_ article: WMFForYouArticleCardViewModel) {
-        guard let articleURL = Self.articleURL(for: article) else { return }
-        let source: ArticleSource
-        switch article.module {
-        case .basedOnInterests:
-            source = .homeFeedForYouInterestCard
-        case .becauseYouRead:
-            source = .homeFeedForYouBecauseYouReadCard
-        case .continueReading:
-            source = .homeFeedForYouContinueReadingCard
+        viewModel.refreshCommunitySavedStates { title, project in
+            HomeCoordinator.articleURL(title: title, project: project)?.wmf_inMemoryKey == changedKey
         }
-        let coordinator = ArticleCoordinator(
-            navigationController: navigationController ?? UINavigationController(),
-            articleURL: articleURL,
-            dataStore: dataStore,
-            theme: theme,
-            source: source,
-            tabConfig: .appendArticleAndAssignCurrentTab
-        )
-        coordinator.start()
-    }
-
-    private func saveForYouArticle(_ article: WMFForYouArticleCardViewModel) {
-        guard let articleURL = Self.articleURL(for: article) else { return }
-        dataStore.savedPageList.addSavedPage(with: articleURL)
-    }
-
-    private func shareForYouArticle(_ article: WMFForYouArticleCardViewModel) {
-        guard let articleURL = Self.articleURL(for: article) else { return }
-        let activityVC = UIActivityViewController(activityItems: [articleURL], applicationActivities: nil)
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            activityVC.popoverPresentationController?.sourceView = view
-            activityVC.popoverPresentationController?.sourceRect = view.bounds
-        }
-        present(activityVC, animated: true)
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -343,31 +262,6 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         present(navVC, animated: true)
     }
 
-    // MARK: - Interests
-
-    private var homeFeedSettingsCoordinator: HomeFeedSettingsCoordinator?
-
-    /// Opens the interests screen modally, from the "Customize interests" menu action on a card and
-    /// from the button on the empty feed.
-    /// Opens the "Customize the home feed" screen from the For You empty state.
-    ///
-    /// This method pushes the screen. The coordinator adds a close button only to the deep-linked
-    /// screens, so a modal root screen gives the reader no way to close it.
-    private func presentHomeFeedSettings() {
-        guard let navigationController else { return }
-        let coordinator = HomeFeedSettingsCoordinator(navigationController: navigationController, theme: theme, initialView: .root, presentation: .push)
-        homeFeedSettingsCoordinator = coordinator
-        coordinator.start()
-    }
-
-    private func presentInterestsSettings() {
-        guard let navigationController else { return }
-        let instrument = TestKitchenAdapter.shared.client.getInstrument(name: "apps-home-feed").startFunnel(name: "feed_customize")
-        let coordinator = HomeFeedSettingsCoordinator(navigationController: navigationController, theme: theme, initialView: .interests(instrument), presentation: .modal)
-        homeFeedSettingsCoordinator = coordinator
-        coordinator.start()
-    }
-
     // MARK: - Embedded Explore Feed
 
     // Temporary: while the native community feed is under development, the Community segment hosts
@@ -389,15 +283,6 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         vc.apply(theme: theme)
         _embeddedExploreViewController = vc
         return vc
-    }
-
-    /// Opens the feed settings from the Community empty state. Temporary: remove this method with the
-    /// community feed rework.
-    private func pushCommunityFeedSettings() {
-        let feedSettingsVC = ExploreFeedSettingsViewController()
-        feedSettingsVC.dataStore = dataStore
-        feedSettingsVC.apply(theme: theme)
-        navigationController?.pushViewController(feedSettingsVC, animated: true)
     }
 
     private func embedHostingController() {

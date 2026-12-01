@@ -1135,6 +1135,19 @@ extension TalkPageViewController: TalkPageReplyComposeDelegate {
 
     func tappedPublish(text: String, commentViewModel: TalkPageCellCommentViewModel) {
 
+        if let talkPageURL = viewModel.getTalkPageURL(encoded: false) {
+            EditAttemptFunnel.shared.logSaveAttempt(pageURL: talkPageURL)
+        }
+
+        if let lastViewDidAppearDate = lastViewDidAppearDate {
+            TalkPagesFunnel.shared.logTappedPublishNewTopicOrInlineReply(routingSource: viewModel.source, project: viewModel.project, talkPageType: viewModel.pageType, lastViewDidAppearDate: lastViewDidAppearDate)
+        }
+
+        publishReply(text: text, commentViewModel: commentViewModel)
+    }
+
+    private func publishReply(text: String, commentViewModel: TalkPageCellCommentViewModel, hCaptchaToken: String? = nil, forceShowCaptcha: Bool = false) {
+
         var wasIP = false
         if let wikiHasTempAccounts = viewModel.wikiHasTempAccounts, !viewModel.authenticationManager.authStateIsPermanent && wikiHasTempAccounts {
             if !viewModel.authenticationManager.authStateIsTemporary {
@@ -1142,18 +1155,10 @@ extension TalkPageViewController: TalkPageReplyComposeDelegate {
             }
         }
 
-        if let talkPageURL = viewModel.getTalkPageURL(encoded: false) {
-            EditAttemptFunnel.shared.logSaveAttempt(pageURL: talkPageURL)
-        }
-
         let oldCellViewModel = commentViewModel.cellViewModel
         let oldCommentViewModels = oldCellViewModel?.allCommentViewModels
 
-        if let lastViewDidAppearDate = lastViewDidAppearDate {
-            TalkPagesFunnel.shared.logTappedPublishNewTopicOrInlineReply(routingSource: viewModel.source, project: viewModel.project, talkPageType: viewModel.pageType, lastViewDidAppearDate: lastViewDidAppearDate)
-        }
-
-        viewModel.postReply(commentId: commentViewModel.commentId, comment: text) { [weak self] result in
+        viewModel.postReply(commentId: commentViewModel.commentId, comment: text, hCaptchaToken: hCaptchaToken, forceShowCaptcha: forceShowCaptcha) { [weak self] result in
 
             guard let self else {
                 return
@@ -1194,6 +1199,18 @@ extension TalkPageViewController: TalkPageReplyComposeDelegate {
                     }
                 }
             case .failure(let error):
+                if case TalkPageDataController.TalkPageError.hCaptchaRequired(let siteKey, let serverForceShowCaptcha) = error {
+                    let requirement = WMFHCaptchaRequirement(siteKey: siteKey, forceShowCaptcha: serverForceShowCaptcha)
+                    if HCaptchaEditChallengePresenter.shouldPresent(sentToken: hCaptchaToken, sentForceShowCaptcha: forceShowCaptcha, requirement: requirement) {
+                        HCaptchaEditChallengePresenter.present(on: self, theme: self.theme, requirement: requirement, onSuccess: { [weak self] token in
+                            self?.publishReply(text: text, commentViewModel: commentViewModel, hCaptchaToken: token, forceShowCaptcha: serverForceShowCaptcha)
+                        }, onCancel: { [weak self] in
+                            self?.replyComposeController.isLoading = false
+                        })
+                        return
+                    }
+                }
+
                 DDLogError("Failure publishing reply: \(error)")
                 self.replyComposeController.isLoading = false
                 if let talkPageURL = self.viewModel.getTalkPageURL(encoded: false) {
@@ -1230,6 +1247,15 @@ extension TalkPageViewController: TalkPageReplyComposeDelegate {
 extension TalkPageViewController: TalkPageTopicComposeViewControllerDelegate {
     func tappedPublish(topicTitle: String, topicBody: String, composeViewController: TalkPageTopicComposeViewController) {
 
+        if let lastViewDidAppearDate = lastViewDidAppearDate {
+            TalkPagesFunnel.shared.logTappedPublishNewTopicOrInlineReply(routingSource: viewModel.source, project: viewModel.project, talkPageType: viewModel.pageType, lastViewDidAppearDate: lastViewDidAppearDate)
+        }
+
+        publishTopic(topicTitle: topicTitle, topicBody: topicBody, composeViewController: composeViewController)
+    }
+
+    private func publishTopic(topicTitle: String, topicBody: String, composeViewController: TalkPageTopicComposeViewController, hCaptchaToken: String? = nil, forceShowCaptcha: Bool = false) {
+
         var wasIP = false
         if let wikiHasTempAccounts = viewModel.wikiHasTempAccounts, !viewModel.authenticationManager.authStateIsPermanent && wikiHasTempAccounts {
             if !viewModel.authenticationManager.authStateIsTemporary {
@@ -1237,11 +1263,7 @@ extension TalkPageViewController: TalkPageTopicComposeViewControllerDelegate {
             }
         }
 
-        if let lastViewDidAppearDate = lastViewDidAppearDate {
-            TalkPagesFunnel.shared.logTappedPublishNewTopicOrInlineReply(routingSource: viewModel.source, project: viewModel.project, talkPageType: viewModel.pageType, lastViewDidAppearDate: lastViewDidAppearDate)
-        }
-
-        viewModel.postTopic(topicTitle: topicTitle, topicBody: topicBody) { [weak self] result in
+        viewModel.postTopic(topicTitle: topicTitle, topicBody: topicBody, hCaptchaToken: hCaptchaToken, forceShowCaptcha: forceShowCaptcha) { [weak self] result in
 
             guard let self else { return }
 
@@ -1279,6 +1301,17 @@ extension TalkPageViewController: TalkPageTopicComposeViewControllerDelegate {
                     }
                 }
             case .failure(let error):
+                if case TalkPageDataController.TalkPageError.hCaptchaRequired(let siteKey, let serverForceShowCaptcha) = error {
+                    let requirement = WMFHCaptchaRequirement(siteKey: siteKey, forceShowCaptcha: serverForceShowCaptcha)
+                    if HCaptchaEditChallengePresenter.shouldPresent(sentToken: hCaptchaToken, sentForceShowCaptcha: forceShowCaptcha, requirement: requirement) {
+                        HCaptchaEditChallengePresenter.present(on: composeViewController, theme: self.theme, requirement: requirement, onSuccess: { [weak self] token in
+                            self?.publishTopic(topicTitle: topicTitle, topicBody: topicBody, composeViewController: composeViewController, hCaptchaToken: token, forceShowCaptcha: serverForceShowCaptcha)
+                        }, onCancel: {
+                            composeViewController.setupNavigationBar(isPublishing: false)
+                        })
+                        return
+                    }
+                }
 
                 DDLogError("Failure publishing topic: \(error)")
                 composeViewController.setupNavigationBar(isPublishing: false)

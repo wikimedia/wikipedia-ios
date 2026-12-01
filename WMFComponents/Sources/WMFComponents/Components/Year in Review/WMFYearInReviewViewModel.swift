@@ -18,8 +18,13 @@ public final class WMFYearInReviewViewModel: ObservableObject {
     public static let progressBarTopGap = WMFSpacing.medium
 
     /// The id of the end screen page, which comes after the last slide. It is not a slide: it has no
-    /// .riv, no slide logging, and no toolbar buttons. Its own button shares the highlights.
+    /// .riv, no slide impression, and no share button in the toolbar. It keeps the donate button of the
+    /// slide chrome, and its own button shares the highlights.
     public static let endPageID = "yearInReviewEnd"
+
+    /// The `page` name of the end screen in the instrumentation, the same as Android. The donate
+    /// campaign ID is made from it.
+    public static let endLoggingID = "end"
 
     public struct LocalizedStrings {
         public let closeButtonAccessibilityLabel: String
@@ -68,6 +73,22 @@ public final class WMFYearInReviewViewModel: ObservableObject {
     /// When true, the answer of a slide is the next slide in the pager. Nothing sets it now: with
     /// VoiceOver, a double tap shows the answer in place, the same as a tap on a card.
     @Published var showsAnswersAsSlides = false
+
+    /// Whether the one-time swipe-up hint is on screen. `WMFYearInReviewHostingController` draws it
+    /// over the whole screen, the bars included.
+    @Published public private(set) var isShowingSwipeOnboarding = false
+
+    /// The wait before the hint shows. Once set, it is never cleared, so the hint is scheduled at
+    /// most once per visit.
+    private(set) var swipeOnboardingTask: Task<Void, Never>?
+    private let swipeOnboardingDelay: Duration
+    /// Holds the seen flag. Without it, the hint never shows.
+    private let swipeOnboardingDataController: WMFYearInReviewDataController?
+    /// True while VoiceOver runs. Tests pass a fixed value.
+    private let isVoiceOverRunning: @MainActor () -> Bool
+    /// Set when VoiceOver turned on after the hint was scheduled. The hint then stays away for the
+    /// rest of the visit, and a later touch does not mark it seen.
+    private var isSwipeOnboardingStoppedForVoiceOver = false
 
     /// The slides in the pager, in order. Without VoiceOver, a slide and its answer take one position.
     var pagerSlides: [WMFYearInReviewSlideViewModel] {
@@ -121,14 +142,21 @@ public final class WMFYearInReviewViewModel: ObservableObject {
     /// True where donations are not accepted. Tests pass a fixed value.
     private let hidesDonate: () -> Bool
 
-    /// - Parameter hidesDonate: Without the data controller, the country check cannot run. Then the
-    ///   donate button hides, so it never shows where donations are not accepted.
+    /// - Parameters:
+    ///   - hidesDonate: Without the data controller, the country check cannot run. Then the
+    ///     donate button hides, so it never shows where donations are not accepted.
+    ///   - swipeOnboardingDelay: How long the first slide plays before the swipe-up hint shows.
+    ///   - swipeOnboardingDataController: Reads and saves whether the user has seen the swipe-up.  With `nil`, the hint never shows.
+    ///   - isVoiceOverRunning: With VoiceOver, the swipe-up hint does not show.
     public init(
         slides: [WMFYearInReviewSlideViewModel],
         localizedStrings: LocalizedStrings,
         coordinatorDelegate: WMFYearInReviewCoordinating?,
         loggingDelegate: WMFYearInReviewLoggingDelegate?,
-        hidesDonate: @escaping () -> Bool = { (try? WMFYearInReviewDataController())?.shouldHideDonateButton() ?? true }
+        hidesDonate: @escaping () -> Bool = { (try? WMFYearInReviewDataController())?.shouldHideDonateButton() ?? true },
+        swipeOnboardingDelay: Duration = .seconds(2),
+        swipeOnboardingDataController: WMFYearInReviewDataController? = nil,
+        isVoiceOverRunning: @escaping @MainActor () -> Bool = { UIAccessibility.isVoiceOverRunning }
     ) {
         self.slides = slides
         self.currentSlideID = slides.first?.id
@@ -136,6 +164,13 @@ public final class WMFYearInReviewViewModel: ObservableObject {
         self.coordinatorDelegate = coordinatorDelegate
         self.loggingDelegate = loggingDelegate
         self.hidesDonate = hidesDonate
+        self.swipeOnboardingDelay = swipeOnboardingDelay
+        self.swipeOnboardingDataController = swipeOnboardingDataController
+        self.isVoiceOverRunning = isVoiceOverRunning
+    }
+
+    deinit {
+        swipeOnboardingTask?.cancel()
     }
 
     /// Whether the reader is on the end screen, not on a slide.
@@ -157,7 +192,7 @@ public final class WMFYearInReviewViewModel: ObservableObject {
             ?? 0
     }
 
-    /// `nil` on the end screen, so it has no share or donate button and logs no slide impression.
+    /// `nil` on the end screen, so it has no share button and logs no slide impression.
     public var currentSlide: WMFYearInReviewSlideViewModel? {
         let pagerSlides = pagerSlides
         guard !isOnEnd, pagerSlides.indices.contains(currentSlideIndex) else { return nil }
@@ -174,7 +209,7 @@ public final class WMFYearInReviewViewModel: ObservableObject {
     }
 
     private var currentLoggingID: String {
-        currentShownSlide?.loggingID ?? ""
+        isOnEnd ? Self.endLoggingID : currentShownSlide?.loggingID ?? ""
     }
 
     /// The color of the controls above the current slide. The value that the .riv sets wins over the
@@ -260,6 +295,55 @@ public final class WMFYearInReviewViewModel: ObservableObject {
         logSlideAppearance()
     }
 
+    // MARK: - Swipe onboarding
+
+    /// Called when the slides are on screen. Shows the swipe-up hint after a short wait, once per
+    /// device.
+    ///
+    /// A VoiceOver reader changes the slide with a three-finger swipe, and each slide's accessibility
+    /// hint already says so. The hint would point them at the wrong gesture, and it appearing
+    /// interrupts what VoiceOver is reading. Skip without writing the seen flag, as the For You feed
+    /// does: a reader who later turns VoiceOver off still gets the hint.
+    ///
+    /// - Returns: True when the hint is scheduled. The caller then reports the reader's first touch
+    ///   through `dismissSwipeOnboarding()`.
+    @discardableResult
+    public func scheduleSwipeOnboardingIfNeeded() -> Bool {
+        guard swipeOnboardingTask == nil,
+              !isVoiceOverRunning(),
+              let swipeOnboardingDataController,
+              !swipeOnboardingDataController.hasSeenYiRSwipeOnboarding else {
+            return false
+        }
+        let delay = swipeOnboardingDelay
+        swipeOnboardingTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.isShowingSwipeOnboarding = true
+        }
+        return true
+    }
+
+    /// The reader's first touch. Hides the hint and marks it seen. A touch during the wait also
+    /// marks it seen: the reader already knows how to move through the slides.
+    public func dismissSwipeOnboarding() {
+        guard !isSwipeOnboardingStoppedForVoiceOver else { return }
+        swipeOnboardingTask?.cancel()
+        isShowingSwipeOnboarding = false
+        swipeOnboardingDataController?.hasSeenYiRSwipeOnboarding = true
+    }
+
+    /// Called when VoiceOver turns on or off. If it turned on during the wait or while the hint
+    /// shows, the hint goes away without being marked seen.
+    public func voiceOverStatusDidChange() {
+        guard isVoiceOverRunning(),
+              swipeOnboardingTask != nil,
+              !isSwipeOnboardingStoppedForVoiceOver else { return }
+        isSwipeOnboardingStoppedForVoiceOver = true
+        swipeOnboardingTask?.cancel()
+        isShowingSwipeOnboarding = false
+    }
+
     func tappedClose() {
         loggingDelegate?.logYearInReviewDidTapDone(slideLoggingID: currentLoggingID)
         coordinatorDelegate?.handleYearInReviewAction(.close)
@@ -278,11 +362,17 @@ public final class WMFYearInReviewViewModel: ObservableObject {
 
     /// Matches 2025 behavior. A slide with its own donate button does not show the toolbar button too.
     var showsDonateButton: Bool {
-        showsDonateButton(on: currentSlide)
+        isOnEnd ? endShowsDonateButton : showsDonateButton(on: currentSlide)
+    }
+
+    /// The end screen keeps the donate button of the slide chrome, but not the share button
+    /// (T438574). Android shows it there too.
+    var endShowsDonateButton: Bool {
+        endViewModel != nil && !hidesDonate()
     }
 
     /// The slide whose buttons are in the toolbar. On the end screen, it is the last slide. The end
-    /// screen hides its buttons, and they fade in while the reader swipes back to it.
+    /// screen hides its share button, and it fades in while the reader swipes back to the last slide.
     var toolbarSlide: WMFYearInReviewSlideViewModel? {
         isOnEnd ? pagerSlides.last : currentSlide
     }
@@ -291,8 +381,38 @@ public final class WMFYearInReviewViewModel: ObservableObject {
         showsShareButton(on: toolbarSlide)
     }
 
+    /// On the last slide, the toolbar also holds the donate button of the end screen, so that it
+    /// fades in during the swipe instead of appearing when the swipe ends.
     var toolbarShowsDonateButton: Bool {
-        showsDonateButton(on: toolbarSlide)
+        showsDonateButton(on: toolbarSlide) || (toolbarIsOnLastPage && endShowsDonateButton)
+    }
+
+    /// The donate button of the last slide stays during the swipe to the end screen. If only the end
+    /// screen has one, for example after "You matter" with its own donate button, it fades in.
+    var toolbarDonateButtonFadesIn: Bool {
+        !showsDonateButton(on: toolbarSlide)
+    }
+
+    /// How far the toolbar buttons have faded toward the end screen. While the pager is between the
+    /// last slide and the end screen, it is `endPageReveal`. Elsewhere it comes from the current page,
+    /// because the end screen can become current without a scroll step that sets the reveal to 1, for
+    /// example after a VoiceOver page scroll or a pager rebuild.
+    ///
+    /// It must not guess "at rest" from the position alone. The current page changes only when the
+    /// pager is within 1 pt of a page and the finger is up (`WMFYearInReviewPageObserver`), so in the
+    /// last frames of a swipe the current page is still the one the reader left. A position check
+    /// would show that page's buttons for those frames, and the donate button would flicker.
+    var toolbarEndReveal: CGFloat {
+        let position = pagerPosition.value
+        let lastSlidePosition = CGFloat(pagerSlides.count - 1)
+        let isBetweenLastSlideAndEnd = position > lastSlidePosition && position < lastSlidePosition + 1
+        guard endViewModel != nil, isBetweenLastSlideAndEnd else { return isOnEnd ? 1 : 0 }
+        return endPageReveal.value
+    }
+
+    /// The last slide or the end screen.
+    private var toolbarIsOnLastPage: Bool {
+        isOnEnd || (currentSlide != nil && isLastSlide)
     }
 
     private func showsShareButton(on slide: WMFYearInReviewSlideViewModel?) -> Bool {
@@ -337,7 +457,7 @@ public final class WMFYearInReviewViewModel: ObservableObject {
     }
 
     func tappedDonate(sourceRect: @escaping @MainActor () -> CGRect) {
-        guard currentSlide != nil else { return }
+        guard currentSlide != nil || isOnEnd else { return }
         let slideLoggingID = currentLoggingID
         loggingDelegate?.logYearInReviewDidTapDonate(slideLoggingID: slideLoggingID)
         coordinatorDelegate?.handleYearInReviewAction(.donate(getSourceRect: sourceRect, slideLoggingID: slideLoggingID))
@@ -350,7 +470,7 @@ public final class WMFYearInReviewViewModel: ObservableObject {
     }
 
     private func logSlideAppearance() {
-        guard currentSlide != nil else { return }
+        guard currentSlide != nil || isOnEnd else { return }
         loggingDelegate?.logYearInReviewSlideDidAppear(slideLoggingID: currentLoggingID)
     }
 }

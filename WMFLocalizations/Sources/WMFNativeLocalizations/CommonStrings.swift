@@ -11,23 +11,9 @@ public class CommonStrings: NSObject {
         WMFLocalizedString("about-wikipedia", languageCode: languageCode, value:"Wikipedia", comment: "Wikipedia {{Identical|Wikipedia}}")
     }
 
-    @objc public static func onLangWikipedia(with languageCode: String? = nil) -> String {
-
-        var languageText: String?
-
-        if languageCode == "test" {
-            languageText = "Test"
-        } else if languageCode == "test 2" {
-            languageText = "Text 2"
-        }
-
-        if languageText == nil {
-            if let languageCode {
-                languageText = Locale.current.localizedString(forLanguageCode: languageCode)
-            }
-        }
-
-        if let languageText {
+    /// - Parameter languageName: The localized display name of the Wikipedia language, or nil when it is unknown.
+    @objc public static func onLangWikipedia(languageName: String?) -> String {
+        if let languageText = languageName {
             let format = WMFLocalizedString("explore-most-read-sub-heading-on-language-wikipedia", value: "On %1$@ Wikipedia", comment: "Subtext beneath the 'Most read articles' header when describing which specific Wikipedia. %1$@ will be replaced with the language - for example, 'On English Wikipedia'")
             return String.localizedStringWithFormat(format, languageText)
         } else {
@@ -73,7 +59,18 @@ public class CommonStrings: NSObject {
     @objc public static let homeFeedTitle = WMFLocalizedString("settings-home-feed-title", value: "Home feed", comment: "Title for the Home feed item in Settings.")
     @objc public static let homeScrollToTopAccessibilityLabel = WMFLocalizedString("home-tab-title-accessibility-label", value: "Wikipedia, scroll to top of Home", comment: "Accessibility label for the 'W' logo in the navigation bar of the Home tab. It tells the user that a tap on the logo scrolls to the top of the feed that is on screen. \"Home\" is the same as {{msg-wikimedia|Wikipedia-ios-home-tab-title}}.")
     @objc public static let homeReturnToHomeAccessibilityLabel = WMFLocalizedString("home-button-home-accessibility-label", value: "Wikipedia, return to Home", comment: "Accessibility label for the 'W' logo in the navigation bar of an article that the user opened from the Home tab. It tells the user that a tap on the logo goes back to the Home tab. \"Home\" is the same as {{msg-wikimedia|Wikipedia-ios-home-tab-title}}.")
-    @objc public static let forYouTabTitle = WMFLocalizedString("home-for-you-tab-title", value: "For You", comment: "Title for the For You segment within the Home tab.")
+    /// "This year", "Last year" or "%1$d years ago", in the language of `languageCode` when the app
+    /// has a translation for it. Format it with that language's locale, so the plural rules match.
+    public static func yearsAgo(languageCode: String?) -> String {
+        WMFLocalizedString("relative-date-years-ago", languageCode: languageCode, value: "{{PLURAL:%1$d|0=This year|1=Last year|%1$d years ago}}", comment: "Relative years ago. 0 = this year, singular = last year. %1$d will be replaced with the number of years ago.")
+    }
+
+    @objc public static let forYouTabTitle = CommonStrings.forYouTabTitle()
+    /// In the language of `languageCode` when the app has a translation for it. The Home header
+    /// passes the feed's wiki language, the way Android does.
+    public static func forYouTabTitle(languageCode: String? = nil) -> String {
+        WMFLocalizedString("home-for-you-tab-title", languageCode: languageCode, value: "For You", comment: "Title for the For You segment within the Home tab.")
+    }
     @objc public static let communityFeedTitle = WMFLocalizedString("settings-community-feed-title", value: "Community", comment: "Title for the Community feed settings item in Settings, shown while the Home tab experiment is enabled. {{Identical|Community}}")
     @objc public static let tabsTitle = WMFLocalizedString("tabs-title", value: "Tabs", comment: "Title for tabs")
     @objc public static let savedTabTitle = WMFLocalizedString("saved-title", value: "Saved", comment: "Title of the saved screen shown on the saved tab {{Identical|Saved}}")
@@ -270,6 +267,8 @@ public class CommonStrings: NSObject {
     @objc public static let wikipediaLanguages = WMFLocalizedString("languages-wikipedia", value: "Wikipedia languages", comment: "Title for list of Wikipedia languages")
 
     @objc public static let unknownError = WMFLocalizedString("error-unknown", value: "An unknown error occurred", comment: "Message displayed when an unknown error occurred")
+
+    public static let captchaVerificationError = WMFLocalizedString("wikitext-upload-captcha-error", value: "CAPTCHA verification error.", comment: "Alert text shown when section wikitext upload captcha fails")
 
     public static func deleteReadingListsAlertTitle(readingListsCount: Int) -> String {
         String.localizedStringWithFormat(WMFLocalizedString("reading-lists-delete-reading-list-alert-title", value: "Delete {{PLURAL:%1$d|list|lists}}?", comment: "Title of the alert shown before deleting selected reading lists. %1$d is replaced with number of lists to be deleted. %1$d will be replaced with the number of lists being deleted"), readingListsCount)
@@ -811,19 +810,6 @@ public class CommonStrings: NSObject {
 
     @objc public static let activityTitle = WMFLocalizedString("activity-tab-title", value: "Activity", comment: "Activity title")
 
-    public static func activityTabArticleReadNumber(amount: Int? = 0) -> String {
-        let format = WMFLocalizedString("activity-tab-you-read", value: "You read {{PLURAL:%1$d|%1$d article|%1$d articles}} this week.", comment: "Displays how many articles the user read in the past week, $1 is the amount, returning the pluralized version of article depending.")
-        return String.localizedStringWithFormat(format, amount ?? 0)
-    }
-    public static func activityTabArticleSavedNumber(amount: Int? = 0) -> String {
-        let format = WMFLocalizedString("activity-tab-you-saved", value: "You saved {{PLURAL:%1$d|%1$d article|%1$d articles}} this week.", comment: "Displays how many articles the user saved in the past week, $1 is the amount, returning the pluralized version of article depending.")
-        return String.localizedStringWithFormat(format, amount ?? 0)
-    }
-    public static func activityTabArticleEditedNumber(amount: Int? = 0) -> String {
-        let format = WMFLocalizedString("activity-tab-you-edited", value: "You edited {{PLURAL:%1$d|%1$d time|%1$d times}} this week.", comment: "Displays how many articles the user edited in the past week, $1 is the amount, returning the pluralized version of article depending.")
-        return String.localizedStringWithFormat(format, amount ?? 0)
-    }
-    
     public static let satisfactionSurveyTitle = WMFLocalizedString("activity-tab-survey-title", value: "Satisfaction survey", comment: "Satisfaction survey view title")
     public static let surveyVerySatisfied = WMFLocalizedString("activity-tab-very-satisfied", value: "Very satisfied", comment: "Satisfaction survey very satisfied")
     public static let surveySatisfied = WMFLocalizedString("activity-tab-satisfied", value: "Satisfied", comment: "Satisfaction survey satisfied")
@@ -932,13 +918,19 @@ public class CommonStrings: NSObject {
 
     // Favorite time to read
 
-    public static let yearInReviewFavoriteTimeTitle = WMFLocalizedString("year-in-review-2026-favorite-time-title", value: "Favorite time to explore:", comment: "Title of the Year in Review slide that shows the time of day when the reader read most. The time of day follows it, for example \"Evenings\".")
+    public static let yearInReviewFavoriteTimeTitle = WMFLocalizedString("year-in-review-2026-favorite-time-title", value: "Favorite time to explore:", comment: "Title of the Year in Review slide that shows the time of day when the reader read the most articles this year. The time of day follows it. It is one of Mornings (5:00 AM to 11:59 AM), Middays (12:00 PM to 12:59 PM), Afternoons (1:00 PM to 4:59 PM), Evenings (5:00 PM to 8:59 PM), Nights (9:00 PM to 11:59 PM) or Late nights (12:00 AM to 4:59 AM), in the reader's time zone.")
     public static func yearInReviewFavoriteTimeSubtitle(percent: String) -> String {
-        let format = WMFLocalizedString("year-in-review-2026-favorite-time-subtitle", value: "%1$@ of your exploring occurred during this time of day. Coincidence or...not?", comment: "Subtitle of the Year in Review slide that shows the time of day when the reader read most. %1$@ is replaced with a percentage, for example \"50%\".")
+        let format = WMFLocalizedString("year-in-review-2026-favorite-time-subtitle", value: "%1$@ of your exploring occurred during this time of day. Coincidence or...not?", comment: "Subtitle of the Year in Review slide that shows the time of day when the reader read the most articles this year. %1$@ is replaced with the percentage of all the articles the reader opened this year that they opened in that time of day, for example \"50%\". The time of day is one of Mornings (5:00 AM to 11:59 AM), Middays (12:00 PM to 12:59 PM), Afternoons (1:00 PM to 4:59 PM), Evenings (5:00 PM to 8:59 PM), Nights (9:00 PM to 11:59 PM) or Late nights (12:00 AM to 4:59 AM).")
         return String.localizedStringWithFormat(format, percent)
     }
-    public static let yearInReviewFavoriteTimeEmptyTitle = WMFLocalizedString("year-in-review-2026-favorite-time-empty-title", value: "You read basically whenever", comment: "Title of the Year in Review slide shown when the reader does not have one time of day when they read most.")
-    public static let yearInReviewFavoriteTimeEmptySubtitle = WMFLocalizedString("year-in-review-2026-favorite-time-empty-subtitle", value: "There's no set day or time when to decide to explore the pages of Wikipedia.", comment: "Subtitle of the Year in Review slide shown when the reader does not have one time of day when they read most.")
+    public static let yearInReviewFavoriteTimeEmptyTitle = WMFLocalizedString("year-in-review-2026-favorite-time-empty-title", value: "You read basically whenever", comment: "Title of the Year in Review slide shown when the reader did not read 2 or more articles in any one time of day this year. The times of day are Mornings (5:00 AM to 11:59 AM), Middays (12:00 PM to 12:59 PM), Afternoons (1:00 PM to 4:59 PM), Evenings (5:00 PM to 8:59 PM), Nights (9:00 PM to 11:59 PM) or Late nights (12:00 AM to 4:59 AM).")
+    public static let yearInReviewFavoriteTimeEmptySubtitle = WMFLocalizedString("year-in-review-2026-favorite-time-empty-subtitle", value: "There's no set day or time when to decide to explore the pages of Wikipedia.", comment: "Subtitle of the Year in Review slide shown when the reader did not read 2 or more articles in any one time of day this year. The times of day are Mornings (5:00 AM to 11:59 AM), Middays (12:00 PM to 12:59 PM), Afternoons (1:00 PM to 4:59 PM), Evenings (5:00 PM to 8:59 PM), Nights (9:00 PM to 11:59 PM) or Late nights (12:00 AM to 4:59 AM).")
+    public static let yearInReviewTimeOfDayMornings = WMFLocalizedString("year-in-review-2026-time-of-day-mornings", value: "Mornings", comment: "Time of day on the Year in Review slide that shows when the reader read the most articles this year. Mornings are from 5:00 AM to 11:59 AM. It follows the title \"Favorite time to explore:\".")
+    public static let yearInReviewTimeOfDayMiddays = WMFLocalizedString("year-in-review-2026-time-of-day-middays", value: "Middays", comment: "Time of day on the Year in Review slide that shows when the reader read the most articles this year. Middays are from 12:00 PM to 12:59 PM. It follows the title \"Favorite time to explore:\".")
+    public static let yearInReviewTimeOfDayAfternoons = WMFLocalizedString("year-in-review-2026-time-of-day-afternoons", value: "Afternoons", comment: "Time of day on the Year in Review slide that shows when the reader read the most articles this year. Afternoons are from 1:00 PM to 4:59 PM. It follows the title \"Favorite time to explore:\".")
+    public static let yearInReviewTimeOfDayEvenings = WMFLocalizedString("year-in-review-2026-time-of-day-evenings", value: "Evenings", comment: "Time of day on the Year in Review slide that shows when the reader read the most articles this year. Evenings are from 5:00 PM to 8:59 PM. It follows the title \"Favorite time to explore:\".")
+    public static let yearInReviewTimeOfDayNights = WMFLocalizedString("year-in-review-2026-time-of-day-nights", value: "Nights", comment: "Time of day on the Year in Review slide that shows when the reader read the most articles this year. Nights are from 9:00 PM to 11:59 PM. It follows the title \"Favorite time to explore:\".")
+    public static let yearInReviewTimeOfDayLateNights = WMFLocalizedString("year-in-review-2026-time-of-day-late-nights", value: "Late nights", comment: "Time of day on the Year in Review slide that shows when the reader read the most articles this year. Late nights are from 12:00 AM to 4:59 AM. It follows the title \"Favorite time to explore:\".")
 
     // Top topics
 
