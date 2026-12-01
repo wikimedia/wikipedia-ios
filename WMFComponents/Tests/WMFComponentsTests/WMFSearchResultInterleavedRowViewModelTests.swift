@@ -136,6 +136,17 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         XCTAssertEqual(makeViewModel(result: makeResult(sectionTitle: "Vision")).displayedSectionTitle, "Vision")
     }
 
+    func testTheSectionLineShowsOnlyWithAnExtract() {
+        XCTAssertTrue(makeViewModel(result: makeResult(extract: "Le chat est un félin.")).showsSectionRow)
+        XCTAssertTrue(makeViewModel(result: makeResult(extract: "Le chat est un félin.", sectionTitle: "Vision")).showsSectionRow)
+    }
+
+    func testAnEmptyLeadHasNoSectionLine() {
+        XCTAssertFalse(makeViewModel(result: makeResult(extract: nil)).showsSectionRow)
+        XCTAssertFalse(makeViewModel(result: makeResult(extract: "")).showsSectionRow)
+        XCTAssertFalse(makeViewModel(result: makeResult(extract: " \n ")).showsSectionRow)
+    }
+
     // MARK: - VoiceOver
 
     func testAccessibilityTextReadsTheWholeCardInTheLanguageOfTheWiki() async {
@@ -153,7 +164,13 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
     func testAccessibilityTextLeavesOutWhatTheCardDoesNotShow() {
         let viewModel = makeViewModel(result: makeResult(title: "Chat"))
 
-        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat, Lead, Read in article")
+        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat, Read in article")
+    }
+
+    func testAccessibilityTextOfACardWithoutAnExtractKeepsTheDescription() {
+        let viewModel = makeViewModel(result: makeResult(title: "Chat", description: "Petit mammifère"))
+
+        XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat, Petit mammifère, Read in article")
     }
 
     // MARK: - Feedback

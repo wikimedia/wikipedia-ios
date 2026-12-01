@@ -100,6 +100,18 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
 
     // MARK: - Presentation
 
+    private var hasExtract: Bool {
+        guard let extract = result.extract else { return false }
+        return !extract.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The section line names the section the extract comes from, so a result with no extract, such as an article
+    /// with an empty lead, has none. It shows its description under the title, as a result of the search without
+    /// the interleaved treatment does, and nothing more if it has no description.
+    var showsSectionRow: Bool {
+        hasExtract
+    }
+
     /// The section the extract comes from. A result without one comes from the lead section.
     var displayedSectionTitle: String {
         guard let sectionTitle = result.sectionTitle, !sectionTitle.isEmpty else {
@@ -159,8 +171,8 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         if let description = result.description {
             parts.append(description)
         }
-        parts.append(displayedSectionTitle)
-        if let extract = result.extract, !extract.isEmpty {
+        if showsSectionRow, let extract = result.extract {
+            parts.append(displayedSectionTitle)
             parts.append(extract)
         }
         parts.append(localizedStrings.readInArticleTitle)
