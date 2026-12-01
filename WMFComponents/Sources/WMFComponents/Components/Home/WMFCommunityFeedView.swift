@@ -66,12 +66,6 @@ struct WMFCommunityFeedView: View {
         horizontalSizeClass == .regular
     }
 
-    /// True when a day is drawn in two columns: a regular-width screen and more than one module.
-    /// A day of one module is drawn at full width, like on a phone.
-    private func usesTwoColumns(_ modules: [WMFCommunityModule]) -> Bool {
-        isRegularWidth && modules.count > 1
-    }
-
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -85,17 +79,12 @@ struct WMFCommunityFeedView: View {
                         if let todayErrorTitle {
                             todayErrorNote(todayErrorTitle)
                         }
-                        // On iPad the disclaimer is drawn inside the first day's leading column, so
-                        // the trailing column starts at the top beside it, as in the Figma. A first
-                        // day drawn at full width has no leading column, so it goes above it.
-                        if !usesTwoColumns(firstVisiblePage.map { visibleModules($0) } ?? []) {
-                            disclaimer
-                        }
+                        disclaimer
                         ForEach(pages) { page in
                             // A day whose modules are all off, hidden or missing would be a bare date.
                             let modules = page.visibleModules(visibility: moduleVisibility, hiddenCardKeys: hiddenCardKeys)
                             if !modules.isEmpty {
-                                daySection(page, modules: modules, isFirstDay: page.id == firstVisiblePage?.id, isLastDay: page.id == lastVisiblePage?.id)
+                                daySection(page, modules: modules, isLastDay: page.id == lastVisiblePage?.id)
                             }
                         }
                         // The last day draws the footer right under its last module. It is drawn
@@ -187,47 +176,20 @@ struct WMFCommunityFeedView: View {
         page.visibleModules(visibility: moduleVisibility, hiddenCardKeys: hiddenCardKeys)
     }
 
-    /// The first day that shows any module. On iPad it holds the disclaimer.
-    private var firstVisiblePage: WMFHomeCommunityViewModel? {
-        pages.first { !visibleModules($0).isEmpty }
-    }
-
     /// The last day that shows any module. It holds the footer.
     private var lastVisiblePage: WMFHomeCommunityViewModel? {
         pages.last { !visibleModules($0).isEmpty }
     }
 
-    @ViewBuilder
-    private func daySection(_ page: WMFHomeCommunityViewModel, modules: [WMFCommunityModule], isFirstDay: Bool, isLastDay: Bool) -> some View {
-        if usesTwoColumns(modules) {
-            // The date heads the leading column, so the trailing column starts level with it, and
-            // on the first day level with the disclaimer. VoiceOver reads the leading column, then
-            // the trailing one. Each module pads itself, so the columns sit edge to edge and their
-            // text lines up with the date.
-            let columns = WMFHomeCommunityViewModel.columns(for: modules)
-            // The footer goes 16 pt under the trailing column's last module.
-            WMFCommunityColumnsLayout(footerSpacing: WMFCommunityFeedMetrics.footerSpacing) {
-                VStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.dateToModuleSpacing) {
-                    if isFirstDay {
-                        disclaimer
-                            .padding(.bottom, 12)
-                    }
-                    dateHeader(page)
-                    moduleColumn(columns.leading, page: page)
-                }
-                moduleColumn(columns.trailing, page: page)
+    /// One column on every screen, as on Android: the date, then the day's modules. A two-column
+    /// iPad day left gaps on wikis that have only some modules, and when a reader turned modules off.
+    private func daySection(_ page: WMFHomeCommunityViewModel, modules: [WMFCommunityModule], isLastDay: Bool) -> some View {
+        VStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.dateToModuleSpacing) {
+            dateHeader(page)
+            VStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.footerSpacing) {
+                moduleStack(modules, page: page)
                 if isLastDay {
                     footer
-                }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.dateToModuleSpacing) {
-                dateHeader(page)
-                VStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.footerSpacing) {
-                    moduleColumn(modules, page: page)
-                    if isLastDay {
-                        footer
-                    }
                 }
             }
         }
@@ -243,7 +205,7 @@ struct WMFCommunityFeedView: View {
             .accessibilityIdentifier(AccessibilityIdentifiers.Community.dateHeader)
     }
 
-    private func moduleColumn(_ modules: [WMFCommunityModule], page: WMFHomeCommunityViewModel) -> some View {
+    private func moduleStack(_ modules: [WMFCommunityModule], page: WMFHomeCommunityViewModel) -> some View {
         VStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.moduleSpacing) {
             ForEach(modules, id: \.self) { module in
                 moduleView(module, page: page)
@@ -324,7 +286,7 @@ struct WMFCommunityFeedView: View {
             .padding(.horizontal, Self.horizontalPadding)
         case .pictureOfDay:
             if let pictureOfDay = page.pictureOfDay {
-                // Edge to edge on a phone. In an iPad column it is inset like the other modules.
+                // Edge to edge on a phone. On iPad it is inset and rounded, like the featured article image.
                 Button {
                     onTapPictureOfTheDay(page.feedDate)
                 } label: {
@@ -867,7 +829,7 @@ private struct WMFPictureOfTheDayCard: View {
 enum WMFCommunityFeedMetrics {
     static let horizontalPadding: CGFloat = 16
 
-    /// Between two modules in a column, and between a day's last module and the next date.
+    /// Between two modules, and between a day's last module and the next date.
     static let moduleSpacing: CGFloat = 34
     /// Between a module's subtitle and its content.
     static let headerToContentSpacing: CGFloat = 18
@@ -883,69 +845,6 @@ enum WMFCommunityFeedMetrics {
     static let featuredArticleImageHeight: CGFloat = 200
     static let newsCardHeight: CGFloat = 200
     static let pictureOfTheDayHeight: CGFloat = 300
-}
-
-// MARK: - iPad columns layout
-
-/// The two iPad columns of a day, side by side at equal width, and the optional footer. The footer
-/// is centered on the trailing column (the right one in a left-to-right feed), `footerSpacing`
-/// below that column's last module. When the leading column is longer, the footer sits beside it,
-/// so no tall blank space opens above the footer.
-///
-/// Subviews, in order: the leading column, the trailing column, then the footer if there is one.
-private struct WMFCommunityColumnsLayout: Layout {
-    let footerSpacing: CGFloat
-
-    private struct Metrics {
-        let columnWidth: CGFloat
-        let leadingHeight: CGFloat
-        let trailingHeight: CGFloat
-        let footerHeight: CGFloat?
-
-        var footerY: CGFloat { trailingHeight + footerSpacingIfAny }
-        let footerSpacingIfAny: CGFloat
-        var height: CGFloat {
-            guard let footerHeight else { return max(leadingHeight, trailingHeight) }
-            return max(leadingHeight, footerY + footerHeight)
-        }
-    }
-
-    private func metrics(width: CGFloat, subviews: Subviews) -> Metrics {
-        let columnWidth = width / 2
-        let column = ProposedViewSize(width: columnWidth, height: nil)
-        func height(_ index: Int) -> CGFloat {
-            subviews.indices.contains(index) ? subviews[index].sizeThatFits(column).height : 0
-        }
-        return Metrics(
-            columnWidth: columnWidth,
-            leadingHeight: height(0),
-            trailingHeight: height(1),
-            footerHeight: subviews.count > 2 ? height(2) : nil,
-            footerSpacingIfAny: subviews.count > 2 ? footerSpacing : 0
-        )
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.replacingUnspecifiedDimensions().width
-        let metrics = metrics(width: width, subviews: subviews)
-        return CGSize(width: width, height: metrics.height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let metrics = metrics(width: bounds.width, subviews: subviews)
-        let column = ProposedViewSize(width: metrics.columnWidth, height: nil)
-        // Placed left to right. SwiftUI mirrors a custom layout in a right-to-left feed, so the
-        // leading column ends up on the right there.
-        if subviews.indices.contains(0) {
-            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY), anchor: .topLeading, proposal: column)
-        }
-        if subviews.indices.contains(1) {
-            subviews[1].place(at: CGPoint(x: bounds.minX + metrics.columnWidth, y: bounds.minY), anchor: .topLeading, proposal: column)
-        }
-        if subviews.indices.contains(2) {
-            subviews[2].place(at: CGPoint(x: bounds.minX + metrics.columnWidth, y: bounds.minY + metrics.footerY), anchor: .topLeading, proposal: column)
-        }
-    }
 }
 
 private extension WMFCommunityModule {
