@@ -4,9 +4,10 @@ import WMFNativeLocalizations
 /// The final page of the For You feed. It tells the reader they have seen everything in today's
 /// digest and offers two ways forward: adding interests and visiting the Community tab.
 ///
-/// Until the Random article module ships, this card is also the empty state shown when the feed
-/// has no personalized content at all (no interests and no reading history). It is not shown when
-/// the reader has content but turned every module off - that case keeps the settings empty state.
+/// This card is also the empty state shown when the feed has nothing at all: no interests, no
+/// reading history, and no random article (the module is off, or its fetch failed). It is not
+/// shown when the reader has content but turned every module off - that case keeps the settings
+/// empty state.
 @MainActor
 public final class WMFForYouEndOfFeedCardViewModel: ObservableObject, Identifiable {
 

@@ -111,6 +111,11 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: module, actionSubtype: "feed_overflow", elementId: "module_hide", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
         }
 
+        viewModel.logCardDidTapShuffle = { [weak self, weak viewModel] module in
+            guard let self, let viewModel else { return }
+            self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: module, elementId: "random_shuffle", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
+        }
+
         viewModel.logDidTapCustomizeInterests = { [weak self, weak viewModel] module, elementId in
             guard let self, let viewModel else { return }
             self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: module, actionSubtype: "feed_overflow", elementId: elementId, mediawikiDatabase: self.mediawikiDatabase(for: viewModel))

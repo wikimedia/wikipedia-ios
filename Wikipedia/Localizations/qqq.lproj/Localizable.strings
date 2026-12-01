@@ -799,6 +799,7 @@
 "home-feed-for-you-because-you-read-subtitle" = "Subtitle describing the Because you read module.";
 "home-feed-for-you-because-you-read-title" = "Title for the Because you read module toggle.";
 "home-feed-for-you-continue-reading-subtitle" = "Subtitle describing the Continue reading module.";
+"home-feed-for-you-random-subtitle" = "Subtitle describing the Random article module in the For You feed settings.";
 "home-feed-for-you-settings-header" = "Header text describing what turning For You feed modules on or off does.";
 "home-feed-for-you-settings-title" = "Navigation bar title for the For You modules settings screen.";
 "home-feed-interests-deselect-all" = "Title of the button on the interests selection screen that clears all selected topics and articles.";
@@ -839,6 +840,8 @@
 "home-for-you-card-position-accessibility-value" = "Accessibility value spoken for a For You card, giving its place in the module. $1 is replaced with the card's position and $2 with the number of cards in the module, e.g. \"2 of 4\".";
 "home-for-you-next-module-accessibility-action" = "Accessibility action on a For You card that moves to the next module in the feed. It is the VoiceOver equivalent of swiping up.";
 "home-for-you-previous-module-accessibility-action" = "Accessibility action on a For You card that moves to the previous module in the feed. It is the VoiceOver equivalent of swiping down.";
+"home-for-you-random-article" = "Name of the For You module that shows one random Wikipedia article each day. Shown on its card as the reason the article is there, and as the module's title in the For You feed settings.";
+"home-for-you-random-shuffle" = "Button on the For You feed's Random article card. It opens the randomizer, which shows one random article after another.";
 "home-for-you-tab-title" = "Title for the For You segment within the Home tab.";
 "home-manage-languages-title" = "Title for the option at the bottom of the Home language menu, on the Community and For You segments. It opens the languages settings screen.";
 "home-menu-hide-module" = "Menu action to hide the whole Home feed module that contains this card.";

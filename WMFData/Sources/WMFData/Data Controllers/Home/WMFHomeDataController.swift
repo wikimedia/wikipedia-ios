@@ -17,6 +17,9 @@ import Foundation
     }
 
     nonisolated private let userDefaultsStore: WMFKeyValueStore?
+    /// True when the developer setting for the Random article module is on. The module is not
+    /// released yet.
+    nonisolated private let forYouRandomIsAvailable: @Sendable () -> Bool
 
     // Dates for which feed data has been fetched per project, in descending order (most recent first).
     private var communityFetchedDates: [WMFProject: [Date]] = [:]
@@ -33,7 +36,8 @@ import Foundation
         userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore,
         relatedPagesDataController: WMFRelatedPagesDataController = WMFRelatedPagesDataController.shared,
         savedArticlesDataController: WMFSavedArticlesDataController = WMFSavedArticlesDataController.shared,
-        onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared
+        onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared,
+        forYouRandomIsAvailable: @escaping @Sendable () -> Bool = { WMFDeveloperSettingsDataController.shared.enableForYouRandomModule }
     ) {
         self.feedDataController = feedDataController
         self.basicService = basicService
@@ -41,6 +45,7 @@ import Foundation
         self.relatedPagesDataController = relatedPagesDataController
         self.savedArticlesDataController = savedArticlesDataController
         self.onThisDayDataController = onThisDayDataController
+        self.forYouRandomIsAvailable = forYouRandomIsAvailable
         
         NotificationCenter.default.addObserver(
             forName: WMFNSNotification.pageViewHistoryDidChange,
@@ -195,6 +200,49 @@ import Foundation
     public nonisolated func setForYouContinueReadingIsOn(_ newValue: Bool) {
         try? userDefaultsStore?.save(key: WMFUserDefaultsKey.homeFeedForYouContinueReadingIsOn.rawValue, value: newValue)
         NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
+    }
+
+    /// True when the Random article module is part of the reader's feed: its developer setting is
+    /// on. Without it there is no module and no setting for it.
+    public nonisolated func isForYouRandomAvailable() -> Bool {
+        forYouRandomIsAvailable()
+    }
+
+    /// The setting for the Random article module. Hiding the module from its card menu does not
+    /// change this: that hides the module for the rest of the day only.
+    public nonisolated func forYouRandomIsOn() -> Bool {
+        return (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.homeFeedForYouRandomIsOn.rawValue)) ?? true
+    }
+
+    public nonisolated func setForYouRandomIsOn(_ newValue: Bool) {
+        try? userDefaultsStore?.save(key: WMFUserDefaultsKey.homeFeedForYouRandomIsOn.rawValue, value: newValue)
+        if newValue {
+            // A reader who turns the module on in settings expects to see it now, even when they
+            // hid it from the card earlier today.
+            try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.homeFeedForYouRandomHiddenDate.rawValue)
+        }
+        NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
+    }
+
+    /// Hides the Random article module until the next day. The "Hide module" action of the random
+    /// card calls this rather than turning the module off: the module is meant to come back with
+    /// tomorrow's article.
+    public nonisolated func hideForYouRandomForToday(now: Date = Date()) {
+        try? userDefaultsStore?.save(key: WMFUserDefaultsKey.homeFeedForYouRandomHiddenDate.rawValue, value: now)
+        NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
+    }
+
+    /// Whether the feed shows the Random article module: it is available to the reader, it is on
+    /// in settings, and the reader did not hide it today.
+    public nonisolated func isForYouRandomVisible(now: Date = Date()) -> Bool {
+        isForYouRandomAvailable() && forYouRandomIsOn() && !isForYouRandomHiddenToday(now: now)
+    }
+
+    private nonisolated func isForYouRandomHiddenToday(now: Date) -> Bool {
+        guard let hiddenDate: Date = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.homeFeedForYouRandomHiddenDate.rawValue) else {
+            return false
+        }
+        return Calendar.current.isDate(hiddenDate, inSameDayAs: now)
     }
 
     // MARK: - Seen Articles
@@ -481,13 +529,17 @@ import Foundation
 
     // MARK: - Public API
 
-    public func fetchForYou(project: WMFProject, forceFetch: Bool = false) async throws -> WMFForYouResponse {
+    public func fetchForYou(project: WMFProject, policy: WMFForYouFetchPolicy = .cached) async throws -> WMFForYouResponse {
         guard WMFDataEnvironment.current.coreDataStore != nil else {
             throw WMFDataControllerError.coreDataStoreUnavailable
         }
 
-        if !forceFetch, let cached = cachedForYouResponse(for: project) {
-            return cached
+        if policy == .cached, let cached = cachedForYouResponse(for: project) {
+            // The cached feed must not wait long for the network: when today has no random
+            // article yet, the feed shows without one after a short wait. The fetch goes on and
+            // caches its article for the next load.
+            let randomArticle = await fetchForYouRandomArticle(project: project, replacingToday: false, waitLimit: Self.cachedFeedRandomArticleWaitLimit)
+            return cached.replacingRandomArticle(randomArticle)
         }
 
         let excluded = await excludedSuggestionTitles(project: project)
@@ -496,13 +548,25 @@ import Foundation
         async let interestPageRelatedArticles = fetchForYouInterestPageRelatedArticles(project: project, excluding: excluded)
         async let becauseYouReadArticles = fetchForYouBecauseYouReadArticles(project: project, excluding: excluded)
         async let continueReading = fetchForYouContinueReading(project: project)
+        // A hard refresh while the reader has the module hidden for today keeps today's article:
+        // a new one would not show.
+        let replacesRandomArticle = policy == .hardRefresh && isForYouRandomVisible()
+        async let randomArticle = fetchForYouRandomArticle(project: project, replacingToday: replacesRandomArticle)
         let response = try await WMFForYouResponse(
             interestTopicRandomArticles: interestTopicRandomArticles,
             interestPageRelatedArticles: interestPageRelatedArticles,
             becauseYouReadArticles: becauseYouReadArticles,
-            continueReadingArticles: continueReading
+            continueReadingArticles: continueReading,
+            randomArticle: randomArticle
         )
+        // The random article is not encoded with the response: it has its own cache. A hard
+        // refresh stores its new article only here, after the whole feed loaded: when the refresh
+        // fails or is cancelled, the reader keeps the feed on screen, so today's article must stay
+        // the one that feed shows.
         cacheForYouResponse(response, for: project)
+        if replacesRandomArticle, let newRandomArticle = response.randomArticle {
+            cacheRandomArticle(newRandomArticle, for: project)
+        }
         return response
     }
 
@@ -657,6 +721,126 @@ import Foundation
                 fromReadingListArticles: fromReadingList
             )
         }
+    }
+
+    // MARK: - Random article
+
+    /// How many random articles to try before giving up on the module for this load. The random
+    /// endpoint can return a disambiguation page, which is not good content for a card.
+    private static let maxRandomArticleAttempts = 3
+
+    /// How long a load of the cached feed waits for a random article that is not cached yet.
+    private static let cachedFeedRandomArticleWaitLimit: Duration = .seconds(2)
+
+    private struct RandomArticleFetch {
+        let id: UUID
+        let task: Task<WMFForYouArticle?, Never>
+    }
+
+    /// The fetch of a new random article per project, while one runs. A second caller waits for it
+    /// rather than fetching another article, so that every caller gets the article of the day.
+    private var randomArticleFetches: [WMFProject: RandomArticleFetch] = [:]
+
+    /// The article of the Random article module. It replaces `WMFRandomContentSource` (WMF
+    /// Framework), which kept one random article per day for the Explore feed: like it, this keeps
+    /// one article per project per day, and asks for a new one only on a new day or a hard refresh.
+    ///
+    /// This cache is the only copy of the article. The For You response does not store it, because
+    /// reading an article throws the response away (see `invalidateForYouCache`), and the Shuffle
+    /// button opens the randomizer, which reads articles: the reader must still find the article
+    /// they left when they come back to the feed.
+    ///
+    /// - Parameter replacingToday: True for a hard refresh, which asks for a new article. When that
+    ///   fetch fails, the reader keeps today's article. This call does not store the new article:
+    ///   `fetchForYou` does, after the whole refresh succeeds.
+    /// - Parameter waitLimit: The longest time to wait for a fetch. Nil waits until it finishes.
+    ///   A fetch that outlasts the limit still caches its article.
+    /// - Returns: nil when the module is off in settings, or when there is no article for today and
+    ///   the fetch fails or outlasts `waitLimit`. The rest of the feed must not fail because of
+    ///   this module.
+    private func fetchForYouRandomArticle(project: WMFProject, replacingToday: Bool, waitLimit: Duration? = nil) async -> WMFForYouArticle? {
+        guard isForYouRandomAvailable(), forYouRandomIsOn() else { return nil }
+
+        let todaysArticle = cachedRandomArticle(for: project)
+        if !replacingToday {
+            if let todaysArticle { return todaysArticle }
+            if let running = randomArticleFetches[project] { return await value(of: running.task, waitLimit: waitLimit) }
+        }
+
+        // An unstructured task, because callers share it: one caller that is cancelled, or that
+        // stops waiting, must not cancel the fetch for the others. It is one small request. A
+        // task that fetches the first article of the day caches it itself, so that the article is
+        // kept when no caller waits.
+        let randomDataController = WMFRandomDataController(basicService: basicService)
+        let id = UUID()
+        let task = Task { () -> WMFForYouArticle? in
+            var article: WMFForYouArticle?
+            if let summary = try? await randomDataController.fetchRandomArticleSummary(
+                project: project,
+                excludingTypes: [.disambiguation, .mainPage],
+                maxAttempts: Self.maxRandomArticleAttempts
+            ), let title = summary.title {
+                article = WMFForYouArticle(title: title, project: project, description: summary.description, thumbnailURL: summary.thumbnailURL)
+            }
+            await self.didFinishRandomArticleFetch(id: id, project: project, article: replacingToday ? nil : article)
+            return article
+        }
+        randomArticleFetches[project] = RandomArticleFetch(id: id, task: task)
+
+        return await value(of: task, waitLimit: waitLimit) ?? todaysArticle
+    }
+
+    /// - Parameter article: The article to cache, or nil to cache nothing.
+    private func didFinishRandomArticleFetch(id: UUID, project: WMFProject, article: WMFForYouArticle?) {
+        // A newer hard refresh that started during the fetch owns the cache.
+        guard randomArticleFetches[project]?.id == id else { return }
+        randomArticleFetches[project] = nil
+        if let article {
+            cacheRandomArticle(article, for: project)
+        }
+    }
+
+    /// The result of a random article fetch, or nil when it takes longer than `waitLimit`.
+    private func value(of task: Task<WMFForYouArticle?, Never>, waitLimit: Duration?) async -> WMFForYouArticle? {
+        guard let waitLimit else { return await task.value }
+
+        // Awaiting `task.value` cannot be cut short, so a task group would wait for the fetch
+        // anyway. The stream takes whichever of the two answers first.
+        let (stream, continuation) = AsyncStream<WMFForYouArticle?>.makeStream()
+        let waiter = Task {
+            continuation.yield(await task.value)
+            continuation.finish()
+        }
+        let timer = Task {
+            try? await Task.sleep(for: waitLimit)
+            continuation.yield(nil)
+            continuation.finish()
+        }
+        defer {
+            waiter.cancel()
+            timer.cancel()
+        }
+        for await article in stream {
+            return article
+        }
+        return nil
+    }
+
+    private func randomArticleCacheKey(for project: WMFProject) -> String {
+        "home.forYou.random.\(project.id)"
+    }
+
+    private func cachedRandomArticle(for project: WMFProject) -> WMFForYouArticle? {
+        guard let store = WMFDataEnvironment.current.sharedCacheStore,
+              let entry: WMFHomeRandomArticleCacheEntry = try? store.load(key: randomArticleCacheKey(for: project)),
+              Calendar.current.isDateInToday(entry.date) else { return nil }
+        return entry.article
+    }
+
+    private func cacheRandomArticle(_ article: WMFForYouArticle, for project: WMFProject) {
+        guard let store = WMFDataEnvironment.current.sharedCacheStore else { return }
+        let entry = WMFHomeRandomArticleCacheEntry(date: Date(), article: article)
+        try? store.save(key: randomArticleCacheKey(for: project), value: entry)
     }
 
     // MARK: - Fetching articles by topic
@@ -897,6 +1081,62 @@ public struct WMFForYouResponse: Codable, Sendable {
     public let interestPageRelatedArticles: [WMFForYouInterestPageRelatedArticles]
     public let becauseYouReadArticles: WMFForYouBecauseYouReadArticles?
     public let continueReadingArticles: WMFForYouContinueReading?
+
+    /// The article of the Random article module. It is not encoded with the rest of the response:
+    /// the article has its own daily cache, which outlives the response.
+    public let randomArticle: WMFForYouArticle?
+
+    private enum CodingKeys: String, CodingKey {
+        case interestTopicRandomArticles
+        case interestPageRelatedArticles
+        case becauseYouReadArticles
+        case continueReadingArticles
+    }
+
+    init(
+        interestTopicRandomArticles: [WMFForYouInterestTopicRandomArticles],
+        interestPageRelatedArticles: [WMFForYouInterestPageRelatedArticles],
+        becauseYouReadArticles: WMFForYouBecauseYouReadArticles?,
+        continueReadingArticles: WMFForYouContinueReading?,
+        randomArticle: WMFForYouArticle? = nil
+    ) {
+        self.interestTopicRandomArticles = interestTopicRandomArticles
+        self.interestPageRelatedArticles = interestPageRelatedArticles
+        self.becauseYouReadArticles = becauseYouReadArticles
+        self.continueReadingArticles = continueReadingArticles
+        self.randomArticle = randomArticle
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        interestTopicRandomArticles = try container.decode([WMFForYouInterestTopicRandomArticles].self, forKey: .interestTopicRandomArticles)
+        interestPageRelatedArticles = try container.decode([WMFForYouInterestPageRelatedArticles].self, forKey: .interestPageRelatedArticles)
+        becauseYouReadArticles = try container.decodeIfPresent(WMFForYouBecauseYouReadArticles.self, forKey: .becauseYouReadArticles)
+        continueReadingArticles = try container.decodeIfPresent(WMFForYouContinueReading.self, forKey: .continueReadingArticles)
+        randomArticle = nil
+    }
+
+    func replacingRandomArticle(_ randomArticle: WMFForYouArticle?) -> WMFForYouResponse {
+        WMFForYouResponse(
+            interestTopicRandomArticles: interestTopicRandomArticles,
+            interestPageRelatedArticles: interestPageRelatedArticles,
+            becauseYouReadArticles: becauseYouReadArticles,
+            continueReadingArticles: continueReadingArticles,
+            randomArticle: randomArticle
+        )
+    }
+}
+
+/// How `WMFHomeDataController.fetchForYou` gets the For You feed.
+public enum WMFForYouFetchPolicy: Sendable {
+    /// Today's cached response, when there is one. Otherwise it fetches, like `rebuild`.
+    case cached
+    /// Fetches the personalized modules again, but keeps the random article of the day. For a
+    /// rebuild that the reader did not ask for, such as an interest change.
+    case rebuild
+    /// Pull to refresh: fetches every module again, and gives the Random article module a new
+    /// article.
+    case hardRefresh
 }
 
 // MARK: - Cache entry models
@@ -904,6 +1144,11 @@ public struct WMFForYouResponse: Codable, Sendable {
 private struct WMFHomeForYouCacheEntry: Codable {
     let date: Date
     let response: WMFForYouResponse
+}
+
+private struct WMFHomeRandomArticleCacheEntry: Codable {
+    let date: Date
+    let article: WMFForYouArticle
 }
 
 private struct WMFHomeCommunityFirstPageCacheEntry: Codable {

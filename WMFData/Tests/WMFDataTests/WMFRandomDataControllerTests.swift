@@ -26,6 +26,31 @@ struct WMFRandomDataControllerTests {
         #expect(summary.thumbnailURL == expectedThumbnailURL)
     }
 
+    /// The card opens the article by its title, and the display title can hold HTML.
+    @Test
+    func fetchRandomArticleSummaryParsesThePlainTitleAndType() async throws {
+        let controller = makeController(mockJSONResource: "random-article-summary-get")
+        let summary = try await controller.fetchRandomArticleSummary(project: enProject)
+        #expect(summary.title == "17th Battalion (Australia)")
+        #expect(summary.type == .standard)
+    }
+
+    @Test
+    func fetchRandomArticleSummaryReturnsAnArticleOfAnAllowedType() async throws {
+        let controller = makeController(mockJSONResource: "random-article-summary-get")
+        let summary = try await controller.fetchRandomArticleSummary(project: enProject, excludingTypes: [.disambiguation, .mainPage])
+        #expect(summary.title == "17th Battalion (Australia)")
+    }
+
+    /// Every attempt returns a type that the caller excluded, so the fetch gives up.
+    @Test
+    func fetchRandomArticleSummaryThrowsWhenEveryArticleIsExcluded() async throws {
+        let controller = makeController(mockJSONResource: "random-article-summary-get")
+        await #expect(throws: WMFRandomDataController.CustomError.self) {
+            _ = try await controller.fetchRandomArticleSummary(project: enProject, excludingTypes: [.standard], maxAttempts: 2)
+        }
+    }
+
     @Test
     func fetchRandomArticleSummaryThrowsForUnsupportedProject() async throws {
         let controller = makeController(mockJSONResource: "random-article-summary-get")

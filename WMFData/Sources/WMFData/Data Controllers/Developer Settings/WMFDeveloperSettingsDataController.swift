@@ -424,6 +424,18 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         }
     }
 
+    // MARK: - For You Random article module
+
+    /// Turns the Random article module of the For You feed on. The module is not released: this
+    /// developer setting is the only thing that turns it on.
+    public var enableForYouRandomModule: Bool {
+        get { loadFlag(.developerSettingsEnableForYouRandomModule) }
+        set {
+            saveFlag(.developerSettingsEnableForYouRandomModule, newValue)
+            NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
+        }
+    }
+
     // MARK: - Year in Review end screen cards
 
     /// Debugging convenience: overrides the persisted Year in Review end screen cards bucket at read

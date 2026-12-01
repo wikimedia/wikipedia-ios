@@ -308,9 +308,9 @@ public struct WMFForYouView: View {
     public var body: some View {
         if visiblePages.isEmpty {
             if viewModel.pages.isEmpty {
-                // No personalized content is available at all (no interests, no reading history):
-                // the end of feed card doubles as the empty state until the Random article module
-                // ships. When content exists but every module is off or every card is hidden,
+                // Nothing to show at all: no interests, no reading history, and no random article
+                // (its fetch failed). The end of feed card doubles as the empty state. When
+                // content exists but every module is off or every card is hidden,
                 // `WMFHomeView` shows the settings empty state instead and this view is not built;
                 // the branch below remains as a fallback for any other caller.
                 GeometryReader { geometry in
@@ -352,6 +352,7 @@ public struct WMFForYouView: View {
             onSaveCard: { viewModel.onSaveCard?($0) },
             onShareCard: { viewModel.onShareCard?($0) },
             onUnsaveCard: { viewModel.onUnsaveCard?($0) },
+            onShuffle: { viewModel.onShuffle?($0) },
             lastViewedCardKey: isCopy ? nil : viewModel.lastViewedCardKey,
             isOnScreen: isCopy ? false : visiblePage.id == moduleOnScreen?.id,
             onViewCard: { if !isCopy { viewModel.rememberViewedCard($0) } },
@@ -460,7 +461,8 @@ public struct WMFForYouView: View {
 
 // MARK: - Header Label View
 
-private struct WMFForYouHeaderLabelView: View {
+/// Internal rather than private: the Random article card shows it too.
+struct WMFForYouHeaderLabelView: View {
     let headerLabel: WMFForYouHeaderLabel
 
     var body: some View {
@@ -480,16 +482,20 @@ private struct WMFForYouHeaderLabelView: View {
         let regularFont = Font(WMFFont.for(.caption1))
         let boldFont = Font(WMFFont.for(.boldCaption1))
 
+        guard let highlight = headerLabel.highlight else {
+            return Text(headerLabel.format).font(regularFont)
+        }
+
         let placeholder = headerLabel.format.contains("%1$@") ? "%1$@" : "%@"
         let parts = headerLabel.format.components(separatedBy: placeholder)
 
         guard parts.count == 2 else {
-            return Text(String.localizedStringWithFormat(headerLabel.format, headerLabel.highlight))
+            return Text(String.localizedStringWithFormat(headerLabel.format, highlight))
                 .font(regularFont)
         }
 
         return Text(parts[0]).font(regularFont)
-            + Text(headerLabel.highlight).font(boldFont)
+            + Text(highlight).font(boldFont)
             + Text(parts[1]).font(regularFont)
     }
 }
@@ -507,6 +513,7 @@ private struct WMFForYouPageView: View {
     let onSaveCard: (WMFForYouArticleCardViewModel) -> Void
     let onShareCard: (WMFForYouArticleCardViewModel) -> Void
     let onUnsaveCard: (WMFForYouArticleCardViewModel) -> Void
+    let onShuffle: (WMFForYouArticleCardViewModel) -> Void
     /// The card the user looked at last, anywhere in the feed. It can be a card of a different
     /// module, in which case this carousel starts at its first card.
     let lastViewedCardKey: String?
@@ -578,13 +585,30 @@ private struct WMFForYouPageView: View {
         return WMFHomeLocalizedStrings.cardPosition(position, of: articleViewModels.count)
     }
 
+    /// The Random article module holds one card, so it shows no page dots: its Shuffle button sits
+    /// where they would be.
+    private var showsPageDots: Bool {
+        articleViewModels.first?.module != .random
+    }
+
     @ViewBuilder
-    private var cards: some View {
-        ForEach(articleViewModels, id: \.cardUniqueKey) { article in
-            let variant = WMFForYouCardVariant.variant(for: article.cardIndex)
+    private func card(for article: WMFForYouArticleCardViewModel) -> some View {
+        if article.module == .random {
+            WMFForYouRandomArticleCardView(
+                viewModel: article,
+                onHideCard: { onHideCard(article) },
+                onHideModule: { onHideModule(article) },
+                onCustomizeInterests: { onCustomizeInterests(article) },
+                onTapCard: { onTapCard(article) },
+                onSaveCard: { onSaveCard(article) },
+                onUnsaveCard: { onUnsaveCard(article) },
+                onShareCard: { onShareCard(article) },
+                onShuffle: { onShuffle(article) }
+            )
+        } else {
             WMFForYouArticleCardView(
                 viewModel: article,
-                variant: variant,
+                variant: WMFForYouCardVariant.variant(for: article.cardIndex),
                 variantIndex: article.cardIndex,
                 theme: theme,
                 onHideModule: { onHideModule(article) },
@@ -595,15 +619,23 @@ private struct WMFForYouPageView: View {
                 onUnsaveCard: { onUnsaveCard(article) },
                 onShareCard: { onShareCard(article) }
             )
-            .containerRelativeFrame(.horizontal)
-            .accessibilityFocused($focusedCardKey, equals: article.cardUniqueKey)
-            .accessibilityValue(Text(positionValue(for: article)))
-            .accessibilityActions {
-                Button(WMFHomeLocalizedStrings.nextModule) { onGoToNextModule() }
-                if canGoToPreviousModule {
-                    Button(WMFHomeLocalizedStrings.previousModule) { onGoToPreviousModule() }
+        }
+    }
+
+    @ViewBuilder
+    private var cards: some View {
+        ForEach(articleViewModels, id: \.cardUniqueKey) { article in
+            card(for: article)
+                .containerRelativeFrame(.horizontal)
+                .accessibilityFocused($focusedCardKey, equals: article.cardUniqueKey)
+                // The Random article module has one card, so "1 of 1" tells the reader nothing.
+                .accessibilityValue(Text(article.module == .random ? "" : positionValue(for: article)))
+                .accessibilityActions {
+                    Button(WMFHomeLocalizedStrings.nextModule) { onGoToNextModule() }
+                    if canGoToPreviousModule {
+                        Button(WMFHomeLocalizedStrings.previousModule) { onGoToPreviousModule() }
+                    }
                 }
-            }
         }
     }
 
@@ -677,22 +709,28 @@ private struct WMFForYouPageView: View {
             reportCardOnScreen()
         }
         .overlay(alignment: .bottom) {
-            HStack(spacing: 8) {
-                ForEach(articleViewModels, id: \.cardUniqueKey) { article in
-                    let isCurrent = article.cardUniqueKey == currentPageKey
-                    Circle()
-                        .fill(isCurrent ? Color(uiColor: WMFColor.white) : Color(uiColor: WMFColor.white).opacity(0.4))
-                        .frame(
-                            width: isCurrent ? WMFForYouCardMetrics.dotDiameter : WMFForYouCardMetrics.dotDiameter - 1,
-                            height: isCurrent ? WMFForYouCardMetrics.dotDiameter : WMFForYouCardMetrics.dotDiameter - 1
-                        )
-                        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentPageKey)
-                }
+            if showsPageDots {
+                pageDots
             }
-            .padding(.vertical, WMFForYouCardMetrics.dotsVerticalPadding)
-            .padding(.bottom, WMFForYouCardMetrics.dotsBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
-            .accessibilityHidden(true)
         }
+    }
+
+    private var pageDots: some View {
+        HStack(spacing: 8) {
+            ForEach(articleViewModels, id: \.cardUniqueKey) { article in
+                let isCurrent = article.cardUniqueKey == currentPageKey
+                Circle()
+                    .fill(isCurrent ? Color(uiColor: WMFColor.white) : Color(uiColor: WMFColor.white).opacity(0.4))
+                    .frame(
+                        width: isCurrent ? WMFForYouCardMetrics.dotDiameter : WMFForYouCardMetrics.dotDiameter - 1,
+                        height: isCurrent ? WMFForYouCardMetrics.dotDiameter : WMFForYouCardMetrics.dotDiameter - 1
+                    )
+                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentPageKey)
+            }
+        }
+        .padding(.vertical, WMFForYouCardMetrics.dotsVerticalPadding)
+        .padding(.bottom, WMFForYouCardMetrics.dotsBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
+        .accessibilityHidden(true)
     }
 }
 

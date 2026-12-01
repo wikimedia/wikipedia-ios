@@ -36,6 +36,27 @@ public actor WMFRandomDataController {
         }
     }
 
+    public enum CustomError: Error {
+        /// Every random article fetched was of a type the caller excluded.
+        case noArticleOfAllowedType
+    }
+
+    /// Fetches random article summaries until one has a title and a type that is not excluded.
+    /// - Parameters:
+    ///   - project: The WMFProject to fetch from.
+    ///   - excludedTypes: Page types the caller cannot show, for example disambiguation pages.
+    ///   - maxAttempts: How many random articles to fetch before giving up.
+    public func fetchRandomArticleSummary(project: WMFProject, excludingTypes excludedTypes: [WMFArticleSummary.PageType], maxAttempts: Int = 3) async throws -> WMFArticleSummary {
+        for _ in 0..<max(maxAttempts, 1) {
+            try Task.checkCancellation()
+            let summary = try await fetchRandomArticleSummary(project: project)
+            guard let title = summary.title, !title.isEmpty else { continue }
+            if let type = summary.type, excludedTypes.contains(type) { continue }
+            return summary
+        }
+        throw CustomError.noArticleOfAllowedType
+    }
+
     // MARK: - Fetch multiple random articles
 
     /// Fetches up to 40 random articles with page properties, images, descriptions, extracts, and variant titles via the MediaWiki action API.

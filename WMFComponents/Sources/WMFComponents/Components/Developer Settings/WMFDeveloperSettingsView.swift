@@ -268,6 +268,15 @@ struct WMFDeveloperSettingsView: View {
             }
             .listRowBackground(rowBackground)
 
+            Section {
+                captionedRow(caption: "Adds the Random article module to the For You feed and its settings. The Community feed drops the Randomizer card after the Home tab is rebuilt, for example after a relaunch.") {
+                    Toggle("Enable Random Article Module", isOn: $viewModel.enableForYouRandomModule)
+                }
+            } header: {
+                sectionHeader("For You Random Article")
+            }
+            .listRowBackground(rowBackground)
+
             if let widgetDiagnostics = viewModel.widgetDiagnostics {
                 Section {
                     ForEach(Array(widgetDiagnostics.cacheSummaryLines.enumerated()), id: \.offset) { _, line in

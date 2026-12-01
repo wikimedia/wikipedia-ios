@@ -132,7 +132,7 @@ public final class WMFAppOnboardingFeedPreferenceViewModel: ObservableObject {
 
         personalizedTask = Task { [weak self] in
             guard let self else { return }
-            if let forYou = try? await dataController.fetchForYou(project: project, forceFetch: true) {
+            if let forYou = try? await dataController.fetchForYou(project: project, policy: .rebuild) {
                 let cards = Self.buildPersonalizedCards(from: forYou, summaryDataController: summaryDataController)
                 // Hydrate descriptions before revealing the row, so cards appear fully formed
                 await withTaskGroup(of: Void.self) { group in

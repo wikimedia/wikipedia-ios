@@ -115,6 +115,9 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         viewModel.didTapUnsaveForYouCard = { [weak self] article in
             self?.unsaveForYouArticle(article)
         }
+        viewModel.didTapForYouShuffle = { [weak self] article in
+            self?.openRandomizer(for: article)
+        }
         viewModel.didInteractWithForYouFeed = {
             // The reading list toast sits over the bottom of a card, so get it out of the way as
             // soon as the user swipes. Posting with no toast on screen is a no-op.
@@ -401,6 +404,8 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
             source = .homeFeedForYouBecauseYouReadCard
         case .continueReading:
             source = .homeFeedForYouContinueReadingCard
+        case .random:
+            source = .homeFeedForYouRandomCard
         }
         let coordinator = ArticleCoordinator(
             navigationController: navigationController ?? UINavigationController(),
@@ -409,6 +414,24 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
             theme: theme,
             source: source,
             tabConfig: .appendArticleAndAssignCurrentTab
+        )
+        coordinator.start()
+    }
+
+    /// The Shuffle button of the Random article card opens the existing randomizer, on the wiki of
+    /// the card. The card keeps its article: the feed is not rebuilt, so coming back shows the
+    /// article the reader left.
+    private func openRandomizer(for article: WMFForYouArticleCardViewModel) {
+        guard let navigationController, var siteURL = article.project.siteURL else { return }
+        siteURL.wmf_languageVariantCode = article.project.languageVariantCode
+        let coordinator = RandomArticleCoordinator(
+            navigationController: navigationController,
+            articleURL: nil,
+            siteURL: siteURL,
+            dataStore: dataStore,
+            theme: theme,
+            source: .homeFeedForYouRandomCard,
+            animated: true
         )
         coordinator.start()
     }
