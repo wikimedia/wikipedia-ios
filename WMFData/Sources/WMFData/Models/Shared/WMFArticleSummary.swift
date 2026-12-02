@@ -12,29 +12,6 @@ public struct WMFArticleSummary: Decodable, Sendable {
     /// the article. `displayTitle` can hold HTML, so it is no substitute.
     public let title: String?
 
-    /// The kind of page, or nil when the response does not say.
-    public let type: PageType?
-
-    /// The `type` field of the page summary endpoint.
-    public enum PageType: Sendable, Equatable {
-        case standard
-        case disambiguation
-        case mainPage
-        case noExtract
-        /// A value this app does not know yet.
-        case unknown(String)
-
-        init(rawValue: String) {
-            switch rawValue {
-            case "standard": self = .standard
-            case "disambiguation": self = .disambiguation
-            case "mainpage": self = .mainPage
-            case "no-extract": self = .noExtract
-            default: self = .unknown(rawValue)
-            }
-        }
-    }
-
     enum CodingKeys: String, CodingKey {
         case displayTitle = "displaytitle"
         case description = "description"
@@ -43,7 +20,6 @@ public struct WMFArticleSummary: Decodable, Sendable {
         case extract = "extract"
         case title = "title"
         case titles = "titles"
-        case type = "type"
     }
 
     public init(from decoder: Decoder) throws {
@@ -52,7 +28,6 @@ public struct WMFArticleSummary: Decodable, Sendable {
         description = try container.decodeIfPresent(String.self, forKey: .description)
         extractHtml = try container.decode(String.self, forKey: .extractHtml)
         extract = try container.decodeIfPresent(String.self, forKey: .extract)
-        type = ((try? container.decodeIfPresent(String.self, forKey: .type)) ?? nil).map(PageType.init(rawValue:))
 
         // Prefer the normalized title. The top level title is the fallback for responses that
         // have no `titles` object.
@@ -78,13 +53,12 @@ public struct WMFArticleSummary: Decodable, Sendable {
         case normalized
     }
 
-    public init(displayTitle: String, description: String?, extractHtml: String, thumbnailURL: URL?, extract: String?, title: String? = nil, type: PageType? = nil) {
+    public init(displayTitle: String, description: String?, extractHtml: String, thumbnailURL: URL?, extract: String?, title: String? = nil) {
         self.displayTitle = displayTitle
         self.description = description
         self.extractHtml = extractHtml
         self.thumbnailURL = thumbnailURL
         self.extract = extract
         self.title = title
-        self.type = type
     }
 }

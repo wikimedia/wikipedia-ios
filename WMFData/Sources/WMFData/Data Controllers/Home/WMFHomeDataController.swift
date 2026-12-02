@@ -748,10 +748,6 @@ import Foundation
 
     // MARK: - Random article
 
-    /// How many random articles to try before giving up on the module for this load. The random
-    /// endpoint can return a disambiguation page, which is not good content for a card.
-    private static let maxRandomArticleAttempts = 3
-
     /// How long a load of the cached feed waits for a random article that is not cached yet.
     private static let cachedFeedRandomArticleWaitLimit: Duration = .seconds(2)
 
@@ -798,11 +794,8 @@ import Foundation
         let id = UUID()
         let task = Task { () -> WMFForYouArticle? in
             var article: WMFForYouArticle?
-            if let summary = try? await randomDataController.fetchRandomArticleSummary(
-                project: project,
-                excludingTypes: [.disambiguation, .mainPage],
-                maxAttempts: Self.maxRandomArticleAttempts
-            ), let title = summary.title {
+            if let summary = try? await randomDataController.fetchRandomArticleSummary(project: project),
+               let title = summary.title, !title.isEmpty {
                 article = WMFForYouArticle(title: title, project: project, description: summary.description, thumbnailURL: summary.thumbnailURL)
             }
             await self.didFinishRandomArticleFetch(id: id, project: project, article: replacingToday ? nil : article)
