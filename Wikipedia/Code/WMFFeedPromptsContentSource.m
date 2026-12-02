@@ -50,7 +50,9 @@
 }
 
 // The logged-out preferences replace the preferences of the previous user.
+// Clear the donor status first, because the fetch can fail.
 - (void)userWasLoggedOut:(NSNotification *)note {
+    [self clearWebDonorStatus];
     [self fetchMediaWikiBannerOptInForSiteURL:self.siteURL];
 }
 

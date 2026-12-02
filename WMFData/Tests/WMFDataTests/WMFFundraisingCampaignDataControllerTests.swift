@@ -412,6 +412,46 @@ final class WMFFundraisingCampaignDataControllerTests {
         }
     }
 
+    @Test
+    func shouldShowCampaignIsTrueAfterWebDonorStatusIsCleared() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let validDate = try validFirstDayDate()
+            try await controller.fetchConfig(countryCode: "NL", currentDate: validDate)
+            try await controller.fetchMediaWikiBannerOptIn(project: nlProject, options: [
+                "wikimedia-donor": #"{"source":"reader-donor-account","value":1,"timestamp":1760000000}"#
+            ])
+            // A logout clears the status before its options request, which can fail.
+            controller.clearWebDonorStatus()
+
+            try await withAppResignActiveDate(Date()) {
+                #expect(await controller.shouldShowCampaign(countryCode: "NL", wmfProject: nlProject, currentDate: validDate))
+            }
+        }
+    }
+
+    @Test
+    func shouldShowCampaignIgnoresDonorResponseThatArrivesAfterLogout() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let validDate = try validFirstDayDate()
+            try await controller.fetchConfig(countryCode: "NL", currentDate: validDate)
+            let service = WMFHeldUserOptionsMockService()
+            controller.mediaWikiService = service
+
+            // The login request is slow. The reader logs out before it answers.
+            controller.fetchMediaWikiBannerOptIn(project: nlProject)
+            controller.clearWebDonorStatus()
+            controller.fetchMediaWikiBannerOptIn(project: nlProject)
+            service.respond(to: 1, options: ["wikimedia-donor": ""])
+            service.respond(to: 0, options: [
+                "wikimedia-donor": #"{"source":"reader-donor-account","value":1,"timestamp":1760000000}"#
+            ])
+
+            try await withAppResignActiveDate(Date()) {
+                #expect(await controller.shouldShowCampaign(countryCode: "NL", wmfProject: nlProject, currentDate: validDate))
+            }
+        }
+    }
+
     /// Sets the app's "last left the app" date for the length of `body`, then puts back what was there.
     private func withAppResignActiveDate(_ date: Date?, _ body: () async throws -> Void) async throws {
         let key = WMFUserDefaultsKey.appResignActiveDate.rawValue
@@ -503,6 +543,33 @@ private final class WMFUserOptionsMockService: WMFService {
 
     func perform<R: WMFServiceRequest>(request: R, completion: @escaping (Result<[String: Any]?, Error>) -> Void) {
         completion(.success(["query": ["userinfo": ["options": options]]]))
+    }
+
+    func performDecodableGET<R: WMFServiceRequest, T: Decodable>(request: R, completion: @escaping (Result<T, Error>) -> Void) {
+        completion(.failure(WMFServiceError.unexpectedResponse))
+    }
+
+    func performDecodablePOST<R: WMFServiceRequest, T: Decodable>(request: R, completion: @escaping (Result<T, Error>) -> Void) {
+        completion(.failure(WMFServiceError.unexpectedResponse))
+    }
+
+    func clearCachedData() {}
+}
+
+/// Keeps each user options request until the test answers it, so the answers can arrive in any order.
+private final class WMFHeldUserOptionsMockService: WMFService {
+    private var completions: [(Result<[String: Any]?, Error>) -> Void] = []
+
+    func respond(to requestIndex: Int, options: [String: String]) {
+        completions[requestIndex](.success(["query": ["userinfo": ["options": options]]]))
+    }
+
+    func perform<R: WMFServiceRequest>(request: R, completion: @escaping (Result<Data, Error>) -> Void) {
+        completion(.failure(WMFServiceError.unexpectedResponse))
+    }
+
+    func perform<R: WMFServiceRequest>(request: R, completion: @escaping (Result<[String: Any]?, Error>) -> Void) {
+        completions.append(completion)
     }
 
     func performDecodableGET<R: WMFServiceRequest, T: Decodable>(request: R, completion: @escaping (Result<T, Error>) -> Void) {
