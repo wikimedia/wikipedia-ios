@@ -107,15 +107,15 @@ public final class WMFDonationReminderDataController: Sendable {
     public static let experimentPresetAmounts: [Decimal] = [1, 3, 5]
 
     // The reminders outlive the remote campaign end date. The experiment plan sets these fixed dates.
-    // Reminders run through February 3. Comparisons use an exclusive upper bound, so this is the day after.
+    // Reminders run through February 16. Comparisons use an exclusive upper bound, so this is the day after.
     public static let reminderEndDate: Date = {
-        Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 4)) ?? .distantFuture
+        Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 17)) ?? .distantFuture
     }()
 
-    // The wrap-up window runs from February 4 through February 9. Comparisons use an exclusive
+    // The wrap-up window runs from February 17 through February 22. Comparisons use an exclusive
     // upper bound, so this is the day after.
     public static let wrapUpEndDate: Date = {
-        Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 10)) ?? .distantFuture
+        Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 23)) ?? .distantFuture
     }()
 
     #if DEBUG

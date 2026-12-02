@@ -819,7 +819,7 @@ final class WMFDonationReminderDataControllerTests {
     }()
 
     private static let dateInsideWrapUpWindow: Date = {
-        Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 5)) ?? .distantPast
+        Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 18)) ?? .distantPast
     }()
 
     // MARK: - Group Assigned Logging
