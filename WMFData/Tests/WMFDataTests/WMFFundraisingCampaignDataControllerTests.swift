@@ -335,6 +335,83 @@ final class WMFFundraisingCampaignDataControllerTests {
         }
     }
 
+    // MARK: - Web donor
+
+    @Test
+    func shouldShowCampaignIsFalseForWebDonor() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let validDate = try validFirstDayDate()
+            try await controller.fetchConfig(countryCode: "NL", currentDate: validDate)
+            try await controller.fetchMediaWikiBannerOptIn(project: nlProject, options: [
+                "wikimedia-donor": #"{"source":"reader-donor-account","value":2,"timestamp":1760000000}"#
+            ])
+
+            try await withAppResignActiveDate(Date()) {
+                #expect(await controller.shouldShowCampaign(countryCode: "NL", wmfProject: nlProject, currentDate: validDate) == false)
+            }
+        }
+    }
+
+    @Test
+    func shouldShowCampaignIsTrueWithEmptyDonorPreference() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let validDate = try validFirstDayDate()
+            try await controller.fetchConfig(countryCode: "NL", currentDate: validDate)
+            try await controller.fetchMediaWikiBannerOptIn(project: nlProject, options: ["wikimedia-donor": ""])
+
+            try await withAppResignActiveDate(Date()) {
+                #expect(await controller.shouldShowCampaign(countryCode: "NL", wmfProject: nlProject, currentDate: validDate))
+            }
+        }
+    }
+
+    @Test
+    func shouldShowCampaignIsFalseForWebDonorOnAnotherWiki() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let validDate = try validFirstDayDate()
+            try await controller.fetchConfig(countryCode: "NL", currentDate: validDate)
+            try await controller.fetchMediaWikiBannerOptIn(project: nlProject, options: [
+                "wikimedia-donor": #"{"source":"reader-donor-account","value":1,"timestamp":1760000000}"#
+            ])
+
+            try await withAppResignActiveDate(Date()) {
+                #expect(await controller.shouldShowCampaign(countryCode: "NL", wmfProject: enProject, currentDate: validDate) == false)
+            }
+        }
+    }
+
+    @Test
+    func shouldShowCampaignIsTrueForContactableReader() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let validDate = try validFirstDayDate()
+            try await controller.fetchConfig(countryCode: "NL", currentDate: validDate)
+            try await controller.fetchMediaWikiBannerOptIn(project: nlProject, options: [
+                "wikimedia-donor": #"{"source":"reader-donor-account","value":5,"timestamp":1760000000}"#
+            ])
+
+            try await withAppResignActiveDate(Date()) {
+                #expect(await controller.shouldShowCampaign(countryCode: "NL", wmfProject: nlProject, currentDate: validDate))
+            }
+        }
+    }
+
+    @Test
+    func shouldShowCampaignIsTrueAfterWebDonorPreferenceIsGone() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let validDate = try validFirstDayDate()
+            try await controller.fetchConfig(countryCode: "NL", currentDate: validDate)
+            try await controller.fetchMediaWikiBannerOptIn(project: nlProject, options: [
+                "wikimedia-donor": #"{"source":"reader-donor-account","value":1,"timestamp":1760000000}"#
+            ])
+            // A logged-out reader has no donor preference.
+            try await controller.fetchMediaWikiBannerOptIn(project: nlProject, options: [:])
+
+            try await withAppResignActiveDate(Date()) {
+                #expect(await controller.shouldShowCampaign(countryCode: "NL", wmfProject: nlProject, currentDate: validDate))
+            }
+        }
+    }
+
     /// Sets the app's "last left the app" date for the length of `body`, then puts back what was there.
     private func withAppResignActiveDate(_ date: Date?, _ body: () async throws -> Void) async throws {
         let key = WMFUserDefaultsKey.appResignActiveDate.rawValue
@@ -412,10 +489,46 @@ private final class WMFFundraisingCampaignRequestMockService: WMFService {
     }
 }
 
+/// Answers every request with the given user options, like a `meta=userinfo&uiprop=options` query.
+private final class WMFUserOptionsMockService: WMFService {
+    private let options: [String: String]
+
+    init(options: [String: String]) {
+        self.options = options
+    }
+
+    func perform<R: WMFServiceRequest>(request: R, completion: @escaping (Result<Data, Error>) -> Void) {
+        completion(.failure(WMFServiceError.unexpectedResponse))
+    }
+
+    func perform<R: WMFServiceRequest>(request: R, completion: @escaping (Result<[String: Any]?, Error>) -> Void) {
+        completion(.success(["query": ["userinfo": ["options": options]]]))
+    }
+
+    func performDecodableGET<R: WMFServiceRequest, T: Decodable>(request: R, completion: @escaping (Result<T, Error>) -> Void) {
+        completion(.failure(WMFServiceError.unexpectedResponse))
+    }
+
+    func performDecodablePOST<R: WMFServiceRequest, T: Decodable>(request: R, completion: @escaping (Result<T, Error>) -> Void) {
+        completion(.failure(WMFServiceError.unexpectedResponse))
+    }
+
+    func clearCachedData() {}
+}
+
 private extension WMFFundraisingCampaignDataController {
     func fetchConfig(countryCode: String, currentDate: Date) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             fetchConfig(countryCode: countryCode, currentDate: currentDate) { result in
+                continuation.resume(with: result)
+            }
+        }
+    }
+
+    func fetchMediaWikiBannerOptIn(project: WMFProject, options: [String: String]) async throws {
+        mediaWikiService = WMFUserOptionsMockService(options: options)
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            fetchMediaWikiBannerOptIn(project: project) { result in
                 continuation.resume(with: result)
             }
         }

@@ -33,6 +33,8 @@ import Foundation
         set { _promptState.value = newValue }
     }
     private let preferencesBannerOptIns = WMFLockIsolated<[WMFProject: Bool]>([:])
+    // The donor preference belongs to the account, so one value is correct for all wikis.
+    private let isWebDonor = WMFLockIsolated(false)
     private let _hasPresentedCampaignThisSession = WMFLockIsolated(false)
     
     private let cacheDirectoryName = WMFSharedCacheDirectoryNames.donorExperience.rawValue
@@ -105,6 +107,11 @@ import Foundation
         }
 
         guard await isOptedIn(project: wmfProject) else {
+            return false
+        }
+
+        // A reader who consented to the donor recognition on the web gets fewer fundraising appeals.
+        guard !isWebDonor.value else {
             return false
         }
 
@@ -282,7 +289,10 @@ import Foundation
                         let responseOptInFlag = (options["centralnotice-display-campaign-type-fundraising"] as? Bool) ?? false
                         self.preferencesBannerOptIns.withLock { $0[project] = responseOptInFlag }
                     }
-                    
+
+                    let donorPreference = options[WMFDonorStatusDataController.preferenceName] as? String ?? ""
+                    let isWebDonor = WMFDonorStatusDataController.webDonorStatus(fromPreference: donorPreference)?.isRecentDonor == true
+                    self.isWebDonor.value = isWebDonor
                 }
                 
                 completion?(.success(()))
@@ -340,6 +350,7 @@ import Foundation
         activeCountryConfigs = []
         promptState = nil
         preferencesBannerOptIns.value = [:]
+        isWebDonor.value = false
         _hasPresentedCampaignThisSession.value = false
     }
     
