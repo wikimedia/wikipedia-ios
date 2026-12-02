@@ -281,6 +281,14 @@ class ArticleViewController: ThemeableViewController, UIScrollViewDelegate, WMFN
         return webView
     }()
 
+    /// Shows while the web view is hidden, so the reader sees that the article is loading.
+    lazy var loadingIndicator: UIActivityIndicatorView = {
+        let indicator = UIActivityIndicatorView(style: .medium)
+        indicator.translatesAutoresizingMaskIntoConstraints = false
+        indicator.hidesWhenStopped = true
+        return indicator
+    }()
+
     // MARK: Find In Page
 
     var findInPage = ArticleFindInPageState()
@@ -690,7 +698,7 @@ class ArticleViewController: ThemeableViewController, UIScrollViewDelegate, WMFN
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         
-        if let _ = navigationController?.viewControllers.last as? ArticleViewController {
+        if navigationController?.viewControllers.last is ArticleViewController {
             // We are moving to another ArticleViewController. Not hiding the system toolbar for a smoother transition.
         } else {
             navigationController?.setToolbarHidden(true, animated: true)
@@ -1064,12 +1072,20 @@ class ArticleViewController: ThemeableViewController, UIScrollViewDelegate, WMFN
         case .scrollToAnchor(let anchor, let attempt, let maxAttempts, let completion):
             scrollRestorationState = .none
             // An early attempt can run before the page script exists. Only the last attempt reports the error.
-            self.scroll(to: anchor, animated: false, reportsErrors: attempt >= maxAttempts) { [weak self] (success) in
-                guard !success, attempt < maxAttempts else {
-                    completion?(success, attempt >= maxAttempts)
-                    return
+            self.scroll(to: anchor, animated: false, reportsErrors: attempt >= maxAttempts) { [weak self] (result) in
+                switch result {
+                case .scrolled:
+                    completion?(true, attempt >= maxAttempts)
+                case .anchorNotFound:
+                    // The page has no such element. A retry can not find it: give up now.
+                    completion?(false, true)
+                case .failed:
+                    guard attempt < maxAttempts else {
+                        completion?(false, true)
+                        return
+                    }
+                    self?.scrollRestorationState = .scrollToAnchor(anchor, attempt: attempt + 1, maxAttempts: maxAttempts, completion: completion)
                 }
-                self?.scrollRestorationState = .scrollToAnchor(anchor, attempt: attempt + 1, maxAttempts: maxAttempts, completion: completion)
             }
 
             // HACK: Sometimes the `scroll_to_anchor` message is not triggered from the web view over the JS bridge, even after prepareForScrollToAnchor successfully goes through. This means the completion block above is queued to scrollToAnchorCompletions but never run. We are trying to scroll again here once more after a slight delay in hopes of triggering `scroll_to_anchor` again.
@@ -1157,7 +1173,17 @@ class ArticleViewController: ThemeableViewController, UIScrollViewDelegate, WMFN
         }
     }
 
+    /// The web view is hidden while the article scrolls to its section or saved position.
+    var isWebViewHidden: Bool {
+        webView.alpha == 0
+    }
+
     func setWebViewHidden(_ hidden: Bool, animated: Bool, completion: ((Bool) -> Void)? = nil) {
+        if hidden {
+            loadingIndicator.startAnimating()
+        } else {
+            loadingIndicator.stopAnimating()
+        }
         let block = {
             self.webView.alpha = hidden ? 0 : 1
         }
@@ -1201,6 +1227,7 @@ class ArticleViewController: ThemeableViewController, UIScrollViewDelegate, WMFN
 
         view.backgroundColor = theme.colors.paperBackground
         webView.scrollView.indicatorStyle = theme.scrollIndicatorStyle
+        loadingIndicator.color = theme.colors.secondaryText
         leadImageView.alpha = theme.imageOpacity
         toolbarController?.apply(theme: theme)
         tableOfContentsController.apply(theme: theme)
@@ -1608,6 +1635,15 @@ private extension ArticleViewController {
         // Add overlay to prevent interaction while reloading
         webView.wmf_addSubviewWithConstraintsToEdges(refreshOverlay)
 
+        view.addSubview(loadingIndicator)
+        NSLayoutConstraint.activate([
+            loadingIndicator.centerXAnchor.constraint(equalTo: webView.centerXAnchor),
+            loadingIndicator.centerYAnchor.constraint(equalTo: webView.centerYAnchor)
+        ])
+        if isWebViewHidden {
+            loadingIndicator.startAnimating()
+        }
+
         // Delegates
         webView.uiDelegate = self
         webView.navigationDelegate = self
@@ -1656,7 +1692,7 @@ private extension ArticleViewController {
     }
 
     var isWidgetCachedFeaturedArticle: Bool {
-        let sharedCache = SharedContainerCache(fileName: SharedContainerCacheCommonNames.widgetCache)
+        let sharedCache = WMFSharedContainerCache(fileName: SharedContainerCacheCommonNames.widgetCache)
 
         let cache = sharedCache.loadCache() ?? WidgetCache(settings: .default, featuredContent: nil)
         guard let widgetFeaturedArticleURLString = cache.featuredContent?.featuredArticle?.contentURL.desktop.page,
@@ -1709,6 +1745,8 @@ extension ArticleViewController: ImageScaleTransitionProviding {
 
 extension ArticleViewController {
     func handleArticleLoadFailure(with error: Error, showEmptyView: Bool) {
+        // A hidden web view stays blank and ignores touches. Show it with the error.
+        setWebViewHidden(false, animated: false)
         if showEmptyView {
             wmf_showEmptyView(of: .articleDidNotLoad, frame: view.bounds)
         }

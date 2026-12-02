@@ -77,7 +77,8 @@ public actor WMFArticleSearchDataController {
     ///   - limit: The maximum number of results.
     ///   - fullText: `true` runs a full text search. `false` runs a title prefix search.
     ///   - thumbnailWidth: The width of the thumbnail images in the result.
-    public func searchPages(term: String, project: WMFProject, namespace: Int = 0, limit: Int, fullText: Bool, thumbnailWidth: Int = ImageUtils.listThumbnailWidth()) async throws -> WMFArticleSearchResponse {
+    ///   - includesExtracts: Asks for the plain text of each page's lead section. The extracts make the request slower, so only a caller that shows them passes true. Otherwise each result has a nil `extract`.
+    public func searchPages(term: String, project: WMFProject, namespace: Int = 0, limit: Int, fullText: Bool, thumbnailWidth: Int = ImageUtils.listThumbnailWidth(), includesExtracts: Bool = false) async throws -> WMFArticleSearchResponse {
         switch project {
         case .wikipedia, .commons:
             break
@@ -104,11 +105,21 @@ public actor WMFArticleSearchDataController {
             "redirects": "1",
             "continue": "",
             "format": "json",
-            "formatversion": "2"
+            "formatversion": "2",
+            "errorformat": "html",
+            "errorsuselocal": "1"
         ]
 
         if case .wikipedia = project {
             parameters["inprop"] = Self.variantTitlesProperty
+        }
+
+        if includesExtracts {
+            parameters["prop"] = properties + "|extracts"
+            parameters["exintro"] = "1"
+            parameters["explaintext"] = ""
+            parameters["exlimit"] = String(min(limit, Self.maxExtractLimit))
+            parameters["exchars"] = String(Self.pageSearchExtractCharacters)
         }
 
         if fullText {
@@ -184,7 +195,9 @@ public actor WMFArticleSearchDataController {
                 "pilimit": limitString,
                 "ppprop": "displaytitle",
                 "format": "json",
-                "formatversion": "2"
+                "formatversion": "2",
+                "errorformat": "html",
+                "errorsuselocal": "1"
             ]
 
             switch sortStyle {
@@ -219,7 +232,9 @@ public actor WMFArticleSearchDataController {
                 "explaintext": "",
                 "exchars": String(extractCharacters),
                 "format": "json",
-                "formatversion": "2"
+                "formatversion": "2",
+                "errorformat": "html",
+                "errorsuselocal": "1"
             ]
         }
 
@@ -236,6 +251,13 @@ public actor WMFArticleSearchDataController {
     /// The API doesn't convert titles to the user's language variant (Linux内核 on zh-tw), so searches ask for the title in every variant.
     static let variantTitlesProperty = "varianttitles"
 
+    /// The most characters of the lead section a page search result carries. The card shows 8 lines, about as
+    /// much as this holds in Latin text. A longer lead makes the response much bigger.
+    private static let pageSearchExtractCharacters = 450
+
+    /// The most pages the API gives an extract for in one request.
+    private static let maxExtractLimit = 20
+
     private func performQuery(project: WMFProject, parameters: [String: Any]) async throws -> WMFServiceResponse<WMFArticleSearchAPIResponse> {
         guard let service = basicService else {
             throw WMFDataControllerError.basicServiceUnavailable
@@ -250,7 +272,7 @@ public actor WMFArticleSearchDataController {
         let request = WMFBasicServiceRequest(url: url, method: .GET, languageVariantCode: project.languageVariantCode, parameters: parameters, acceptType: .json)
         let cancellation = WMFRequestCancellation()
 
-        return try await withTaskCancellationHandler {
+        let response: WMFServiceResponse<WMFArticleSearchAPIResponse> = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 let task = service.performCancellableDecodableGETWithResponse(request: request) { (result: Result<WMFServiceResponse<WMFArticleSearchAPIResponse>, Error>) in
                     continuation.resume(with: result)
@@ -260,6 +282,13 @@ public actor WMFArticleSearchDataController {
         } onCancel: {
             cancellation.cancel()
         }
+
+        // The API reports its errors in the body of a 200 response. A body with an error is not an empty result.
+        if let error = response.value.errors?.first {
+            throw WMFDataControllerError.mediaWikiResponseError(error)
+        }
+
+        return response
     }
 }
 
@@ -267,6 +296,7 @@ public actor WMFArticleSearchDataController {
 
 struct WMFArticleSearchAPIResponse: Decodable, Sendable {
     let query: WMFArticleSearchQuery?
+    let errors: [WMFMediaWikiError]?
 }
 
 struct WMFArticleSearchQuery: Decodable, Sendable {

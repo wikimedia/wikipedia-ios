@@ -49,7 +49,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // shared cache store up front. Local notification logging depends on it during background refresh.
         if WMFDeveloperSettingsDataController.enableDailyTopReadNotifications,
            WMFDataEnvironment.current.sharedCacheStore == nil {
-            WMFDataEnvironment.current.sharedCacheStore = SharedContainerCacheStore()
+            WMFDataEnvironment.current.sharedCacheStore = WMFSharedContainerCacheStore()
         }
         registerBackgroundTasks()
 
@@ -104,7 +104,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // MARK: Notifications
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
-        DDLogError(RemoteNotificationRegistrationFailure.logMessage(for: error))
+        DDLogError("\(RemoteNotificationRegistrationFailure.logMessage(for: error))")
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

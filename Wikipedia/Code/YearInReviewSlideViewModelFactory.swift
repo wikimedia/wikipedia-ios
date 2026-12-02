@@ -22,29 +22,33 @@ struct YearInReviewSlideViewModelFactory {
     }
 
     /// The `page` names of the 2026 instrumentation plan. The donate campaign ID is also made from them.
-    ///
-    /// TODO: The plan has no page names for the edit slides yet, so `edits`, `editsEmpty`,
-    /// `editViews` and `mostViewedArticles` are logged with their raw slide ids. Add their names here
-    /// when the 2026 instrumentation plan adds them, then remove `slidesWithoutPlanPages` from
-    /// `theSlidesLogThePageNamesOfTheInstrumentationPlan` in YearInReviewSlideViewModelFactoryTests.
     private static let loggingIDs: [String: String] = [
         "totalArticles": "total_articles",
         "totalArticlesEmpty": "total_articles_empty",
         "daysVisited": "visits",
-        "minutesRead": "minutes_read",
+        "minutesRead": "time_spent",
         "readingStreak": "reading_streak",
         "readingStreakEmpty": "reading_streak_empty",
+        "readingPattern": "reading_pattern",
+        "readingPatternEmpty": "reading_pattern_empty",
         "topTopic": "top_topic",
         "topTopicEmpty": "top_topic_empty",
         "runnerUpTopics": "other_top_topics",
+        "nicheInterest": "category",
         "biggestReadingDay": "biggest_reading_day",
         "biggestReadingDayArticles": "biggest_reading_day_articles",
+        "longestReadGuess": "longest_read_guess",
+        "longestReadReveal": "longest_read_reveal",
         "rabbitHoleGuess": "rabbit_hole_guess",
         "rabbitHoleReveal": "rabbit_hole_reveal",
         "rereadArticles": "revisited_articles",
         "rereadArticlesEmpty": "revisited_articles_empty",
         "savedArticles": "saved_articles",
         "savedArticlesEmpty": "saved_articles_empty",
+        "edits": "total_edits",
+        "editsEmpty": "total_edits_empty",
+        "editViews": "edited_article_views",
+        "mostViewedArticles": "most_viewed_edited_articles",
         "collectiveHoursRead": "collective_hours_read",
         "collectiveLanguages": "collective_languages",
         "collectiveArticles": "collective_articles",
@@ -80,9 +84,9 @@ struct YearInReviewSlideViewModelFactory {
         )
     }
 
-    /// Only the total articles, days visited, minutes read, reading streak, articles visited multiple times, saved, topic, biggest reading day, rabbit hole, niche interest, edit and contributor slides have real data so far.
+    /// Only the total articles, days visited, minutes read, reading streak, reading pattern, articles visited multiple times, saved, topic, biggest reading day, longest read, rabbit hole, niche interest, edit and contributor slides have real data so far.
     /// The personalized slides show the user's data, but a slide without enough data shows its empty version.
-    /// The days visited, minutes read, biggest reading day, rabbit hole, niche interest, edit views and most-viewed articles slides have no empty version, so they do not show without enough data.
+    /// The days visited, minutes read, biggest reading day, longest read, rabbit hole, niche interest, edit views and most-viewed articles slides have no empty version, so they do not show without enough data.
     /// The collective slides show data for all readers. Every flow ends with the contributor slide,
     /// but only the personalized flow can end with "Thank you", the same as on Android.
     ///
@@ -149,8 +153,10 @@ struct YearInReviewSlideViewModelFactory {
             averageReadCount: config?.averageArticlesReadPerYear,
             daysVisited: storedDaysVisited(in: report),
             readingStreak: storedReadingStreak(in: report),
+            readingPattern: storedReadingPattern(in: report),
             topTopics: storedTopTopics(in: report),
             biggestReadingDay: storedBiggestReadingDay(in: report),
+            longestRead: storedLongestRead(in: report),
             rabbitHoles: storedRabbitHoles(in: report),
             nicheCategory: storedNicheCategory(in: report),
             rereadArticles: storedRereadArticles(in: report) ?? [],
@@ -174,8 +180,11 @@ struct YearInReviewSlideViewModelFactory {
         var daysVisited: WMFYearInReviewDaysVisitedSlideData?
         /// `nil` shows the empty reading streak slide.
         var readingStreak: WMFYearInReviewReadingStreakSlideData?
+        /// `nil` shows the empty reading pattern slide.
+        var readingPattern: WMFYearInReviewReadingPatternSlideData?
         var topTopics: WMFYearInReviewTopTopicsSlideData?
         var biggestReadingDay: WMFYearInReviewBiggestReadingDaySlideData?
+        var longestRead: WMFYearInReviewLongestReadSlideData?
         var rabbitHoles: WMFYearInReviewRabbitHolesSlideData?
         var nicheCategory: WMFYearInReviewNicheCategorySlideData?
         var rereadArticles: [RereadArticle] = []
@@ -191,7 +200,7 @@ struct YearInReviewSlideViewModelFactory {
     }
 
     /// The personalized slides in the order of T438549. These slides are not built yet, so they are
-    /// not in the flow: reading pattern, longest read, geography and the end screen.
+    /// not in the flow: geography and the end screen.
     func personalizedSlides(_ data: PersonalizedData) -> [WMFYearInReviewSlideViewModel] {
         var slides = [
             totalArticlesSlide(readCount: data.readCount, topReadPercentage: data.topReadPercentage, averageReadCount: data.averageReadCount)
@@ -203,8 +212,10 @@ struct YearInReviewSlideViewModelFactory {
             slides.append(minutesRead)
         }
         slides.append(readingStreakSlide(data.readingStreak))
+        slides.append(readingPatternSlide(data.readingPattern))
         slides += topicSlides(data.topTopics)
         slides += biggestReadingDaySlides(data.biggestReadingDay)
+        slides += longestReadSlides(data.longestRead)
         slides += rabbitHoleSlides(data.rabbitHoles)
         if let nicheInterest = nicheInterestSlide(data.nicheCategory) {
             slides.append(nicheInterest)
@@ -219,7 +230,7 @@ struct YearInReviewSlideViewModelFactory {
 
     /// In the same order as `personalizedSlides(_:)`.
     private func personalizedEmptySlides(isLoggedIn: Bool) -> [WMFYearInReviewSlideViewModel] {
-        var slides = [totalArticlesEmptySlide(), readingStreakEmptySlide(), topTopicEmptySlide(), rereadArticlesEmptySlide(), savedArticlesEmptySlide()]
+        var slides = [totalArticlesEmptySlide(), readingStreakEmptySlide(), readingPatternEmptySlide(), topTopicEmptySlide(), rereadArticlesEmptySlide(), savedArticlesEmptySlide()]
         if isLoggedIn {
             slides.append(editsEmptySlide())
         }
@@ -278,7 +289,7 @@ struct YearInReviewSlideViewModelFactory {
         let count = NumberFormatter.localizedString(from: NSNumber(value: readCount), number: .decimal)
         let bodyText: String
         if let topReadPercentage, let averageReadCount {
-            bodyText = CommonStrings.yearInReviewTotalArticlesTopPercentSubtitle(percent: percentString(topReadPercentage), averageReadCount: averageReadCount)
+            bodyText = CommonStrings.yearInReviewTotalArticlesTopPercentSubtitle(percent: percentString(topReadPercentage / 100, fractionDigits: 2), averageReadCount: averageReadCount)
         } else {
             bodyText = CommonStrings.yearInReviewTotalArticlesSubtitle
         }
@@ -307,12 +318,14 @@ struct YearInReviewSlideViewModelFactory {
         )
     }
 
-    /// `percentage` is out of 100, for example `0.01` becomes "0.01%".
-    private func percentString(_ percentage: Double) -> String {
+    /// `fraction` is from 0 to 1, for example `0.0001` with 2 fraction digits becomes "0.01%", and
+    /// `0.5` with 0 fraction digits becomes "50%".
+    private func percentString(_ fraction: Double, fractionDigits: Int, locale: Locale = .current) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .percent
-        formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: percentage / 100)) ?? "\(percentage)%"
+        formatter.locale = locale
+        formatter.maximumFractionDigits = fractionDigits
+        return formatter.string(from: NSNumber(value: fraction)) ?? "\(fraction * 100)%"
     }
 
     // MARK: - Minutes read
@@ -459,6 +472,64 @@ struct YearInReviewSlideViewModelFactory {
         formatter.locale = locale
         formatter.dateTemplate = "MMMMd"
         return formatter.string(from: startDate, to: endDate)
+    }
+
+    // MARK: - Reading pattern
+
+    /// The part of the day with the most reads, from the report the app fills in the background.
+    /// `nil` when the report does not have this slide yet.
+    private func storedReadingPattern(in report: WMFYearInReviewReport?) -> WMFYearInReviewReadingPatternSlideData? {
+        storedSlideData(.readingPattern, as: WMFYearInReviewReadingPatternSlideData.self, logName: "reading pattern", in: report)
+    }
+
+    /// Shows the part of the day with the most reads and its share of all reads. Shows the empty
+    /// version unless the reader read at least `WMFYearInReviewReadingPatternSlideData.minimumReadCount`
+    /// articles in one part of the day.
+    func readingPatternSlide(_ slideData: WMFYearInReviewReadingPatternSlideData?, locale: Locale = .current) -> WMFYearInReviewSlideViewModel {
+        guard let slideData, slideData.isEligible, let timeOfDay = slideData.timeOfDay else {
+            return readingPatternEmptySlide()
+        }
+
+        let headline = CommonStrings.yearInReviewFavoriteTimeTitle
+        let timeOfDayName = Self.name(of: timeOfDay)
+        // Rounding must not show 100% when some reads were at another time of day, for example 199 of 200.
+        let share = slideData.timeOfDayReadCount < slideData.totalReadCount ? min(slideData.share, 0.99) : slideData.share
+        let bodyText = CommonStrings.yearInReviewFavoriteTimeSubtitle(percent: percentString(share, fractionDigits: 0, locale: locale))
+        // `dataSlide` shows the data in capitals, so the time of day is passed as written.
+        return dataSlide(
+            id: "readingPattern",
+            artboard: "frame5",
+            stateMachine: "frame5-statemachine",
+            headline: headline,
+            data: timeOfDayName,
+            bodyText: bodyText,
+            accessibilityLabel: "\(headline) \(timeOfDayName). \(bodyText)"
+        )
+    }
+
+    private func readingPatternEmptySlide() -> WMFYearInReviewSlideViewModel {
+        let headline = CommonStrings.yearInReviewFavoriteTimeEmptyTitle
+        let bodyText = CommonStrings.yearInReviewFavoriteTimeEmptySubtitle
+        return dataSlide(
+            id: "readingPatternEmpty",
+            artboard: "frame5-empty",
+            stateMachine: "frame5-empty-statemachine",
+            headline: headline,
+            data: nil,
+            bodyText: bodyText,
+            accessibilityLabel: "\(headline). \(bodyText)"
+        )
+    }
+
+    static func name(of timeOfDay: WMFYearInReviewTimeOfDay) -> String {
+        switch timeOfDay {
+        case .mornings: CommonStrings.yearInReviewTimeOfDayMornings
+        case .middays: CommonStrings.yearInReviewTimeOfDayMiddays
+        case .afternoons: CommonStrings.yearInReviewTimeOfDayAfternoons
+        case .evenings: CommonStrings.yearInReviewTimeOfDayEvenings
+        case .nights: CommonStrings.yearInReviewTimeOfDayNights
+        case .lateNights: CommonStrings.yearInReviewTimeOfDayLateNights
+        }
     }
 
     // MARK: - Articles visited multiple times
@@ -903,6 +974,114 @@ struct YearInReviewSlideViewModelFactory {
         )
     }
 
+    // MARK: - Longest read
+
+    /// The longest read articles, from the report the app fills in the background. `nil` when the
+    /// report does not have this slide yet.
+    private func storedLongestRead(in report: WMFYearInReviewReport?) -> WMFYearInReviewLongestReadSlideData? {
+        storedSlideData(.longestRead, as: WMFYearInReviewLongestReadSlideData.self, logName: "longest read", in: report)
+    }
+
+    /// Properties on the `Interaction1` view model in the templates file. The guess frame shows one
+    /// article on each card. The reveal frame shows the longest read article with the result
+    /// properties. The view model has no no-image flags.
+    private enum LongestReadPath {
+        static let headline = WMFRiveText(path: "headline")
+        /// The guess frame fires it after the reader taps a card and the exit animation ends.
+        static let frameComplete = WMFRiveTrigger(path: "frameComplete")
+        /// Like frame11a, the guess frame rests after the cards come in, then moves the bottom card
+        /// again and again until the reader taps. 2.4 seconds is inside the rest (seen on the
+        /// simulator). The reveal frame keeps the usual time.
+        static let guessSharePoseTime: TimeInterval = 2.4
+
+        struct Article {
+            let title: WMFRiveText
+            let description: WMFRiveText
+            let thumbnail: WMFRiveImage
+        }
+
+        static let topCard = Article(title: WMFRiveText(path: "articleTitleTop"), description: WMFRiveText(path: "subTitleTop"), thumbnail: WMFRiveImage(path: "thumbnailTop"))
+        static let bottomCard = Article(title: WMFRiveText(path: "articleTitleBot"), description: WMFRiveText(path: "subTitleBot"), thumbnail: WMFRiveImage(path: "thumbnailBot"))
+        static let result = Article(title: WMFRiveText(path: "resultTitle"), description: WMFRiveText(path: "resultSubTitle"), thumbnail: WMFRiveImage(path: "resultThumbnail"))
+    }
+
+    /// One slide: the guess, with the reveal as its answer. A tap on a card replaces the guess with the
+    /// reveal in place. No slide without two articles and a clear winner.
+    func longestReadSlides(_ slideData: WMFYearInReviewLongestReadSlideData?) -> [WMFYearInReviewSlideViewModel] {
+        guard let slideData, case let (longest, other)? = SlideEligibility.longestRead(slideData) else {
+            return []
+        }
+        let (topCard, bottomCard) = slideData.longestIsOnTop ? (longest, other) : (other, longest)
+        return [longestReadGuessSlide(topCard: topCard, bottomCard: bottomCard, reveal: longestReadRevealSlide(longest, minuteCount: slideData.minuteCount))]
+    }
+
+    private func longestReadGuessSlide(topCard: WMFYearInReviewLongestReadSlideData.Article, bottomCard: WMFYearInReviewLongestReadSlideData.Article, reveal: WMFYearInReviewSlideViewModel) -> WMFYearInReviewSlideViewModel {
+        let headline = CommonStrings.yearInReviewMostTimeArticleTitle
+        let cardLabels = [topCard, bottomCard].map { longestReadAccessibilityLabel($0) }
+        return longestReadSlide(
+            id: "longestReadGuess",
+            artboard: "frame10a",
+            headline: headline,
+            articles: [(LongestReadPath.topCard, topCard), (LongestReadPath.bottomCard, bottomCard)],
+            answer: reveal,
+            answerTrigger: LongestReadPath.frameComplete,
+            sharePoseTime: LongestReadPath.guessSharePoseTime,
+            accessibilityLabel: ([headline] + cardLabels).joined(separator: " ")
+        )
+    }
+
+    private func longestReadRevealSlide(_ article: WMFYearInReviewLongestReadSlideData.Article, minuteCount: Int) -> WMFYearInReviewSlideViewModel {
+        let headline = CommonStrings.yearInReviewMostTimeArticleSubtitle(minuteCount: minuteCount)
+        return longestReadSlide(
+            id: "longestReadReveal",
+            artboard: "frame10b",
+            headline: headline,
+            articles: [(LongestReadPath.result, article)],
+            accessibilityLabel: "\(longestReadAccessibilityLabel(article)) \(headline)"
+        )
+    }
+
+    private func longestReadAccessibilityLabel(_ article: WMFYearInReviewLongestReadSlideData.Article) -> String {
+        guard let description = article.description else {
+            return "\(article.title)."
+        }
+        return "\(article.title), \(description)."
+    }
+
+    private func longestReadSlide(
+        id: String,
+        artboard: String,
+        headline: String,
+        articles: [(LongestReadPath.Article, WMFYearInReviewLongestReadSlideData.Article)],
+        answer: WMFYearInReviewSlideViewModel? = nil,
+        answerTrigger: WMFRiveTrigger? = nil,
+        sharePoseTime: TimeInterval? = nil,
+        accessibilityLabel: String
+    ) -> WMFYearInReviewSlideViewModel {
+        var text = [LongestReadPath.headline: headline]
+        var thumbnails: [WMFRiveImage: WMFYearInReviewSlideViewModel.ArticleThumbnail] = [:]
+        for (path, article) in articles {
+            text[path.title] = article.title
+            text[path.description] = article.description ?? ""
+            if let project = article.project {
+                thumbnails[path.thumbnail] = WMFYearInReviewSlideViewModel.ArticleThumbnail(project: project, title: article.title)
+            }
+        }
+        return WMFYearInReviewSlideViewModel(
+            id: id,
+            loggingID: Self.loggingID(forSlideID: id),
+            animation: WMFRiveAnimation(resourceName: templatesResourceName, artboardName: artboard, stateMachineName: "\(artboard)-statemachine"),
+            text: text,
+            articleThumbnails: thumbnails,
+            answer: answer,
+            answerTrigger: answerTrigger,
+            localizedStrings: .init(accessibilityLabel: accessibilityLabel),
+            contentStyle: .dark,
+            lightContentFlag: Self.lightContentFlag,
+            sharePoseTime: sharePoseTime
+        )
+    }
+
     // MARK: - Eligibility
 
     /// When each personalized slide shows its data. The slides and the highlights both read these
@@ -925,6 +1104,16 @@ struct YearInReviewSlideViewModelFactory {
         /// The reread articles slide needs at least two articles visited multiple times.
         static func rereadArticles(_ articles: [RereadArticle]) -> [RereadArticle]? {
             articles.count >= WMFYearInReviewTopArticlesSlideData.minimumArticleCount ? articles : nil
+        }
+
+        /// The longest read slide needs two articles and a clear winner: the longest read, then the other.
+        static func longestRead(_ slideData: WMFYearInReviewLongestReadSlideData) -> (longest: WMFYearInReviewLongestReadSlideData.Article, other: WMFYearInReviewLongestReadSlideData.Article)? {
+            guard slideData.isEligible,
+                  let longest = slideData.longest,
+                  let other = slideData.other else {
+                return nil
+            }
+            return (longest, other)
         }
 
         /// The rabbit hole slide needs two rabbit holes: the deepest, then the other.
@@ -1199,17 +1388,30 @@ struct YearInReviewSlideViewModelFactory {
         let isDonor: Bool
     }
 
-    /// Edits come from the report, which has them only for a logged-in reader. Donations are stored
-    /// on the device, so they are read now, and a donation made a moment ago counts.
+    /// Edits and the web donor status come from the report, which has them only for a logged-in
+    /// reader. Donations in the app are stored on the device, so they are read now, and a donation
+    /// made a moment ago counts. A donor is a reader who donated in the app or consented on the web
+    /// to be recognized as a recent donor.
     private func storedContributorStatus(in report: WMFYearInReviewReport?) -> ContributorStatus {
-        let isDonor: Bool
+        let isAppDonor: Bool
         if let dateRange = WMFYearInReviewDataController.contributorDateRange(year: WMFYearInReviewDataController.targetYear),
            let donations = WMFDonateDataController.shared.loadLocalDonationHistory(startDate: dateRange.start, endDate: dateRange.end) {
-            isDonor = !donations.isEmpty
+            isAppDonor = !donations.isEmpty
         } else {
-            isDonor = false
+            isAppDonor = false
         }
-        return ContributorStatus(isEditor: (storedEditCount(in: report) ?? 0) > 0, isDonor: isDonor)
+        return ContributorStatus(isEditor: (storedEditCount(in: report) ?? 0) > 0, isDonor: isAppDonor || storedIsWebDonor(in: report))
+    }
+
+    /// True when the report has the reader's consent from the web. False when the report does not
+    /// have the status, for example for a logged-out reader.
+    private func storedIsWebDonor(in report: WMFYearInReviewReport?) -> Bool {
+        do {
+            return try WMFYearInReviewDataController.isWebDonor(in: report?.slides ?? []) ?? false
+        } catch {
+            DDLogError("Error reading the Year in Review web donor status: \(error)")
+            return false
+        }
     }
 
     /// The edits in the contributor period, from the report the app fills in the background. `nil`

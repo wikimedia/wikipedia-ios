@@ -9,6 +9,9 @@ public final class WMFYearInReviewEndViewModel: ObservableObject {
     public struct Card: Identifiable {
         public enum Action {
             case store
+            case games
+            case interests
+            case topRead
             case whichWikipedia
         }
 
@@ -17,6 +20,24 @@ public final class WMFYearInReviewEndViewModel: ObservableObject {
         public let body: String
         public let buttonTitle: String
         public let action: Action
+        public let uppercaseLocale: Locale?
+
+        init(id: String, title: String, body: String, buttonTitle: String, action: Action, uppercaseLocale: Locale? = nil) {
+            self.id = id
+            self.title = title
+            self.body = body
+            self.buttonTitle = buttonTitle
+            self.action = action
+            self.uppercaseLocale = uppercaseLocale
+        }
+
+        /// The title in capital letters, as the card shows it.
+        public var uppercasedTitle: String {
+            guard let uppercaseLocale else {
+                return title.localizedUppercase
+            }
+            return title.uppercased(with: uppercaseLocale)
+        }
     }
 
     // MARK: - Design colors
@@ -63,21 +84,49 @@ public final class WMFYearInReviewEndViewModel: ObservableObject {
     private let contributorGiftBody = CommonStrings.yearInReviewStoreCardSubtitle(percent: NumberFormatter.localizedString(from: NSNumber(value: storeDiscount), number: .percent))
     private let contributorGiftButtonTitle = CommonStrings.yearInReviewStoreCardButtonTitle
 
+    /// The most-read articles card only goes to readers with English as an app language, because
+    /// it links to an English blog post. So its copy is in English and is not translated.
+    private let topReadTitle = "2026's most-read articles"
+    private let topReadBody = "Learn what everyone read about on Wikipedia this year. Did the World Cup make the list?"
+    private let topReadButtonTitle = "Explore the top 25"
+
+    private let gamesTitle = CommonStrings.yearInReviewGamesCardTitle
+    private let gamesBody = CommonStrings.yearInReviewGamesCardSubtitle
+    private let gamesButtonTitle = CommonStrings.yearInReviewGamesCardButtonTitle
+
+    private let interestsTitle = CommonStrings.yearInReviewInterestsCardTitle
+    private let interestsBody = CommonStrings.yearInReviewInterestsCardSubtitle
+    private let interestsButtonTitle = CommonStrings.yearInReviewInterestsCardButtonTitle
+
     private let whichWikipediaTitle = CommonStrings.yearInReviewQuizCardTitle
     private let whichWikipediaBody = CommonStrings.yearInReviewQuizCardSubtitle
     private let whichWikipediaButtonTitle = CommonStrings.yearInReviewQuizCardButtonTitle
 
     // MARK: - State
 
-    /// The cards in display order. The contributor gift card is only here for contributors.
-    public let cards: [Card]
+    /// The cards in display order. The contributor gift card is only here for contributors, the
+    /// games and interests cards are only here for group B of the end screen cards experiment
+    /// (T441006), and the most-read articles card is only here for readers with English as an app
+    /// language.
+    public private(set) var cards: [Card] = []
 
     // MARK: - Callbacks
 
     public var didTapStore: (@MainActor @Sendable () -> Void)?
+    public var didTapGames: (@MainActor @Sendable () -> Void)?
+    public var didTapInterests: (@MainActor @Sendable () -> Void)?
+    public var didTapTopRead: (@MainActor @Sendable () -> Void)?
     public var didTapWhichWikipedia: (@MainActor @Sendable () -> Void)?
 
-    public init(isContributor: Bool) {
+    /// - Parameters:
+    ///   - showsGamesCard: true for group B of the end screen cards experiment while the primary app
+    ///     language has the game.
+    ///   - showsInterestsCard: true for group B of the end screen cards experiment.
+    public init(isContributor: Bool, hasEnglishAppLanguage: Bool = false, showsGamesCard: Bool = false, showsInterestsCard: Bool = false) {
+        self.cards = makeCards(isContributor: isContributor, hasEnglishAppLanguage: hasEnglishAppLanguage, showsGamesCard: showsGamesCard, showsInterestsCard: showsInterestsCard)
+    }
+
+    private func makeCards(isContributor: Bool, hasEnglishAppLanguage: Bool, showsGamesCard: Bool, showsInterestsCard: Bool) -> [Card] {
         var cards: [Card] = []
         if isContributor {
             cards.append(Card(
@@ -88,6 +137,34 @@ public final class WMFYearInReviewEndViewModel: ObservableObject {
                 action: .store
             ))
         }
+        if showsGamesCard {
+            cards.append(Card(
+                id: "games",
+                title: gamesTitle,
+                body: gamesBody,
+                buttonTitle: gamesButtonTitle,
+                action: .games
+            ))
+        }
+        if showsInterestsCard {
+            cards.append(Card(
+                id: "interests",
+                title: interestsTitle,
+                body: interestsBody,
+                buttonTitle: interestsButtonTitle,
+                action: .interests
+            ))
+        }
+        if hasEnglishAppLanguage {
+            cards.append(Card(
+                id: "topRead",
+                title: topReadTitle,
+                body: topReadBody,
+                buttonTitle: topReadButtonTitle,
+                action: .topRead,
+                uppercaseLocale: Locale(identifier: "en")
+            ))
+        }
         cards.append(Card(
             id: "whichWikipedia",
             title: whichWikipediaTitle,
@@ -95,7 +172,7 @@ public final class WMFYearInReviewEndViewModel: ObservableObject {
             buttonTitle: whichWikipediaButtonTitle,
             action: .whichWikipedia
         ))
-        self.cards = cards
+        return cards
     }
 
     // MARK: - Actions
@@ -104,6 +181,12 @@ public final class WMFYearInReviewEndViewModel: ObservableObject {
         switch card.action {
         case .store:
             didTapStore?()
+        case .games:
+            didTapGames?()
+        case .interests:
+            didTapInterests?()
+        case .topRead:
+            didTapTopRead?()
         case .whichWikipedia:
             didTapWhichWikipedia?()
         }

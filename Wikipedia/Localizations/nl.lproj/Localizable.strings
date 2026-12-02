@@ -187,9 +187,6 @@
 "activity-tab-year-in-review-data-rich-title" = "Uw jaaroverzicht is er";
 "activity-tab-year-in-review-low-data-subtitle" = "Herontdek het jaar op Wikipedia.";
 "activity-tab-year-in-review-low-data-title" = "Ons jaaroverzicht is er";
-"activity-tab-you-edited" = "U hebt deze week {{PLURAL:$1|één keer|$1 keer}} een pagina bewerkt.";
-"activity-tab-you-read" = "U hebt deze week {{PLURAL:$1|één pagina|$1 pagina's}} gelezen.";
-"activity-tab-you-saved" = "U hebt deze week {{PLURAL:$1|één pagina|$1 pagina's}} opgeslagen.";
 "activity-tab-your-impact" = "Uw bijdrage";
 "add-articles-to-reading-list" = "{{PLURAL:$1|$1 pagina|$1 pagina's}} aan leeslijst toevoegen";
 "advanced-settings-title" = "Geavanceerde instellingen";
@@ -775,7 +772,6 @@
 "home-card-more-options-accessibility-label" = "Meer opties";
 "home-community-see-past-content" = "Eerdere gemeenschapsinhoud bekijken";
 "home-community-tab-title" = "Gemeenschap";
-"home-edit-languages-title" = "Talen toevoegen of bewerken";
 "home-empty-community-feed-subtitle" = "Schakel de $1“Gemeenschap”$2-modules in om inhoud te zien die is samengesteld door bijdragers binnen de Wikimedia-beweging.";
 "home-empty-feed-manage-modules-button" = "Modules beheren";
 "home-empty-feed-title" = "Uw tijdlijn is leeg";
@@ -1190,7 +1186,6 @@
 "potd-sample-entry-description" = "Twee stieren rennen terwijl de jockey ze vasthoudt in pacu jawi (van Minangkabau, \"stierrace\"), een traditionele stierenrace in Tanah Datar, West-Sumatra, Indonesië. 2015, Finale-45.";
 "potd-widget-description" = "Geniet van een prachtige dagelijkse foto, uitgekozen door onze gemeenschap.";
 "potd-widget-title" = "Afbeelding van de dag";
-"preference-summary-eventlogging-opt-in" = "Wikimedia Foundation toestaan om informatie te verzamelen over hoe u deze app gebruikt, zodat de app beter kan worden gemaakt";
 "privacy-policy-title" = "Privacybeleid";
 "problem-with-feature-title" = "Probleem met functie";
 "profile-button-accessibility-hint" = "Naar de profielweergave.";
@@ -1359,7 +1354,6 @@
 "semantic-search-feedback-thumbs-down-accessibility" = "Nee";
 "semantic-search-feedback-thumbs-up-accessibility" = "Ja";
 "semantic-search-feedback-title" = "Terugkoppeling";
-"semantic-search-passage-not-found" = "Deze passage staat niet meer in het artikel";
 "serbian-variants-alert-body" = "De Wikipedia-app ondersteunt nu de volgende varianten van Servisch als primaire of secundaire talen in de app, wat het makkelijker maakt pagina's te lezen, zoeken en bewerken in deze varianten:\n\nсрпски ћирилица Servisch, Cyrillisch (sr-ec)\nsrpski latinica Servisch, Latijn (sr-el)";
 "serbian-variants-alert-title" = "Updates voor ondersteuning van Servische varianten";
 "settings-account" = "Account";
@@ -1367,7 +1361,6 @@
 "settings-clear-cache" = "Cache legen";
 "settings-clear-cache-are-you-sure-message" = "Door het legen van de cache wordt er ongeveer $1 aan ruimte vrijgemaakt. Uw opgeslagen pagina's worden niet verwijderd.";
 "settings-clear-cache-are-you-sure-title" = "Cache legen?";
-"settings-clear-cache-cancel" = "Annuleren";
 "settings-clear-cache-ok" = "Cache wissen";
 "settings-clear-donation-history" = "Donatiegeschiedenis wissen";
 "settings-community-feed-title" = "Gemeenschap";

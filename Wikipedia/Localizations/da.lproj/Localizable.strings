@@ -158,9 +158,6 @@
 "activity-tab-year-in-review-data-rich-title" = "Dit årsoverblik er her";
 "activity-tab-year-in-review-low-data-subtitle" = "Genopdag året på Wikipedia.";
 "activity-tab-year-in-review-low-data-title" = "Vores årsoversigt er her";
-"activity-tab-you-edited" = "Du redigerede {{PLURAL:$1|$1 gang|$1 gange}} i denne uge.";
-"activity-tab-you-read" = "Du læste {{PLURAL:$1|$1 artikel|$1 artikler}} i denne uge.";
-"activity-tab-you-saved" = "Du gemte {{PLURAL:$1|$1 artikel|$1 artikler}} i denne uge.";
 "activity-tab-your-impact" = "Din indflydelse";
 "add-articles-to-reading-list" = "Tilføj {{PLURAL:$1|$1 artikel|$1 artikler}} til læselisten";
 "advanced-settings-title" = "Avancerede indstillinger";
@@ -771,7 +768,6 @@
 "home-card-more-options-accessibility-label" = "Flere muligheder";
 "home-community-see-past-content" = "Se tidligere indhold fra fællesskabet";
 "home-community-tab-title" = "Fællesskab";
-"home-edit-languages-title" = "Tilføj eller rediger sprog";
 "home-empty-community-feed-subtitle" = "Aktivér $1\"Fællesskab\"$2 -modulerne for at begynde at se indhold, der er kurateret af bidragydere på tværs af Wikimedia-bevægelsen.";
 "home-empty-feed-manage-modules-button" = "Administrer moduler";
 "home-empty-feed-title" = "Dit feed er tomt";
@@ -1187,7 +1183,6 @@
 "potd-sample-entry-description" = "To tyre løber, mens jockeyen holder fast i dem, i pacu jawi (fra Minangkabau, \"tyrevæddeløb\"), et traditionelt tyrevæddeløb i Tanah Datar, Vestsumatra, Indonesien. 2015, Final-45.";
 "potd-widget-description" = "Nyd et smukt dagligt foto udvalgt af vores fællesskab.";
 "potd-widget-title" = "Dagens billede";
-"preference-summary-eventlogging-opt-in" = "Tillad Wikimedia Foundation at indsamle oplysninger om, hvordan du bruger appen, for at gøre appen bedre.";
 "privacy-policy-title" = "Privatlivspolitik";
 "problem-with-feature-title" = "Problem med funktionen";
 "profile-button-accessibility-hint" = "Navigerer til profilvisningen.";
@@ -1358,7 +1353,6 @@
 "semantic-search-feedback-thumbs-down-accessibility" = "Nej";
 "semantic-search-feedback-thumbs-up-accessibility" = "Ja";
 "semantic-search-feedback-title" = "Tilbagemelding";
-"semantic-search-passage-not-found" = "Denne passage findes ikke længere i artiklen";
 "serbian-variants-alert-body" = "Wikipedia-appen understøtter nu følgende serbiske varianter som primære eller sekundære sprog i appen, hvilket gør det nemmere at læse, søge og redigere i dine foretrukne varianter:\n\nсрпски ћирилица serbisk, kyrillisk (sr-ec)\nsrpski latinica serbisk, latin (sr-el)";
 "serbian-variants-alert-title" = "Opdateringer til understøttelse af serbisk variant";
 "settings-account" = "Konto";
@@ -1366,7 +1360,6 @@
 "settings-clear-cache" = "Ryd cachede data";
 "settings-clear-cache-are-you-sure-message" = "Rydning af cachede data vil frigøre omkring $1 plads. Det vil ikke slette dine gemte sider.";
 "settings-clear-cache-are-you-sure-title" = "Ryd cachede data?";
-"settings-clear-cache-cancel" = "Annuller";
 "settings-clear-cache-ok" = "Ryd cache";
 "settings-clear-donation-history" = "Ryd donationshistorik";
 "settings-community-feed-title" = "Fællesskab";

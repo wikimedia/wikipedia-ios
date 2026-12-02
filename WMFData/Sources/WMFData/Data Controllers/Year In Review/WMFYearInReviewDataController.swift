@@ -11,12 +11,14 @@ import CoreData
         case alreadyAssignedExperiment
         case notQualifiedForExperiment
         case missingPrimaryAppLanguage
+        case missingUserDefaultsStore
     }
 
     public let coreDataStore: WMFCoreDataStore
     private let userDefaultsStore: WMFKeyValueStore?
     private let developerSettingsDataController: WMFDeveloperSettingsDataControlling
     private let experimentsDataController: WMFExperimentsDataController?
+    private let appStoreBuildNumber: Int?
 
     @objc public static let targetYear = 2026
     public static let appShareLink = "https://apps.apple.com/app/apple-store/id324715238?pt=208305&ct=yir_2026_share&mt=8"
@@ -51,19 +53,42 @@ import CoreData
     }
 
     public var config: WMFFeatureConfigResponse.Common.YearInReview? {
-        let remoteConfig = developerSettingsDataController.loadFeatureConfig()?.common.yir(year: Self.targetYear)
+        let featureConfig = developerSettingsDataController.loadFeatureConfig()
+        let remoteConfig = featureConfig?.common.yir(year: Self.targetYear)
 
         // TEMPORARY: while the developer force flag is on, use the remote entry, then the local copy.
-        // The test wiki config has no `yirv2` entry, so a staging build uses the local copy. Builds
+        // The test wiki config has no `yirv3` entry, so a staging build uses the local copy. Builds
         // without the flag use only the remote entry, so the remote config still controls launch.
         if developerSettingsDataController.forceYiREntryPoint2026 {
             return remoteConfig ?? WMFYearInReviewLocalConfig.year2026
         }
 
+        // Same rule as Android: without `yirMinAppVersion`, the App Store app does not show Year in Review.
+        if let appStoreBuildNumber {
+            let minAppVersion = featureConfig?.ios.yirMinAppVersion ?? Int.max
+            guard appStoreBuildNumber >= minAppVersion else {
+                return nil
+            }
+        }
+
         return remoteConfig
     }
 
-    public init(coreDataStore: WMFCoreDataStore? = WMFDataEnvironment.current.coreDataStore, userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore, developerSettingsDataController: WMFDeveloperSettingsDataControlling = WMFDeveloperSettingsDataController.shared, experimentStore: WMFKeyValueStore? = WMFDataEnvironment.current.sharedCacheStore) throws {
+    private static let appStoreBundleIdentifier = "org.wikimedia.wikipedia"
+
+    /// Nil for all builds other than the App Store app. Alpha, Staging and Experimental builds count
+    /// from different numbers, and local builds have build number 0, so `yirMinAppVersion` does not apply to them.
+    public static func appStoreBuildNumber(bundle: Bundle = .main) -> Int? {
+        guard bundle.bundleIdentifier == appStoreBundleIdentifier,
+              let buildString = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+              let buildNumber = Int(buildString),
+              buildNumber > 0 else {
+            return nil
+        }
+        return buildNumber
+    }
+
+    public init(coreDataStore: WMFCoreDataStore? = WMFDataEnvironment.current.coreDataStore, userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore, developerSettingsDataController: WMFDeveloperSettingsDataControlling = WMFDeveloperSettingsDataController.shared, experimentStore: WMFKeyValueStore? = WMFDataEnvironment.current.sharedCacheStore, appStoreBuildNumber: Int? = WMFYearInReviewDataController.appStoreBuildNumber()) throws {
 
         guard let coreDataStore else {
             throw WMFDataControllerError.coreDataStoreUnavailable
@@ -71,6 +96,7 @@ import CoreData
         self.coreDataStore = coreDataStore
         self.userDefaultsStore = userDefaultsStore
         self.developerSettingsDataController = developerSettingsDataController
+        self.appStoreBuildNumber = appStoreBuildNumber
         if let experimentStore {
             self.experimentsDataController = WMFExperimentsDataController(store: experimentStore)
         } else {
@@ -143,7 +169,8 @@ import CoreData
         }
 
         let pageViewsDataController = try WMFPageViewsDataController(coreDataStore: coreDataStore)
-        let readCount = try await YearInReviewReadCountSlideDataController.fetchReadCount(startDate: startDate, endDate: endDate, pageViewsDataController: pageViewsDataController, mainPageIdentifier: mainPageIdentifier)
+        let mainPageTitles = try await YearInReviewMainPageTitles.lookUp(startDate: startDate, endDate: endDate, pageViewsDataController: pageViewsDataController, mainPageIdentifier: mainPageIdentifier)
+        let readCount = try await YearInReviewReadCountSlideDataController.fetchReadCount(startDate: startDate, endDate: endDate, pageViewsDataController: pageViewsDataController, mainPageTitles: mainPageTitles)
         return readCount >= Self.dataRichArticleThreshold ? .dataRich : .lowData
     }
 
@@ -234,11 +261,21 @@ import CoreData
         return nil
     }
 
+    /// True when the reader consented on the web to be recognized as a recent donor, from the
+    /// donate count slide. `nil` when no slide has the status, for example for a logged-out reader.
+    public static func isWebDonor(in slides: [WMFYearInReviewSlide]) throws -> Bool? {
+        guard let data = slides.first(where: { $0.id == .donateCount })?.data else {
+            return nil
+        }
+        return try JSONDecoder().decode(DonateAndEditCounts.self, from: data).isWebDonor
+    }
+
     /// The number of slides that this report entry shows in their full version, not their empty
     /// version. The read count entry holds two slides, the total articles and the minutes read, and
     /// each counts on its own. The top topics entry holds two slides, the top topic and the runners-up,
     /// and Android counts each of them. The biggest reading day entry also holds two slides: the day
-    /// and its articles. The rabbit holes entry is one slide: the reveal replaces the guess in place.
+    /// and its articles. The rabbit holes and longest read entries are one slide each: the reveal
+    /// replaces the guess in place.
     static func fullSlideCount(for slide: WMFYearInReviewSlide) -> Int {
         guard let data = slide.data else {
             return 0
@@ -263,6 +300,10 @@ import CoreData
             return (try? decoder.decode(WMFYearInReviewNicheCategorySlideData.self, from: data))?.isEligible == true ? 1 : 0
         case .rabbitHoles:
             return (try? decoder.decode(WMFYearInReviewRabbitHolesSlideData.self, from: data))?.isEligible == true ? 1 : 0
+        case .readingPattern:
+            return (try? decoder.decode(WMFYearInReviewReadingPatternSlideData.self, from: data))?.isEligible == true ? 1 : 0
+        case .longestRead:
+            return (try? decoder.decode(WMFYearInReviewLongestReadSlideData.self, from: data))?.isEligible == true ? 1 : 0
         case .readingStreak:
             return (try? decoder.decode(WMFYearInReviewReadingStreakSlideData.self, from: data))?.isEligible == true ? 1 : 0
         case .biggestReadingDay:
@@ -343,6 +384,24 @@ import CoreData
         } set {
             try? userDefaultsStore?.save(key: WMFUserDefaultsKey.seenYearInReview2026IntroSlide.rawValue, value: newValue)
         }
+    }
+
+    /// Set on the reader's first touch on the slides, so the swipe-up hint shows once per device.
+    public var hasSeenYiRSwipeOnboarding: Bool {
+        get {
+            return (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.seenYearInReview2026SwipeOnboarding.rawValue)) ?? false
+        } set {
+            try? userDefaultsStore?.save(key: WMFUserDefaultsKey.seenYearInReview2026SwipeOnboarding.rawValue, value: newValue)
+        }
+    }
+
+    /// Forgets that the swipe-up hint was seen, so it shows again the next time the slides open.
+    /// For developer settings.
+    public func resetSwipeOnboarding() throws {
+        guard let userDefaultsStore else {
+            throw CustomError.missingUserDefaultsStore
+        }
+        try userDefaultsStore.remove(key: WMFUserDefaultsKey.seenYearInReview2026SwipeOnboarding.rawValue)
     }
 
     /// Set as soon as the announcement is presented, so a force quit before interacting with it does
@@ -495,26 +554,6 @@ import CoreData
     }
 
     private var assignmentCache: YiRLoginExperimentAssignment?
-
-    public func needsLoginExperimentAssignment() -> Bool {
-        guard let primaryAppLanguage = WMFDataEnvironment.current.primaryAppLanguage else {
-            return false
-        }
-
-        guard primaryAppLanguage.qualifiesForExperiment else {
-            return false
-        }
-
-        guard let experimentsDataController else {
-            return false
-        }
-
-        guard experimentsDataController.bucketForExperiment(.yirLoginPrompt) == nil else {
-            return false
-        }
-
-        return true
-    }
 
     public func assignLoginExperimentIfNeeded() throws -> YiRLoginExperimentAssignment {
 
@@ -1083,10 +1122,14 @@ public final class SavedArticleSlideData: NSObject, Codable, Sendable {
 public struct DonateAndEditCounts: Codable {
     public let donateCount: Int?
     public let editCount: Int?
+    /// True when the reader consented on the web to be recognized as a recent donor. `nil` when
+    /// the status was not read, for a logged-out reader or in a slide stored before the status existed.
+    public let isWebDonor: Bool?
 
-    public init(donateCount: Int?, editCount: Int?) {
+    public init(donateCount: Int?, editCount: Int?, isWebDonor: Bool? = nil) {
         self.donateCount = donateCount
         self.editCount = editCount
+        self.isWebDonor = isWebDonor
     }
 }
 

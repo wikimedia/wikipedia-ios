@@ -25,9 +25,10 @@ class TalkPageDataController {
     }
     
     enum TalkPageError: Error {
-        case unableToDetermineWikimediaProject
+        /// `siteKey` is server-dictated (nil falls back to the configured key).
+        case hCaptchaRequired(siteKey: String?, forceShowCaptcha: Bool)
     }
-    
+
     // MARK: Public
     
     typealias TalkPageResult = Result<(articleSummary: WMFArticle?, items: [TalkPageItem], subscribedTopicNames: [String], latestRevisionID: Int?), Error>
@@ -75,16 +76,18 @@ class TalkPageDataController {
 
     }
     
-    func postReply(commentId: String, comment: String, completion: @escaping (Result<Int?, Error>) -> Void) {
-        talkPageFetcher.postReply(talkPageTitle: pageTitle, siteURL: siteURL, commentId: commentId, comment: comment.signed) { result in
+    func postReply(commentId: String, comment: String, hCaptchaToken: String? = nil, forceShowCaptcha: Bool = false, completion: @escaping (Result<Int?, Error>) -> Void) {
+
+        talkPageFetcher.postReply(talkPageTitle: pageTitle, siteURL: siteURL, commentId: commentId, comment: comment.signed, hCaptchaToken: hCaptchaToken, forceShowCaptcha: forceShowCaptcha) { result in
             DispatchQueue.main.async {
                 completion(result)
             }
         }
     }
-    
-    func postTopic(topicTitle: String, topicBody: String, completion: @escaping (Result<Int?, Error>) -> Void) {
-        talkPageFetcher.postTopic(talkPageTitle: pageTitle, siteURL: siteURL, topicTitle: topicTitle, topicBody: topicBody.signed) { result in
+
+    func postTopic(topicTitle: String, topicBody: String, hCaptchaToken: String? = nil, forceShowCaptcha: Bool = false, completion: @escaping (Result<Int?, Error>) -> Void) {
+
+        talkPageFetcher.postTopic(talkPageTitle: pageTitle, siteURL: siteURL, topicTitle: topicTitle, topicBody: topicBody.signed, hCaptchaToken: hCaptchaToken, forceShowCaptcha: forceShowCaptcha) { result in
             DispatchQueue.main.async {
                 completion(result)
             }
@@ -140,7 +143,7 @@ class TalkPageDataController {
 
     private func fetchTalkPageItems(dispatchGroup group: DispatchGroup, completion: @escaping ([TalkPageItem], [Error]) -> Void) {
         
-        let sharedCache = SharedContainerCache.init(fileName: cachedFileName(), subdirectoryPathComponent: SharedContainerCacheCommonNames.talkPageCache)
+        let sharedCache = WMFSharedContainerCache(fileName: cachedFileName(), subdirectoryPathComponent: SharedContainerCacheCommonNames.talkPageCache)
         var cache = sharedCache.loadCache() ?? TalkPageCache(talkPages: [])
         
         group.enter()

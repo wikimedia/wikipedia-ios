@@ -5,13 +5,6 @@ import WMFData
 import CocoaLumberjackSwift
 import WMFNativeLocalizations
 
-// Helper class to access donate coordinator logic from Obj-c
-@objc class WMFDonateCoordinatorWrapper: NSObject {
-    @MainActor @objc static func metricsIDForSettingsProfileDonateSource(languageCode: String?) -> String? {
-        return DonateCoordinator.metricsID(for: .settingsProfile, languageCode: languageCode)
-    }
-}
-
 class DonateCoordinator: Coordinator {
 
     // MARK: Nested Types
@@ -98,7 +91,7 @@ class DonateCoordinator: Coordinator {
             url = articleCampaignDonateURL.replacingDonateParameters(language: languageCode, metricsId: metricsID)
         } else if case .donationReminderCampaignModal(_, _, let donationReminderCampaignDonateURL) = source {
             url = donationReminderCampaignDonateURL.replacingDonateParameters(language: languageCode, metricsId: metricsID)
-        } else if case .donationReminderArticle(let articleURL, _, _) = source {
+        } else if case .donationReminderArticle = source {
             let donateURL = URL(string:"https://donate.wikimedia.org/?wmf_medium=WikipediaApp&wmf_campaign=$platform;&wmf_source=$formattedId;&uselang=$language;&app_install_id=$appInstallId;&app_version=$appVersion;")
 
             url = donateURL?.replacingDonateParameters(language: languageCode, metricsId: metricsID)
@@ -138,9 +131,9 @@ class DonateCoordinator: Coordinator {
         guard let assignment = WMFDonationReminderDataController.shared.experimentAssignment else { return nil }
         let suffix: String
         switch assignment {
-        case .control: suffix = "reminderA"
-        case .groupB: suffix = "reminderB"
-        case .groupC: suffix = "reminderC"
+        case .control: suffix = "reminderD"
+        case .groupB: suffix = "reminderE"
+        case .groupC: suffix = "reminderF"
         }
         
         guard let iosRange = originalMetricsID.range(of: "_iOS") else { return nil }

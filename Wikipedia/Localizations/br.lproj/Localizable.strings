@@ -153,9 +153,6 @@
 "activity-tab-year-in-review-data-rich-title" = "Amañ emañ ho Pilañs ar Bloaz";
 "activity-tab-year-in-review-low-data-subtitle" = "Adwelit ar bloavezh e Wikipedia";
 "activity-tab-year-in-review-low-data-title" = "Amañ emañ hor Bilañs ar Bloaz";
-"activity-tab-you-edited" = "{{PLURAL:$1|$1 gwech}} hoc'h eus graet kemmoù er sizhun-mañ.";
-"activity-tab-you-read" = "{{PLURAL:$1|$1 pennad}} hoc'h eus lennet er sizhun-mañ.";
-"activity-tab-you-saved" = "{{PLURAL:$1|$1 pennad|}} hoc'h eus enrollet er sizhun-mañ.";
 "activity-tab-your-impact" = "Ho skog";
 "add-articles-to-reading-list" = "Ouzhpennañ {{PLURAL:$1|$1 pennad}} da roll al lennadoù";
 "advanced-settings-title" = "Arventennoù araokaet";
@@ -742,7 +739,6 @@
 "home-card-more-options-accessibility-label" = "Muioc'h a zibarzhioù";
 "home-community-see-past-content" = "Gwelet endalc'hadoù kozh ar gumuniezh";
 "home-community-tab-title" = "Kumuniezh";
-"home-edit-languages-title" = "Ouzhpennañ pe kemmañ yezhoù";
 "home-empty-community-feed-subtitle" = "Gweredekaat ar modulennoù $1“Kumuniezh”$2 evit kregiñ da welet endalc'hadoù frammet gant perzhidi a-dreuz al luskad Wikimedia.";
 "home-empty-feed-manage-modules-button" = "Merañ ar modulennoù";
 "home-empty-feed-title" = "Goullo emañ ho kwazh";
@@ -1158,7 +1154,6 @@
 "potd-sample-entry-description" = "Daou darv o redek endra emañ ar c'hevezer o terc'hel krog enno e ''pacu jawi'' (\"redadeg tirvi\" e minangkabaoueg), ur redadeg tirvi hengounel e Tanah Datar, Sumatera ar C'hornôg, Indonezia. 2015, Final-45.";
 "potd-widget-description" = "Bezit plijet gant ul luc'hskeudenn gaer bemdeziek diuzet gant hor c'humuniezh.";
 "potd-widget-title" = "Skeudenn an deiz";
-"preference-summary-eventlogging-opt-in" = "Aotren Diazezadur Wikipedia da zastum titouroù diwar-benn an doare ma implijit an arload evit gwellaat anezhañ";
 "privacy-policy-title" = "Politikerezh a-fet prevezded";
 "problem-with-feature-title" = "Kudenn gant un arc'hweladur";
 "profile-button-accessibility-hint" = "Kas a ra da wel ar profil";
@@ -1330,7 +1325,6 @@
 "semantic-search-feedback-thumbs-down-accessibility" = "Ket";
 "semantic-search-feedback-thumbs-up-accessibility" = "Ya";
 "semantic-search-feedback-title" = "Evezhiadennoù";
-"semantic-search-passage-not-found" = "N'emañ mui an arroud-mañ er pennad";
 "serbian-variants-alert-body" = "Ar rannyezhoù serbek amañ da-heul zo embreget gant an arload Wikipedia bremañ evel yezh pennañ pe eil yezh en arload, evit aesaat al lenn, ar c'hlask hag ar c'hemmañ en ho rannyezhoù gwellañ-karet :\n\nсрпски ћирилица Serbeg, kirillek (sr-ec)\nsrpski latinica Serbeg , latin (sr-el)";
 "serbian-variants-alert-title" = "Hizivadennoù a-fet embreger ar rannyezhoù serbek";
 "settings-account" = "Kont";
@@ -1338,7 +1332,6 @@
 "settings-clear-cache" = "Diverkañ ar roadennoù krubuilhet";
 "settings-clear-cache-are-you-sure-message" = "Diverkañ roadennoù krubuilhet a ziac'hubo war-dro $1 a blas. Ne ziverko ket ho pajennoù enrollet.";
 "settings-clear-cache-are-you-sure-title" = "Diverkañ ar roadennoù krubuilhet ?";
-"settings-clear-cache-cancel" = "Nullañ";
 "settings-clear-cache-ok" = "Goullonderiñ ar c'hrubuilh";
 "settings-clear-donation-history" = "Diverkaén istor an donezonoù";
 "settings-community-feed-title" = "Kumuniezh";

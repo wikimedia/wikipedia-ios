@@ -181,11 +181,58 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
+    @Published public var enableSemanticSearchInterleaved: Bool = WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = enableSemanticSearchInterleaved
+        }
+    }
+
+    @Published public var showSemanticSearchInterleavedSourceBadge: Bool = WMFDeveloperSettingsDataController.shared.showSemanticSearchInterleavedSourceBadge {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.showSemanticSearchInterleavedSourceBadge = showSemanticSearchInterleavedSourceBadge
+        }
+    }
+
+    @Published public var forceSemanticSearchInterleavedExperimentAssignment: WMFSemanticSearchInterleavedDataController.ExperimentAssignment? = WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = forceSemanticSearchInterleavedExperimentAssignment
+        }
+    }
+
+    @Published public var addSemanticSearchInterleavedTargetLanguageCode: String? = WMFDeveloperSettingsDataController.shared.addSemanticSearchInterleavedTargetLanguageCode {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.addSemanticSearchInterleavedTargetLanguageCode = addSemanticSearchInterleavedTargetLanguageCode
+        }
+    }
+
+    @Published public var forceSemanticSearchInterleavedRetrievalScenario: WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario? = WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedRetrievalScenario {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedRetrievalScenario = forceSemanticSearchInterleavedRetrievalScenario
+        }
+    }
+
     @Published public var enableDiscover: Bool = WMFDeveloperSettingsDataController.shared.enableDiscover {
         didSet {
             WMFDeveloperSettingsDataController.shared.enableDiscover = enableDiscover
         }
     }
+
+    @Published public var forceYiREndCardsExperimentAssignment: WMFYearInReviewEndCardsDataController.Assignment? = WMFDeveloperSettingsDataController.shared.forceYiREndCardsExperimentAssignment {
+        didSet {
+            // Each change waits for the one before it, so the last choice is the one that stays.
+            let assignment = forceYiREndCardsExperimentAssignment
+            let previousTask = forceYiREndCardsExperimentAssignmentTask
+            forceYiREndCardsExperimentAssignmentTask = Task {
+                await previousTask?.value
+                do {
+                    try await WMFYearInReviewEndCardsDataController.shared.setDeveloperSettingsForcedAssignment(assignment)
+                } catch {
+                    debugPrint("Resetting the Year in Review end cards experiment failed: \(error)")
+                }
+            }
+        }
+    }
+    private var forceYiREndCardsExperimentAssignmentTask: Task<Void, Never>?
 
     @Published public var forceDiscoverExperimentAssignment: WMFDiscoverDataController.ExperimentAssignment? = WMFDeveloperSettingsDataController.shared.forceDiscoverExperimentAssignment {
         didSet {
@@ -296,6 +343,19 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
+    public func clearSemanticSearchInterleavedExperimentAssignment() {
+        let title: String
+        do {
+            try WMFSemanticSearchInterleavedDataController.shared.clearExperimentAssignment()
+            title = "Semantic search interleaved arm cleared. The next search on a target language wiki re-rolls the assignment."
+        } catch {
+            title = "Could not clear the semantic search interleaved arm: \(error)"
+        }
+        Task { @MainActor in
+            WMFToastPresenter.shared.show(WMFToastConfig(title: .init(title)))
+        }
+    }
+
     public func clearSemanticSearchExperimentAssignment() {
         let title: String
         do {
@@ -367,6 +427,20 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
             title = "Discover announcement reset. The card and the Saved badge show again."
         } catch {
             title = "Could not reset the Discover announcement: \(error)"
+        }
+        Task { @MainActor in
+            WMFToastPresenter.shared.show(WMFToastConfig(title: .init(title)))
+        }
+    }
+
+    /// Shows the swipe-up hint on the first Year in Review slide again the next time the slides open.
+    public func resetYiRSwipeOnboarding() {
+        let title: String
+        do {
+            try WMFYearInReviewDataController().resetSwipeOnboarding()
+            title = "Year in Review swipe hint reset. It shows again the next time the slides open."
+        } catch {
+            title = "Could not reset the Year in Review swipe hint: \(error)"
         }
         Task { @MainActor in
             WMFToastPresenter.shared.show(WMFToastConfig(title: .init(title)))

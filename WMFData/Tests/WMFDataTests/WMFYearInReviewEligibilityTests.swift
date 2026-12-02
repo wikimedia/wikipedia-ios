@@ -88,8 +88,8 @@ final class WMFYearInReviewEligibilityTests: XCTestCase {
         WMFYearInReviewSlide(year: year, id: .editCount, data: try JSONEncoder().encode(editCount))
     }
 
-    private func donateCountSlide(editCount: Int?) throws -> WMFYearInReviewSlide {
-        WMFYearInReviewSlide(year: year, id: .donateCount, data: try JSONEncoder().encode(DonateAndEditCounts(donateCount: 0, editCount: editCount)))
+    private func donateCountSlide(editCount: Int?, isWebDonor: Bool? = nil) throws -> WMFYearInReviewSlide {
+        WMFYearInReviewSlide(year: year, id: .donateCount, data: try JSONEncoder().encode(DonateAndEditCounts(donateCount: 0, editCount: editCount, isWebDonor: isWebDonor)))
     }
 
     private func viewCountSlide(_ viewCount: Int) throws -> WMFYearInReviewSlide {
@@ -106,6 +106,11 @@ final class WMFYearInReviewEligibilityTests: XCTestCase {
         return WMFYearInReviewSlide(year: year, id: .daysVisited, data: data)
     }
 
+    private func readingPatternSlide(readCount: Int) throws -> WMFYearInReviewSlide {
+        let data = try JSONEncoder().encode(WMFYearInReviewReadingPatternSlideData(timeOfDay: .evenings, timeOfDayReadCount: readCount, totalReadCount: readCount + 1))
+        return WMFYearInReviewSlide(year: year, id: .readingPattern, data: data)
+    }
+
     private func readingStreakSlide(dayCount: Int) throws -> WMFYearInReviewSlide {
         let day = WMFYearInReviewReadingStreakSlideData.Day(year: year, month: 3, day: 4)
         let data = try JSONEncoder().encode(WMFYearInReviewReadingStreakSlideData(dayCount: dayCount, firstDay: day, lastDay: day))
@@ -116,6 +121,12 @@ final class WMFYearInReviewEligibilityTests: XCTestCase {
         let articles = (0..<min(articleCount, 3)).map { ["title": "Article \($0)", "projectID": "wikipedia~en"] }
         let json: [String: Any] = ["year": 2026, "month": 3, "day": 7, "minuteCount": minuteCount, "articleCount": articleCount, "articles": articles]
         return WMFYearInReviewSlide(year: year, id: .biggestReadingDay, data: try JSONSerialization.data(withJSONObject: json))
+    }
+
+    private func longestReadSlide(longestSeconds: Int, otherSeconds: Int) throws -> WMFYearInReviewSlide {
+        let articles = [("Alpha", longestSeconds), ("Beta", otherSeconds)].map { ["title": $0.0, "projectID": "wikipedia~en", "seconds": $0.1] as [String: Any] }
+        let json: [String: Any] = ["articles": articles, "longestIsOnTop": true]
+        return WMFYearInReviewSlide(year: year, id: .longestRead, data: try JSONSerialization.data(withJSONObject: json))
     }
 
     private func nicheInterestSlide(categoryName: String?) throws -> WMFYearInReviewSlide {
@@ -337,6 +348,15 @@ final class WMFYearInReviewEligibilityTests: XCTestCase {
         XCTAssertNil(try WMFYearInReviewDataController.editCount(in: [try readCountSlide(3)]))
     }
 
+    /// The app reads the web donor status from the donate count slide. It is `nil` when the slide
+    /// does not have it, for a logged-out reader or an older slide.
+    func testTheWebDonorStatusComesFromTheDonateCountSlide() throws {
+        XCTAssertEqual(try WMFYearInReviewDataController.isWebDonor(in: [try donateCountSlide(editCount: 0, isWebDonor: true)]), true)
+        XCTAssertEqual(try WMFYearInReviewDataController.isWebDonor(in: [try donateCountSlide(editCount: 0, isWebDonor: false)]), false)
+        XCTAssertNil(try WMFYearInReviewDataController.isWebDonor(in: [try donateCountSlide(editCount: 0)]))
+        XCTAssertNil(try WMFYearInReviewDataController.isWebDonor(in: [try readCountSlide(3)]))
+    }
+
     func testEditsDoNotChangeTheLoggedOutSlides() async throws {
         try await saveReport([try readCountSlide(3), try editCountSlide(10)])
         let experience = try await dataController.fetchSlidesExperience(isLoggedIn: false)
@@ -402,6 +422,31 @@ final class WMFYearInReviewEligibilityTests: XCTestCase {
         try await saveReport([try readCountSlide(500), try biggestReadingDaySlide(minuteCount: 300_001, articleCount: 3)])
         let experience = try await dataController.fetchSlidesExperience(isLoggedIn: true)
         XCTAssertEqual(experience, .collective, "neither biggest reading day slide shows")
+    }
+
+    func testReadingPatternWithTwoReadsInOneTimeOfDayCountsTowardPersonalized() async throws {
+        try await saveReport([try readCountSlide(3), try readingPatternSlide(readCount: 2)])
+        let experience = try await dataController.fetchSlidesExperience(isLoggedIn: true)
+        XCTAssertEqual(experience, .personalized)
+    }
+
+    /// The reveal replaces the guess in place, so the longest read entry is one slide.
+    func testLongestReadCountsAsOneSlide() async throws {
+        try await saveReport([try readCountSlide(3), try longestReadSlide(longestSeconds: 300, otherSeconds: 120)])
+        let experience = try await dataController.fetchSlidesExperience(isLoggedIn: true)
+        XCTAssertEqual(experience, .personalized)
+    }
+
+    func testReadingPatternWithOneReadInEachTimeOfDayIsNotEnoughData() async throws {
+        try await saveReport([try readCountSlide(3), try readingPatternSlide(readCount: 1)])
+        let experience = try await dataController.fetchSlidesExperience(isLoggedIn: true)
+        XCTAssertEqual(experience, .collective, "the reading pattern slide shows its empty version")
+    }
+
+    func testLongestReadWithATieDoesNotCount() async throws {
+        try await saveReport([try readCountSlide(3), try longestReadSlide(longestSeconds: 300, otherSeconds: 300)])
+        let experience = try await dataController.fetchSlidesExperience(isLoggedIn: true)
+        XCTAssertEqual(experience, .collective, "without a clear winner the slide does not show")
     }
 
     func testTwoRabbitHolesCountAsOneSlide() async throws {

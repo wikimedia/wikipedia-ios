@@ -180,9 +180,6 @@
 "activity-tab-year-in-review-data-rich-title" = "Podsumowanie roku społeczności już tu jest!";
 "activity-tab-year-in-review-low-data-subtitle" = "Odkryj na nowo ten rok w Wikipedii.";
 "activity-tab-year-in-review-low-data-title" = "Podsumowanie roku społeczności już tu jest!";
-"activity-tab-you-edited" = "{{PLURAL:$1|Jedna edycja|$1 edycje|$1 edycji}} w tym tygodniu";
-"activity-tab-you-read" = "{{PLURAL:$1|Jeden przeczytany artykuł|$1 przeczytane artykuły|$1 przeczytanych artykułów|$1 przeczytanego artykułu}} w tym tygodniu";
-"activity-tab-you-saved" = "{{PLURAL:$1|Jeden zapisany artykuł|$1 zapisane artykuły|$1 zapisanych artykułów|$1 zapisanego artykułu}} w tym tygodniu";
 "activity-tab-your-impact" = "Twój wpływ";
 "add-articles-to-reading-list" = "Dodaj {{PLURAL:$1|$1 artykuł|$1 artykuły|$1 artykułów|$1 artykułu}} do kolekcji";
 "advanced-settings-title" = "Ustawienia zaawansowane";
@@ -389,6 +386,7 @@
 "dim-images" = "Przyciemnij obrazy";
 "discover-list-customize" = "Dostosuj funkcję „Odkrywaj”";
 "discover-list-title" = "Odkrywaj";
+"discover-settings-source-alert-never-mind" = "Anuluj";
 "discover-setup-source-history" = "Wybierz za mnie na podstawie historii przeglądania";
 "donate-already-donated" = "Dziękujemy, drogi Darczyńco! Dzięki Twojej hojności Wikipedia i inne projekty wolnej wiedzy mogą się stale rozwijać.";
 "donate-success-title" = "Dziękujemy!";
@@ -565,11 +563,17 @@
 "history-clear-delete-all" = "Tak, usuń wszystko";
 "history-title" = "Historia";
 "home-button-saved-accessibility-label" = "Wikipedia, wróć do Zapisane";
+"home-community-disclaimer" = "Treści i zasoby wybrane przez społeczność Wikimediów oraz jej dotyczące.";
+"home-community-more-on-this-day" = "Więcej w tym dniu";
+"home-community-more-top-read" = "Więcej najczęściej czytanych";
 "home-community-tab-title" = "Społeczność";
+"home-community-today-date-header" = "Dzisiaj – $1";
+"home-community-top-read-past-subtitle" = "Artykuły cieszące się tego dnia największym zainteresowaniem";
 "home-feed-settings-community-section-title" = "Społeczność";
 "home-feed-settings-for-you-section-title" = "Dla Ciebie";
 "home-for-you-card-position-accessibility-value" = "$1 z $2";
 "home-for-you-tab-title" = "Dla Ciebie";
+"home-manage-languages-title" = "Zarządzaj językami";
 "home-more-like-footer" = "Więcej jak $1";
 "home-nearby-footer" = "Więcej miejsc w pobliżu Twojej lokalizacji";
 "home-nearby-location-footer" = "Więcej niedaleko";
@@ -805,7 +809,6 @@
 "potd-description-prefix" = "Ilustracja dnia na $1";
 "potd-widget-description" = "Ciesz się pięknym codziennym zdjęciem wybranym przez naszą społeczność.";
 "potd-widget-title" = "Grafika dnia";
-"preference-summary-eventlogging-opt-in" = "Pozwól Fundacji Wikimedia zbierać informacje o tym, jak korzystasz z aplikacji, aby ją ulepszać";
 // Fuzzy
 "profile-year-in-review-login-subtitle" = "Zaloguj się lub utwórz konto, aby ponownie zobaczyć Podsumowanie roku i uzyskać dostęp do bardziej spersonalizowanych informacji.";
 "project-name-mediawiki" = "MediaWiki";
@@ -920,7 +923,6 @@
 "settings-clear-cache" = "Wyczyść dane z pamięci podręcznej";
 "settings-clear-cache-are-you-sure-message" = "Wyczyszczenie danych z pamięci podręcznej zwolni około $1 miejsca. Nie spowoduje to usunięcia zapisanych stron.";
 "settings-clear-cache-are-you-sure-title" = "Czy wyczyścić dane z pamięci podręcznej?";
-"settings-clear-cache-cancel" = "Anuluj";
 "settings-clear-cache-ok" = "Wyczyść pamięć podręczną";
 "settings-help-and-feedback" = "Pomoc i opinie";
 "settings-language-bar" = "Pokaż języki w wyszukiwarce";
@@ -1142,6 +1144,7 @@
 "year-in-review-2026-most-time-article-subtitle" = "Łącznie spędziłeś na tym artykule {{PLURAL:$1|$1 minutę|$1 minuty|$1 minut}} w ciągu całego 2026 roku!";
 "year-in-review-2026-most-time-article-title" = "Który artykuł wciągnął Cię na najdłużej?";
 "year-in-review-2026-most-viewed-edited-articles-title" = "Najpopularniejsze edytowane przez Ciebie artykuły:";
+"year-in-review-2026-most-viewed-edited-articles-view-count" = "{{PLURAL:$1|$1 odsłona|$1 odsłony|$1 odsłon|$1 odsłony}}";
 "year-in-review-2026-niche-interest-subtitle" = "Z jakiegoś powodu ta kategoria wciągnęła Cię bez reszty!";
 "year-in-review-2026-niche-interest-title" = "Masz naprawdę niszowe zainteresowania, na przykład:";
 "year-in-review-2026-outro-share-button-title" = "Udostępnij podsumowanie";

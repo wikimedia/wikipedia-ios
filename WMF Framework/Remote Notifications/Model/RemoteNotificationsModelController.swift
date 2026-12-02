@@ -1,6 +1,7 @@
 import CocoaLumberjackSwift
 import CoreData
 import WMFNativeLocalizations
+import WMFData
 
 public extension Notification.Name {
     static let NotificationsCenterContextDidSave = Notification.Name("NotificationsCenterContextDidSave")
@@ -145,7 +146,7 @@ final class RemoteNotificationsModelController {
                 try batchDeleteBlock(libraryRequest, backgroundContext)
                 
                 // remove notifications from shared cache (referenced by the NotificationsService extension)
-                let sharedCache = SharedContainerCache.init(fileName: SharedContainerCacheCommonNames.pushNotificationsCache)
+                let sharedCache = WMFSharedContainerCache(fileName: SharedContainerCacheCommonNames.pushNotificationsCache)
                 var cache = sharedCache.loadCache() ?? PushNotificationsCache(settings: .default, notifications: [])
                 cache.notifications = []
                 cache.currentUnreadCount = 0
@@ -291,23 +292,6 @@ final class RemoteNotificationsModelController {
     func distinctWikis(predicate: NSPredicate?) throws -> Set<String> {
         assert(Thread.isMainThread)
         return try distinctWikis(moc: viewContext, predicate: predicate)
-    }
-    
-    func distinctWikis(backgroundContext: NSManagedObjectContext, predicate: NSPredicate?, completion: @escaping (Result<Set<String>, Error>) -> Void) {
-        backgroundContext.perform { [weak self] in
-            
-            guard let self = self else {
-                return
-            }
-            
-            do {
-                let results = try self.distinctWikis(moc: backgroundContext, predicate: predicate)
-                completion(.success(results))
-            } catch let error {
-                completion(.failure(error))
-            }
-            
-        }
     }
     
     // MARK: Filter Settings
