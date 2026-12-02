@@ -297,6 +297,9 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
                 view.safeAreaLayoutGuide.trailingAnchor.constraint(equalTo: vc.view.trailingAnchor)
             ])
             vc.didMove(toParent: self)
+            // The bar makes its buttons in `viewWillAppear`. That does not run when the bar comes back while
+            // the search stays active under the Settings screen, so make the buttons here.
+            vc.updateSearchLanguageButtons()
             vc.moveScrollViewToStart()
             vc.view.isHidden = false
             applyScrollEdgeEffect(isLanguageBarVisible: true, to: contentScrollViews)
@@ -424,12 +427,25 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
         }
     }
 
-    /// Applies the Settings toggle of the interleaved results after the reader comes back from it. The query runs
-    /// again, so the list changes to lexical or to interleaved immediately. This also replaces a search that was
-    /// in progress when the reader changed the toggle. The new search sends a search init event, so the funnel
-    /// shows the change between the lexical and the interleaved list.
-    func searchAgainIfInterleavingChanged() {
-        guard isShowingSearchResults, let searchTerm, let languageCode = lastSearchSiteURL?.wmf_languageCode else { return }
+    /// Applies the Search settings after the reader comes back from them. The search stays active under the
+    /// Settings screen, so `viewWillAppear` of this view controller does not run on return and the language bar
+    /// must update here.
+    /// The query runs again when the reader changed the toggle of the interleaved results, so the list changes
+    /// to lexical or to interleaved immediately. The query also runs again when the reader removed the language
+    /// bar, because the search then uses the primary language. This also replaces a search that was in progress
+    /// when the reader changed the settings. The new search sends a search init event, so the funnel shows the
+    /// change.
+    func applySearchSettings() {
+        updateLanguageBarVisibility()
+
+        guard isShowingSearchResults, let searchTerm, let lastSearchSiteURL, let siteURL else { return }
+
+        guard lastSearchSiteURL == siteURL else {
+            search(for: searchTerm)
+            return
+        }
+
+        guard let languageCode = siteURL.wmf_languageCode else { return }
 
         let interleaves = takesPartInSemanticSearchExperiment && WMFSemanticSearchInterleavedDataController.shared.shouldInterleave(languageCode: languageCode)
         guard interleaves != lastSearchIsInterleaved else { return }
