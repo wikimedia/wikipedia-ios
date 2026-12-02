@@ -17,9 +17,8 @@ import Foundation
     }
 
     nonisolated private let userDefaultsStore: WMFKeyValueStore?
-    /// True when the developer setting for the Random article module is on. The module is not
-    /// released yet.
-    nonisolated private let forYouRandomIsAvailable: @Sendable () -> Bool
+    /// True when the developer setting for the For You modules that are not released yet is on.
+    nonisolated private let newForYouModulesAreEnabled: @Sendable () -> Bool
 
     private struct CommunityKey: Hashable {
         let project: WMFProject
@@ -60,7 +59,7 @@ import Foundation
         relatedPagesDataController: WMFRelatedPagesDataController = WMFRelatedPagesDataController.shared,
         savedArticlesDataController: WMFSavedArticlesDataController = WMFSavedArticlesDataController.shared,
         onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared,
-        forYouRandomIsAvailable: @escaping @Sendable () -> Bool = { WMFDeveloperSettingsDataController.shared.enableForYouRandomModule }
+        newForYouModulesAreEnabled: @escaping @Sendable () -> Bool = { WMFDeveloperSettingsDataController.shared.enableNewForYouModules }
     ) {
         self.feedDataController = feedDataController
         self.basicService = basicService
@@ -68,7 +67,7 @@ import Foundation
         self.relatedPagesDataController = relatedPagesDataController
         self.savedArticlesDataController = savedArticlesDataController
         self.onThisDayDataController = onThisDayDataController
-        self.forYouRandomIsAvailable = forYouRandomIsAvailable
+        self.newForYouModulesAreEnabled = newForYouModulesAreEnabled
         
         NotificationCenter.default.addObserver(
             forName: WMFNSNotification.pageViewHistoryDidChange,
@@ -225,10 +224,10 @@ import Foundation
         NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
     }
 
-    /// True when the Random article module is part of the reader's feed: its developer setting is
-    /// on. Without it there is no module and no setting for it.
+    /// True when the Random article module is part of the reader's feed: the developer setting
+    /// for the new For You modules is on. Without it there is no module and no setting for it.
     public nonisolated func isForYouRandomAvailable() -> Bool {
-        forYouRandomIsAvailable()
+        newForYouModulesAreEnabled()
     }
 
     /// The setting for the Random article module. Hiding the module from its card menu does not

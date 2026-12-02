@@ -202,13 +202,13 @@ final class WMFHomeDataControllerTests: XCTestCase {
 
     // MARK: - fetchForYou randomArticle
 
-    private func makeRandomArticleController(service: WMFService, forYouRandomIsAvailable: Bool = true) -> WMFHomeDataController {
+    private func makeRandomArticleController(service: WMFService, newForYouModulesAreEnabled: Bool = true) -> WMFHomeDataController {
         WMFHomeDataController(
             feedDataController: WMFMockFeedDataController(response: stubResponse),
             basicService: service,
             userDefaultsStore: WMFMockKeyValueStore(),
             savedArticlesDataController: WMFSavedArticlesDataController(),
-            forYouRandomIsAvailable: { forYouRandomIsAvailable }
+            newForYouModulesAreEnabled: { newForYouModulesAreEnabled }
         )
     }
 
@@ -216,7 +216,7 @@ final class WMFHomeDataControllerTests: XCTestCase {
     /// random article, even with the module on in settings.
     func testNoRandomArticleIsFetchedWithoutTheDeveloperSetting() async throws {
         let service = CountingMockService(jsonResourceName: "random-article-summary-get")
-        let controller = makeRandomArticleController(service: service, forYouRandomIsAvailable: false)
+        let controller = makeRandomArticleController(service: service, newForYouModulesAreEnabled: false)
 
         let response = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
 

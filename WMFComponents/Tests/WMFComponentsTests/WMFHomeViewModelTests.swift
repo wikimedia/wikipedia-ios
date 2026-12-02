@@ -17,7 +17,7 @@ final class WMFHomeViewModelTests: XCTestCase {
     }
 
     private func makeViewModel() -> (WMFHomeViewModel, WMFHomeDataController) {
-        let controller = WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), forYouRandomIsAvailable: { true })
+        let controller = WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { true })
         let vm = WMFHomeViewModel(dataController: controller)
         return (vm, controller)
     }
@@ -193,7 +193,7 @@ final class WMFHomeViewModelTests: XCTestCase {
     /// Without the developer setting the feed never shows the Random module, even with it on in
     /// settings.
     func testThereIsNoRandomModuleWithoutTheDeveloperSetting() {
-        let controller = WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), forYouRandomIsAvailable: { false })
+        let controller = WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { false })
         let vm = WMFHomeViewModel(dataController: controller)
         vm.forYouViewModel = WMFForYouViewModel(
             response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),

@@ -269,11 +269,11 @@ struct WMFDeveloperSettingsView: View {
             .listRowBackground(rowBackground)
 
             Section {
-                captionedRow(caption: "Adds the Random article module to the For You feed and its settings. The Community feed drops the Randomizer card after the Home tab is rebuilt, for example after a relaunch.") {
-                    Toggle("Enable Random Article Module", isOn: $viewModel.enableForYouRandomModule)
+                captionedRow(caption: "Turns on the For You modules that are not released yet (T446651). Includes: Random article module (T431051)") {
+                    Toggle("Enable New For You Modules", isOn: $viewModel.enableNewForYouModules)
                 }
             } header: {
-                sectionHeader("For You Random Article")
+                sectionHeader("New For You Modules")
             }
             .listRowBackground(rowBackground)
 

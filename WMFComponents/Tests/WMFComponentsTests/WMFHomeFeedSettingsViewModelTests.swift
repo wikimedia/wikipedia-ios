@@ -81,8 +81,8 @@ final class WMFHomeFeedCommunitySettingsViewModelTests: XCTestCase {
 @MainActor
 final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
 
-    private func makeController(forYouRandomIsAvailable: Bool = true) -> WMFHomeDataController {
-        WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), forYouRandomIsAvailable: { forYouRandomIsAvailable })
+    private func makeController(newForYouModulesAreEnabled: Bool = true) -> WMFHomeDataController {
+        WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { newForYouModulesAreEnabled })
     }
 
     func testTogglesDefaultToOn() {
@@ -136,7 +136,7 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
 
     /// Without the developer setting there is no Random module, so no switch for it.
     func testTheControlGroupHasNoRandomToggle() {
-        let controller = makeController(forYouRandomIsAvailable: false)
+        let controller = makeController(newForYouModulesAreEnabled: false)
         let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
 
         XCTAssertEqual(toggleBindings(vm.sections).count, 3)

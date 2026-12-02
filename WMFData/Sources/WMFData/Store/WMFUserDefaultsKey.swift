@@ -172,8 +172,8 @@ public enum WMFUserDefaultsKey: String {
     case discoverHasUnseenList = "discover-has-unseen-list"
     case discoverExposureSent = "discover-exposure-sent"
 
-    // For You Random article module
-    case developerSettingsEnableForYouRandomModule = "dev-settings-enable-for-you-random-module"
+    // New For You modules
+    case developerSettingsEnableNewForYouModules = "dev-settings-enable-new-for-you-modules"
 
     // Year in Review end screen cards experiment
     case developerSettingsForceYiREndCardsExperimentAssignment = "dev-settings-force-yir-end-cards-experiment-assignment"

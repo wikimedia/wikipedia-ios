@@ -6,8 +6,8 @@ import Testing
 @Suite
 struct WMFHomeDataControllerSettingsTests {
 
-    private func makeController(forYouRandomIsAvailable: Bool = true) -> WMFHomeDataController {
-        return WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), forYouRandomIsAvailable: { forYouRandomIsAvailable })
+    private func makeController(newForYouModulesAreEnabled: Bool = true) -> WMFHomeDataController {
+        return WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { newForYouModulesAreEnabled })
     }
 
     // MARK: - Defaults
@@ -135,7 +135,7 @@ struct WMFHomeDataControllerSettingsTests {
 
     @Test
     func theRandomModuleIsNotAvailableToTheControlGroup() {
-        let controller = makeController(forYouRandomIsAvailable: false)
+        let controller = makeController(newForYouModulesAreEnabled: false)
 
         #expect(controller.isForYouRandomAvailable() == false)
         #expect(controller.forYouRandomIsOn() == true)

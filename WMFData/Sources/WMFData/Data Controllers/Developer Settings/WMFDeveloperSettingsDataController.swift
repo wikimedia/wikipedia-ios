@@ -424,14 +424,14 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         }
     }
 
-    // MARK: - For You Random article module
+    // MARK: - New For You modules
 
-    /// Turns the Random article module of the For You feed on. The module is not released: this
-    /// developer setting is the only thing that turns it on.
-    public var enableForYouRandomModule: Bool {
-        get { loadFlag(.developerSettingsEnableForYouRandomModule) }
+    /// Turns on the For You modules that are not released yet (T446651). For now that is the
+    /// Random article module. This developer setting is the only thing that turns them on.
+    public var enableNewForYouModules: Bool {
+        get { loadFlag(.developerSettingsEnableNewForYouModules) }
         set {
-            saveFlag(.developerSettingsEnableForYouRandomModule, newValue)
+            saveFlag(.developerSettingsEnableNewForYouModules, newValue)
             NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
         }
     }

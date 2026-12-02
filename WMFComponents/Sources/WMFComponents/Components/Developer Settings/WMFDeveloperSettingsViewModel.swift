@@ -240,9 +240,9 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
-    @Published public var enableForYouRandomModule: Bool = WMFDeveloperSettingsDataController.shared.enableForYouRandomModule {
+    @Published public var enableNewForYouModules: Bool = WMFDeveloperSettingsDataController.shared.enableNewForYouModules {
         didSet {
-            WMFDeveloperSettingsDataController.shared.enableForYouRandomModule = enableForYouRandomModule
+            WMFDeveloperSettingsDataController.shared.enableNewForYouModules = enableNewForYouModules
         }
     }
 
