@@ -35,6 +35,7 @@ public enum WMFUserDefaultsKey: String {
     // Year in Review 2026 dev settings
     case developerSettingsForceYiREntryPoint2026 = "dev-settings-force-yir-entry-point-2026"
     case developerSettingsForceYiR2026Announcement = "dev-settings-yir-announcement-2026"
+    case yearInReview2026DeveloperTestingStateReset = "year-in-review-2026-developer-testing-state-reset"
 
     case bypassDonation = "bypass-donation"
     case forceEmailAuth = "force-email-auth"

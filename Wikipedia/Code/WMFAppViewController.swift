@@ -24,6 +24,7 @@ private let wmfTimeBeforeShowingHomeScreenOnLaunch: TimeInterval = 24 * 60 * 60
 private let wmfRemoteAppConfigCheckInterval: CFTimeInterval = 3 * 60 * 60
 private let wmfTempAccountConfigCheckInterval: CFTimeInterval = 3 * 60 * 60
 private let wmfLastRemoteAppConfigCheckAbsoluteTimeKey = "WMFLastRemoteAppConfigCheckAbsoluteTimeKey"
+private let wmfLastRemoteAppConfigCheckAppVersionKey = "WMFLastRemoteAppConfigCheckAppVersionKey"
 private let wmfTempAccountConfigCheckAbsoluteTimeKey = "WMFTempAccountConfigCheckAbsoluteTimeKey"
 private let wmfResetPreferredLanguages = "WMFResetPreferredLanguages"
 #if UITEST
@@ -1792,8 +1793,10 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         isCheckingRemoteConfig = true
 
         let lastCheckTime = (dataStore.viewContext.wmf_numberValue(forKey: wmfLastRemoteAppConfigCheckAbsoluteTimeKey))?.doubleValue ?? 0.0
+        let lastCheckAppVersion = dataStore.viewContext.wmf_stringValue(forKey: wmfLastRemoteAppConfigCheckAppVersionKey)
+        let appVersion = WMFRemoteConfigCheck.appVersion()
         let now = CFAbsoluteTimeGetCurrent()
-        let shouldCheck = (now - lastCheckTime) >= wmfRemoteAppConfigCheckInterval || !dataStore.remoteConfigsThatFailedUpdate.isEmpty
+        let shouldCheck = WMFRemoteConfigCheck.shouldCheck(lastCheckTime: lastCheckTime, now: now, interval: wmfRemoteAppConfigCheckInterval, lastCheckAppVersion: lastCheckAppVersion, appVersion: appVersion) || !dataStore.remoteConfigsThatFailedUpdate.isEmpty
         guard shouldCheck else {
             isCheckingRemoteConfig = false
             return
@@ -1807,14 +1810,17 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         dataStore.updateLocalConfigurationFromRemoteConfiguration { error in
             if error == nil && self.dataStore.isLocalConfigUpdateAllowed {
                 self.dataStore.viewContext.wmf_setValue(NSNumber(value: now), forKey: wmfLastRemoteAppConfigCheckAbsoluteTimeKey)
+                self.dataStore.viewContext.wmf_setValue(appVersion as NSString, forKey: wmfLastRemoteAppConfigCheckAppVersionKey)
             }
             self.isCheckingRemoteConfig = false
             self.endRemoteConfigCheckBackgroundTask()
 
-            // Year in Review availability comes from this config, so the badge cannot settle
-            // until the fetch lands. This completion carries no isolation, so hop explicitly.
+            // Year in Review availability comes from this config, so the badge, the Activity tab card
+            // and the Settings row cannot settle until the fetch lands. This completion carries no
+            // isolation, so hop explicitly.
             Task { @MainActor in
                 self.updateActivityTabYearInReviewBadge()
+                NotificationCenter.default.post(name: WMFNSNotification.yearInReviewEntryPointNeedsUpdate, object: nil)
             }
         }
     }

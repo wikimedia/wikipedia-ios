@@ -11,6 +11,8 @@ struct WMFYearInReviewEndCardsDataControllerTests {
 
     init() {
         developerSettings = WMFDeveloperSettingsDataController(service: nil, sharedCacheStore: WMFMockKeyValueStore(), userDefaultsStore: userDefaultsStore)
+        // The forced assignment works only while developer mode is on.
+        developerSettings.developerSettingsEnableDeveloperMode = true
     }
 
     private final class LanguageBox: @unchecked Sendable {
