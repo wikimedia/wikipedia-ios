@@ -114,6 +114,7 @@ public final class WMFHomeViewModel: ObservableObject {
         }
     }
     @Published public var forYouFeedError: Error?
+    private var randomArticleReloadTask: Task<Void, Never>?
     @Published public var isLoadingForYou: Bool = false
     @Published public private(set) var isRefreshingForYou: Bool = false
     /// The days of the feed, newest first. Only `setCommunityFirstPage` replaces the first day and
@@ -761,6 +762,7 @@ public final class WMFHomeViewModel: ObservableObject {
         NotificationCenter.default.addObserver(self, selector: #selector(handleCoreDataStoreSetup), name: WMFNSNotification.coreDataStoreSetup, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouVisibilityChange), name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouInterestsDidChange), name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleForYouRandomArticleDidLoad), name: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
     }
 
     // MARK: - Notification handlers
@@ -784,6 +786,27 @@ public final class WMFHomeViewModel: ObservableObject {
         if let forYouViewModel, !randomWasVisible, forYouViewModel.moduleVisibility.random, !forYouViewModel.hasRandomArticle {
             self.forYouViewModel = nil
             loadForYouFeedIfNeeded()
+        }
+    }
+
+    /// The feed on screen came from today's cache before the random article was there. Now the
+    /// article is cached, so the feed is built again with it: the other modules come from the
+    /// same cache, and the reader stays on the card they are on.
+    @objc private func handleForYouRandomArticleDidLoad() {
+        guard let language = selectedLanguage,
+              let current = forYouViewModel, current.moduleVisibility.random, !current.hasRandomArticle else { return }
+        let project = WMFProject.wikipedia(language)
+
+        randomArticleReloadTask?.cancel()
+        randomArticleReloadTask = Task { [weak self] in
+            guard let self, let response = try? await self.dataController.fetchForYou(project: project) else { return }
+            // The reader may have changed the language or refreshed the feed during the wait.
+            guard !Task.isCancelled, response.randomArticle != nil,
+                  self.forYouViewModel === current, self.selectedLanguage == language else { return }
+            let updated = WMFForYouViewModel(response: response)
+            updated.restorePosition(from: current)
+            self.forYouViewModel = updated
+            self.refreshSavedStates()
         }
     }
 

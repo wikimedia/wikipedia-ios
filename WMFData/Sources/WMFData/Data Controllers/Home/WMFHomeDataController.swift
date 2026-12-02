@@ -558,11 +558,10 @@ import Foundation
         }
 
         if policy == .cached, let cached = cachedForYouResponse(for: project) {
-            // The cached feed must not wait long for the network: when today has no random
-            // article yet, the feed shows without one after a short wait. The fetch goes on and
-            // caches its article for the next load.
-            let randomArticle = await fetchForYouRandomArticle(project: project, replacingToday: false, waitLimit: Self.cachedFeedRandomArticleWaitLimit)
-            return cached.replacingRandomArticle(randomArticle)
+            // The cached feed never waits for the network. When today has no random article
+            // yet, the feed shows without one, and `forYouRandomArticleDidLoad` tells the feed
+            // when the article is there.
+            return cached.replacingRandomArticle(todaysRandomArticleOrStartFetch(project: project))
         }
 
         let excluded = await excludedSuggestionTitles(project: project)
@@ -748,12 +747,12 @@ import Foundation
 
     // MARK: - Random article
 
-    /// How long a load of the cached feed waits for a random article that is not cached yet.
-    private static let cachedFeedRandomArticleWaitLimit: Duration = .seconds(2)
-
     private struct RandomArticleFetch {
         let id: UUID
         let task: Task<WMFForYouArticle?, Never>
+        /// True when a load of the cached feed went on without the article. The feed on screen
+        /// then has no random card, so it must hear when the article is cached.
+        var notifiesWhenCached: Bool
     }
 
     /// The fetch of a new random article per project, while one runs. A second caller waits for it
@@ -772,24 +771,41 @@ import Foundation
     /// - Parameter replacingToday: True for a hard refresh, which asks for a new article. When that
     ///   fetch fails, the reader keeps today's article. This call does not store the new article:
     ///   `fetchForYou` does, after the whole refresh succeeds.
-    /// - Parameter waitLimit: The longest time to wait for a fetch. Nil waits until it finishes.
-    ///   A fetch that outlasts the limit still caches its article.
     /// - Returns: nil when the module is off in settings, or when there is no article for today and
-    ///   the fetch fails or outlasts `waitLimit`. The rest of the feed must not fail because of
-    ///   this module.
-    private func fetchForYouRandomArticle(project: WMFProject, replacingToday: Bool, waitLimit: Duration? = nil) async -> WMFForYouArticle? {
+    ///   the fetch fails. The rest of the feed must not fail because of this module.
+    private func fetchForYouRandomArticle(project: WMFProject, replacingToday: Bool) async -> WMFForYouArticle? {
         guard isForYouRandomAvailable(), forYouRandomIsOn() else { return nil }
 
         let todaysArticle = cachedRandomArticle(for: project)
         if !replacingToday {
             if let todaysArticle { return todaysArticle }
-            if let running = randomArticleFetches[project] { return await value(of: running.task, waitLimit: waitLimit) }
+            if let running = randomArticleFetches[project] { return await running.task.value }
         }
 
-        // An unstructured task, because callers share it: one caller that is cancelled, or that
-        // stops waiting, must not cancel the fetch for the others. It is one small request. A
-        // task that fetches the first article of the day caches it itself, so that the article is
-        // kept when no caller waits.
+        let task = startRandomArticleFetch(project: project, replacingToday: replacingToday, notifiesWhenCached: false)
+        return await task.value ?? todaysArticle
+    }
+
+    /// For a load of the cached feed, which must not wait for the network: today's article when
+    /// it is cached. Otherwise nil, and a fetch runs that posts `forYouRandomArticleDidLoad` when
+    /// it caches the article.
+    private func todaysRandomArticleOrStartFetch(project: WMFProject) -> WMFForYouArticle? {
+        guard isForYouRandomAvailable(), forYouRandomIsOn() else { return nil }
+        if let todaysArticle = cachedRandomArticle(for: project) { return todaysArticle }
+
+        if randomArticleFetches[project] != nil {
+            randomArticleFetches[project]?.notifiesWhenCached = true
+        } else {
+            startRandomArticleFetch(project: project, replacingToday: false, notifiesWhenCached: true)
+        }
+        return nil
+    }
+
+    /// An unstructured task, because callers share it: one caller that is cancelled must not
+    /// cancel the fetch for the others. It is one small request. A task that fetches the first
+    /// article of the day caches it itself, so that the article is kept when no caller waits.
+    @discardableResult
+    private func startRandomArticleFetch(project: WMFProject, replacingToday: Bool, notifiesWhenCached: Bool) -> Task<WMFForYouArticle?, Never> {
         let randomDataController = WMFRandomDataController(basicService: basicService)
         let id = UUID()
         let task = Task { () -> WMFForYouArticle? in
@@ -798,48 +814,28 @@ import Foundation
                let title = summary.title, !title.isEmpty {
                 article = WMFForYouArticle(title: title, project: project, description: summary.description, thumbnailURL: summary.thumbnailURL)
             }
-            await self.didFinishRandomArticleFetch(id: id, project: project, article: replacingToday ? nil : article)
+            let notifies = await self.didFinishRandomArticleFetch(id: id, project: project, article: replacingToday ? nil : article)
+            if notifies {
+                // On the main actor, because the view model that listens is main actor isolated.
+                await MainActor.run {
+                    NotificationCenter.default.post(name: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
+                }
+            }
             return article
         }
-        randomArticleFetches[project] = RandomArticleFetch(id: id, task: task)
-
-        return await value(of: task, waitLimit: waitLimit) ?? todaysArticle
+        randomArticleFetches[project] = RandomArticleFetch(id: id, task: task, notifiesWhenCached: notifiesWhenCached)
+        return task
     }
 
     /// - Parameter article: The article to cache, or nil to cache nothing.
-    private func didFinishRandomArticleFetch(id: UUID, project: WMFProject, article: WMFForYouArticle?) {
+    /// - Returns: True when the article is cached and a feed waits to hear about it.
+    private func didFinishRandomArticleFetch(id: UUID, project: WMFProject, article: WMFForYouArticle?) -> Bool {
         // A newer hard refresh that started during the fetch owns the cache.
-        guard randomArticleFetches[project]?.id == id else { return }
+        guard let fetch = randomArticleFetches[project], fetch.id == id else { return false }
         randomArticleFetches[project] = nil
-        if let article {
-            cacheRandomArticle(article, for: project)
-        }
-    }
-
-    /// The result of a random article fetch, or nil when it takes longer than `waitLimit`.
-    private func value(of task: Task<WMFForYouArticle?, Never>, waitLimit: Duration?) async -> WMFForYouArticle? {
-        guard let waitLimit else { return await task.value }
-
-        // Awaiting `task.value` cannot be cut short, so a task group would wait for the fetch
-        // anyway. The stream takes whichever of the two answers first.
-        let (stream, continuation) = AsyncStream<WMFForYouArticle?>.makeStream()
-        let waiter = Task {
-            continuation.yield(await task.value)
-            continuation.finish()
-        }
-        let timer = Task {
-            try? await Task.sleep(for: waitLimit)
-            continuation.yield(nil)
-            continuation.finish()
-        }
-        defer {
-            waiter.cancel()
-            timer.cancel()
-        }
-        for await article in stream {
-            return article
-        }
-        return nil
+        guard let article else { return false }
+        cacheRandomArticle(article, for: project)
+        return fetch.notifiesWhenCached
     }
 
     private func randomArticleCacheKey(for project: WMFProject) -> String {

@@ -131,6 +131,20 @@ public final class WMFForYouViewModel: ObservableObject {
         lastViewedCardKey = cardKey
     }
 
+    /// Takes the position of the feed this one replaces, when both show the same day's content.
+    /// Pages get new identifiers in each feed, so a page is matched by its first card.
+    func restorePosition(from previous: WMFForYouViewModel) {
+        lastViewedCardKey = previous.lastViewedCardKey
+
+        guard let previousModuleID = previous.lastViewedModuleID else { return }
+        if previousModuleID == previous.endOfFeedViewModel.id {
+            lastViewedModuleID = endOfFeedViewModel.id
+            return
+        }
+        guard let previousFirstCardKey = previous.pages.first(where: { $0.id == previousModuleID })?.articleViewModels.first?.cardUniqueKey else { return }
+        lastViewedModuleID = pages.first { $0.articleViewModels.first?.cardUniqueKey == previousFirstCardKey }?.id
+    }
+
     private let preloader: WMFForYouModulePreloader
 
     private var preloadablePages: [WMFForYouPageViewModel] {

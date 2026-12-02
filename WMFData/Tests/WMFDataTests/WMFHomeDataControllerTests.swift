@@ -312,6 +312,44 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertEqual(service.decodableGETCallCount, 1)
     }
 
+    /// Today's feed is cached but has no random article yet, here because the module was off when
+    /// the feed loaded. The cached feed comes back at once with no article, the fetch runs on, and
+    /// a notification tells the feed when the article is cached.
+    func testACachedFeedDoesNotWaitForAMissingRandomArticle() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+        controller.setForYouRandomIsOn(false)
+        _ = try await controller.fetchForYou(project: enProject)
+        controller.setForYouRandomIsOn(true)
+
+        let didLoad = expectation(forNotification: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
+        let cached = try await controller.fetchForYou(project: enProject)
+        XCTAssertNil(cached.randomArticle)
+
+        await fulfillment(of: [didLoad], timeout: 5)
+        let next = try await controller.fetchForYou(project: enProject)
+        XCTAssertNotNil(next.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// When the random fetch of a cached feed fails, there is no article to show, so no
+    /// notification goes out and the next load tries again.
+    func testAFailedRandomFetchOfACachedFeedPostsNoNotification() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+        controller.setForYouRandomIsOn(false)
+        _ = try await controller.fetchForYou(project: enProject)
+        controller.setForYouRandomIsOn(true)
+        service.failsDecodableGET = true
+
+        let didLoad = expectation(forNotification: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
+        didLoad.isInverted = true
+        let cached = try await controller.fetchForYou(project: enProject)
+        XCTAssertNil(cached.randomArticle)
+
+        await fulfillment(of: [didLoad], timeout: 1)
+    }
+
     /// A failed random fetch must not fail the rest of the feed.
     func testFetchForYouSucceedsWithoutARandomArticleWhenItsFetchFails() async throws {
         let controller = makeForYouController(topics: [.biology])

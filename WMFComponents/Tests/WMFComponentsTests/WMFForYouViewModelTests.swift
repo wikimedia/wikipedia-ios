@@ -139,6 +139,33 @@ final class WMFForYouViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.pages.map { titles(of: $0) }, [["Other"], ["Same"]])
     }
 
+    /// The feed is built again when the random article arrives late. The reader stays on the
+    /// module and the card they were on, though the new feed has new page identifiers.
+    @MainActor
+    func testAFeedTakesThePositionOfTheFeedItReplaces() throws {
+        func response(randomArticle: WMFForYouArticle?) -> WMFForYouResponse {
+            WMFForYouResponse(
+                interestTopicRandomArticles: [interestPage(.architecture, ["A1", "A2"]), interestPage(.biology, ["B1", "B2"])],
+                interestPageRelatedArticles: [],
+                becauseYouReadArticles: nil,
+                continueReadingArticles: nil,
+                randomArticle: randomArticle
+            )
+        }
+        let previous = WMFForYouViewModel(response: response(randomArticle: nil), summaryDataController: MockArticleSummaryDataController())
+        let previousPage = try XCTUnwrap(previous.pages.last)
+        previous.rememberViewedModule(previousPage.id)
+        previous.rememberViewedCard(previousPage.articleViewModels.last?.cardUniqueKey)
+
+        let updated = WMFForYouViewModel(response: response(randomArticle: article("R1")), summaryDataController: MockArticleSummaryDataController())
+        updated.restorePosition(from: previous)
+
+        let restoredPage = try XCTUnwrap(updated.pages.first { $0.id == updated.lastViewedModuleID })
+        XCTAssertEqual(titles(of: restoredPage), titles(of: previousPage))
+        XCTAssertNotEqual(restoredPage.id, previousPage.id)
+        XCTAssertEqual(updated.lastViewedCardKey, previous.lastViewedCardKey)
+    }
+
     @MainActor
     func testHidingTheRandomModuleKeepsTheOthers() {
         let response = WMFForYouResponse(
