@@ -181,6 +181,23 @@ final class WMFDeveloperSettingsDataControllerTests {
         }
     }
 
+    /// Like Android, the last fetched config does not expire. The app fetches a new one when its
+    /// version changes.
+    @Test
+    func aFeatureConfigCachedLongAgoIsStillUsed() async {
+        await fixture.withConfiguredEnvironment(configure: configureRequestRecordingEnvironment) {
+            let ios = WMFFeatureConfigResponse.IOS(hCaptcha: nil, visualEditorEnabled: true)
+            let cachedDate = Date(timeIntervalSinceNow: -30 * 24 * 60 * 60)
+            let config = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: ios, cachedDate: cachedDate)
+            try? WMFDataEnvironment.current.sharedCacheStore?.save(key: "Developer Settings", "AppsFeatureConfig", value: config)
+
+            let controller = WMFDeveloperSettingsDataController()
+
+            #expect(controller.loadFeatureConfig() != nil)
+            #expect(controller.isVisualEditorEnabled)
+        }
+    }
+
     private let requestRecordingService = WMFRequestRecordingMockService()
 
     private func configureRequestRecordingEnvironment() async {

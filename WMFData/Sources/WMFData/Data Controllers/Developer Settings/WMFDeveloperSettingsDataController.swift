@@ -474,14 +474,17 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
 
     // MARK: - Remote Settings
 
+    /// The last config that the app fetched. Like Android, it does not expire: when the app cannot
+    /// fetch a new config, it keeps the last values instead of turning every remote feature off.
+    /// The app fetches again when its version changes, so a new version does not keep the old
+    /// version's config.
     public func loadFeatureConfig() -> WMFFeatureConfigResponse? {
-        guard featureConfig == nil else { return featureConfig }
-        let featureConfig: WMFFeatureConfigResponse? = try? sharedCacheStore?.load(key: cacheDirectoryName, cacheFeatureConfigFileName)
-        guard let featureConfigCachedDate = featureConfig?.cachedDate else { return nil }
-        let fourHours = TimeInterval(60 * 60 * 4)
-        guard (-featureConfigCachedDate.timeIntervalSinceNow) < fourHours else { return nil }
-        self.featureConfig = featureConfig
-        return featureConfig
+        if let featureConfig {
+            return featureConfig
+        }
+        let cachedFeatureConfig: WMFFeatureConfigResponse? = try? sharedCacheStore?.load(key: cacheDirectoryName, cacheFeatureConfigFileName)
+        self.featureConfig = cachedFeatureConfig
+        return cachedFeatureConfig
     }
 
     @objc public func fetchFeatureConfig(completion: @escaping @Sendable (Error?) -> Void) {
