@@ -170,6 +170,23 @@ struct WMFSearchFetcherTests {
         #expect(result.displayTitle == displayTitle)
     }
 
+    /// varianttitles is the plain title converted to the variant. A display title that changes the case or formatting wins over it.
+    @Test
+    func keepsTheDisplayTitleOnVariantWikis() async throws {
+        let harness = try makeHarness(fixture: "VariantDisplayTitleSearch")
+        defer {
+            harness.fetcher.cancelAllFetches()
+        }
+        var siteURL = try #require(URL(string: "https://zh.wikipedia.org"))
+        siteURL.wmf_languageVariantCode = "zh-Hant-TW"
+
+        let results = try await harness.fetcher.fetchArticles(forSearchTerm: "foo", siteURL: siteURL, resultLimit: 15).results
+
+        #expect(results.map(\.title) == ["IPhone", "Homo sapiens", "台北车站"])
+        #expect(results.map(\.displayTitle) == ["iPhone", "Homo sapiens", "臺北車站"])
+        #expect(results.map(\.displayTitleHTML) == ["iPhone", "<i>Homo sapiens</i>", "臺北車站"])
+    }
+
     @Test(arguments: ["en", "de"])
     func keepsTitlesForLanguagesWithoutVariants(languageCode: String) async throws {
         let harness = try makeHarness(fixture: "DisplayTitleSearch")
