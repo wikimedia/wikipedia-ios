@@ -138,14 +138,6 @@ public final class WMFSettingsHostingController: WMFComponentHostingController<W
             object: nil
         )
 
-        // The Year in Review row depends on the remote config, which can arrive after the rows are built.
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(yearInReviewEntryPointNeedsUpdate),
-            name: WMFNSNotification.yearInReviewEntryPointNeedsUpdate,
-            object: nil
-        )
-
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(pushNotificationBannerDidDisplayInForeground(_:)),
@@ -261,12 +253,6 @@ public final class WMFSettingsHostingController: WMFComponentHostingController<W
 
         if let metricsID = DonateCoordinator.metricsID(for: .settingsProfile, languageCode: languageCode) {
             DonateFunnel.shared.logExploreOptOutProfileClick(metricsID: metricsID)
-        }
-    }
-
-    @objc private func yearInReviewEntryPointNeedsUpdate() {
-        Task { @MainActor [weak self] in
-            await self?.viewModel.refreshSections()
         }
     }
 
