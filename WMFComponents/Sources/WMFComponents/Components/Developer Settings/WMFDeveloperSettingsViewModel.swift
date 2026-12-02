@@ -447,6 +447,22 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
+    /// Forgets that the 2026 announcement, intro slide, swipe hint, survey and badges were seen, so
+    /// the device shows what a reader sees the first time.
+    public func resetYiRSeenState() {
+        let title: String
+        do {
+            try WMFYearInReviewDataController().resetSeenState2026()
+            NotificationCenter.default.post(name: WMFNSNotification.yearInReviewActivityTabBadgeNeedsUpdate, object: nil)
+            title = "Year in Review 2026 reset. The announcement and the badges show again."
+        } catch {
+            title = "Could not reset Year in Review 2026: \(error)"
+        }
+        Task { @MainActor in
+            WMFToastPresenter.shared.show(WMFToastConfig(title: .init(title)))
+        }
+    }
+
     // MARK: - Local Notifications
 
     func loadLocalNotificationLogSummary() async {

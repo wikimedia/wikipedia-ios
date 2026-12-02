@@ -404,6 +404,69 @@ import CoreData
         try userDefaultsStore.remove(key: WMFUserDefaultsKey.seenYearInReview2026SwipeOnboarding.rawValue)
     }
 
+    // MARK: - Developer testing state
+
+    /// What the reader has seen of Year in Review 2026: the announcement, the intro slide, the swipe
+    /// hint, the survey and the badges.
+    private static let seenState2026Keys: [WMFUserDefaultsKey] = [
+        .seenYearInReview2026FeatureAnnouncement,
+        .seenYearInReview2026IntroSlide,
+        .seenYearInReview2026SwipeOnboarding,
+        .yearInReview2026SurveyPresented,
+        .tappedYIR2026,
+        .tappedActivityTabYIR
+    ]
+
+    private static let developerSettingsKeys: [WMFUserDefaultsKey] = [
+        .developerSettingsForceYiREntryPoint2026,
+        .developerSettingsForceYiR2026Announcement,
+        .developerSettingsForceYiRDataState,
+        .developerSettingsForceYiRSlidesExperience,
+        .developerSettingsForceYiREndCardsExperimentAssignment
+    ]
+
+    /// Forgets the seen state, so the announcement, the swipe hint, the survey and the badges show
+    /// again. For developer settings.
+    public func resetSeenState2026() throws {
+        guard let userDefaultsStore else {
+            throw CustomError.missingUserDefaultsStore
+        }
+        try Self.removeSeenState2026(userDefaultsStore: userDefaultsStore)
+    }
+
+    private static func removeSeenState2026(userDefaultsStore: WMFKeyValueStore) throws {
+        for key in seenState2026Keys {
+            try userDefaultsStore.remove(key: key.rawValue)
+        }
+    }
+
+    /// Before the 2026 launch, testers could see Year in Review only with the force settings. That
+    /// testing saved the same seen state as a real reader, so on their devices the badge and the
+    /// announcement do not show. This runs once per device. If a force setting was ever saved, it
+    /// removes the force settings and the seen state. The report, the reading history and the opt-out
+    /// toggle stay. Call it at launch, before anything reads the seen state.
+    public static func resetDeveloperTestingStateIfNeeded(userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore) {
+        guard let userDefaultsStore else {
+            return
+        }
+        let doneKey = WMFUserDefaultsKey.yearInReview2026DeveloperTestingStateReset.rawValue
+        let isDone: Bool = (try? userDefaultsStore.load(key: doneKey)) ?? false
+        guard !isDone else {
+            return
+        }
+
+        let forcedEntryPoint: Bool? = try? userDefaultsStore.load(key: WMFUserDefaultsKey.developerSettingsForceYiREntryPoint2026.rawValue)
+        let forcedAnnouncement: Bool? = try? userDefaultsStore.load(key: WMFUserDefaultsKey.developerSettingsForceYiR2026Announcement.rawValue)
+        if forcedEntryPoint != nil || forcedAnnouncement != nil {
+            for key in developerSettingsKeys {
+                try? userDefaultsStore.remove(key: key.rawValue)
+            }
+            try? removeSeenState2026(userDefaultsStore: userDefaultsStore)
+        }
+
+        try? userDefaultsStore.save(key: doneKey, value: true)
+    }
+
     /// Set as soon as the announcement is presented, so a force quit before interacting with it does
     /// not earn a second showing.
     public var hasPresentedYiRFeatureAnnouncement: Bool {
