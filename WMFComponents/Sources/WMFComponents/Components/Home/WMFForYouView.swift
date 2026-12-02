@@ -462,8 +462,7 @@ public struct WMFForYouView: View {
 
 // MARK: - Header Label View
 
-/// Internal rather than private: the Random article card shows it too.
-struct WMFForYouHeaderLabelView: View {
+private struct WMFForYouHeaderLabelView: View {
     let headerLabel: WMFForYouHeaderLabel
 
     var body: some View {
@@ -592,35 +591,24 @@ private struct WMFForYouPageView: View {
         articleViewModels.first?.module != .random
     }
 
-    @ViewBuilder
     private func card(for article: WMFForYouArticleCardViewModel) -> some View {
-        if article.module == .random {
-            WMFForYouRandomArticleCardView(
-                viewModel: article,
-                onHideCard: { onHideCard(article) },
-                onHideModule: { onHideModule(article) },
-                onCustomizeInterests: { onCustomizeInterests(article) },
-                onTapCard: { onTapCard(article) },
-                onSaveCard: { onSaveCard(article) },
-                onUnsaveCard: { onUnsaveCard(article) },
-                onShareCard: { onShareCard(article) },
-                onShuffle: { onShuffle(article) }
-            )
-        } else {
-            WMFForYouArticleCardView(
-                viewModel: article,
-                variant: WMFForYouCardVariant.variant(for: article.cardIndex),
-                variantIndex: article.cardIndex,
-                theme: theme,
-                onHideModule: { onHideModule(article) },
-                onHideCard: { onHideCard(article) },
-                onCustomizeInterests: { onCustomizeInterests(article) },
-                onTapCard: { onTapCard(article) },
-                onSaveCard: { onSaveCard(article) },
-                onUnsaveCard: { onUnsaveCard(article) },
-                onShareCard: { onShareCard(article) }
-            )
-        }
+        // The Random article card is the balanced card with a Shuffle button. Like every other
+        // card, it becomes the text-focused card when its article has no image.
+        let isRandom = article.module == .random
+        return WMFForYouArticleCardView(
+            viewModel: article,
+            variant: isRandom ? .balanced : WMFForYouCardVariant.variant(for: article.cardIndex),
+            variantIndex: article.cardIndex,
+            theme: theme,
+            onHideModule: { onHideModule(article) },
+            onHideCard: { onHideCard(article) },
+            onCustomizeInterests: { onCustomizeInterests(article) },
+            onTapCard: { onTapCard(article) },
+            onSaveCard: { onSaveCard(article) },
+            onUnsaveCard: { onUnsaveCard(article) },
+            onShareCard: { onShareCard(article) },
+            onShuffle: isRandom ? { onShuffle(article) } : nil
+        )
     }
 
     @ViewBuilder
@@ -797,6 +785,43 @@ private struct WMFForYouArticleCardView: View {
     let onSaveCard: () -> Void
     let onUnsaveCard: () -> Void
     let onShareCard: () -> Void
+    /// The Shuffle button of the Random article card. Nil for every other card, which shows no
+    /// button.
+    var onShuffle: (() -> Void)?
+
+    /// A card with a Shuffle button belongs to a module with no page dots, so the button takes
+    /// their place above the tab bar. Every other card leaves room for the dots.
+    private var contentBottomInset: CGFloat {
+        let safeAreaBottom = WMFForYouCardMetrics.windowSafeAreaBottom
+        if onShuffle != nil {
+            return WMFForYouCardMetrics.dotsBottomInset(safeAreaBottom: safeAreaBottom) + WMFForYouCardMetrics.dotsVerticalPadding
+        }
+        return WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: safeAreaBottom)
+    }
+
+    @ViewBuilder
+    private var shuffleButton: some View {
+        if let onShuffle {
+            Spacer().frame(height: 16)
+            Button(action: onShuffle) {
+                HStack(spacing: 8) {
+                    if let dice = WMFSFSymbolIcon.for(symbol: .diceFill, font: .callout) {
+                        Image(uiImage: dice)
+                            .renderingMode(.template)
+                    }
+                    Text(viewModel.shuffleTitle)
+                        .font(Font(WMFFont.for(.callout)))
+                }
+                .foregroundStyle(Color(uiColor: WMFColor.gray800))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Color(uiColor: WMFColor.blue300), in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.cardShuffleButton)
+        }
+    }
 
     /// If the assigned variant requires an image but none is available, fall back to textFocused.
     ///
@@ -971,13 +996,15 @@ private struct WMFForYouArticleCardView: View {
                             Spacer().frame(height: 16)
                             WMFForYouHeaderLabelView(headerLabel: viewModel.headerLabel)
                         }
+
+                        shuffleButton
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, WMFForYouCardMetrics.contentTopInset(
                         headerBottom: headerBottom,
                         cardTop: geometry.frame(in: .global).minY
                     ))
-                    .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
+                    .padding(.bottom, contentBottomInset)
                     .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
 
                 // MARK: Variant 1 & 2: Image-backed
@@ -1015,9 +1042,11 @@ private struct WMFForYouArticleCardView: View {
                             WMFForYouHeaderLabelView(headerLabel: viewModel.headerLabel)
                                 .shadow(color: cardColor.opacity(0.8), radius: 4)
                         }
+
+                        shuffleButton
                     }
                     .padding(.horizontal, 20)
-                    .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
+                    .padding(.bottom, contentBottomInset)
                     .frame(width: geometry.size.width, alignment: .leading)
                     .background {
                         textGradient
@@ -1048,6 +1077,11 @@ private struct WMFForYouArticleCardView: View {
             .accessibilityAction(named: Text(viewModel.hideCardTitle)) { onHideCard() }
             .accessibilityAction(named: Text(viewModel.hideModuleTitle)) { onHideModule() }
             .accessibilityAction(named: Text(viewModel.customizeInterestsTitle)) { onCustomizeInterests() }
+            .accessibilityActions {
+                if let onShuffle {
+                    Button(viewModel.shuffleTitle) { onShuffle() }
+                }
+            }
             // Fades the photograph and its sampled colour in when the card finishes loading.
             .animation(.easeOut(duration: 0.2), value: viewModel.loadState == .loading)
         }
