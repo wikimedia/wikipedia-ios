@@ -28,6 +28,10 @@
                                                  selector:@selector(userWasLoggedIn:)
                                                      name:[WMFAuthenticationManager didLogInNotification]
                                                    object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(userWasLoggedOut:)
+                                                     name:[WMFAuthenticationManager didLogOutNotification]
+                                                   object:nil];
     }
 
     return self;
@@ -42,6 +46,11 @@
 #pragma mark - Notifications
 
 - (void)userWasLoggedIn:(NSNotification *)note {
+    [self fetchMediaWikiBannerOptInForSiteURL:self.siteURL];
+}
+
+// The logged-out preferences replace the preferences of the previous user.
+- (void)userWasLoggedOut:(NSNotification *)note {
     [self fetchMediaWikiBannerOptInForSiteURL:self.siteURL];
 }
 
