@@ -206,9 +206,9 @@ class WMFDailyGameExploreCell: CollectionViewCell {
         let title: String
         switch game {
         case .wikiRun:
-            title = WMFLocalizedString("games-wikirun-explore-title", value: "WikiRun", comment: "Title for the WikiRun button in the Games card.")
+            title = WMFLocalizedString("web-game-wikirun-game-title", value: "WikiRun", comment: "Title for the WikiRun button in the Games card.")
         case .worldOfWikipedia:
-            title = WMFLocalizedString("games-world-of-wikipedia-explore-title", value: "World of Wikipedia", comment: "Title for the World of Wikipedia button in the Games card.")
+            title = WMFLocalizedString("web-game-world-of-wikipedia-game-title", value: "World of Wikipedia", comment: "Title for the World of Wikipedia button in the Games card.")
         }
         webGameButton.setTitle(title, for: .normal)
         webGameButton.titleLabel?.text = title

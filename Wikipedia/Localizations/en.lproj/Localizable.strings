@@ -744,11 +744,6 @@
 "games-wcf-explore-complete-subtitle" = "You scored $1/$2 on today's game. Next game in $3";
 "games-wcf-explore-in-progress-subtitle" = "You're on question $1. Continue guessing which event came first on this day in history.";
 "games-wcf-explore-title" = "Which came first?";
-"web-game-error-close-button" = "Close";
-"web-game-error-message" = "The game could not load. Check your connection and try again.";
-"web-game-error-title" = "Something went wrong";
-"games-wikirun-explore-title" = "WikiRun";
-"games-world-of-wikipedia-explore-title" = "World of Wikipedia";
 "gan-variants-alert-body" = "The Wikipedia app now supports the following Gan variants as primary or secondary languages within the app, making it easier to read, search and edit in your preferred variants:\n\n贛語 原文 Gan (gan)\n赣语 简体 Gan, Simplified (gan-hans)\n贛語 繁體 Gan, Traditional (gan-hant)";
 "gan-variants-alert-title" = "Updates to Gan variant support";
 "history-clear-confirmation-heading" = "Are you sure you want to delete all your recent items?";
@@ -1621,6 +1616,11 @@
 "watchlist-user-button-user-talk-page" = "User talk page";
 "watchlist-watch-subtitle" = "By tapping the star or \"Watch\" action in the bottom toolbar of an article, you can add that page to your Watchlist.";
 "watchlist-watch-title" = "Watch articles";
+"web-game-error-close-button" = "Close";
+"web-game-error-message" = "The game could not load. Check your connection and try again.";
+"web-game-error-title" = "Something went wrong";
+"web-game-wikirun-game-title" = "WikiRun";
+"web-game-world-of-wikipedia-game-title" = "World of Wikipedia";
 "welcome-exploration-explore-feed-title" = "Explore feed";
 "welcome-explore-continue-button" = "Get started";
 "welcome-explore-tell-me-more-done-button" = "Got it";
