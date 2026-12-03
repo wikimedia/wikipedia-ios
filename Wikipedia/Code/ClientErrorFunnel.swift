@@ -132,16 +132,15 @@ struct RateLimitSummaryAccumulator {
     private let rateLimitSummaries = OSAllocatedUnfairLock(initialState: RateLimitSummaryAccumulator())
 
     // The schema rejects unknown top-level fields (additionalProperties: false),
-    // so the app install ID travels inside error_context, the schema's
-    // designated field for arbitrary extra data.
-    private static var appInstallIDContext: [String: String]? {
+    // so the component and app install ID travel inside error_context, the
+    // schema's designated field for arbitrary extra data.
+    private static var baseErrorContext: [String: String] {
+        var context = ["component": "iosapp"]
         let appInstallID: String? = try? WMFDataEnvironment.current.crossProcessUserDefaultsStore?.load(key: WMFUserDefaultsKey.appInstallID.rawValue)
-
-        guard let appInstallID else {
-            return nil
+        if let appInstallID {
+            context["app_install_id"] = appInstallID
         }
-
-        return ["app_install_id": appInstallID]
+        return context
     }
 
     private struct Event: EventInterface {
@@ -182,7 +181,7 @@ struct RateLimitSummaryAccumulator {
         let event: ClientErrorFunnel.Event = ClientErrorFunnel.Event(
             message: message,
             errorClass: nil,
-            errorContext: Self.appInstallIDContext,
+            errorContext: Self.baseErrorContext,
             stackTrace: nil,
             url: nil,
             http: nil
@@ -191,17 +190,17 @@ struct RateLimitSummaryAccumulator {
         EventPlatformClient.shared.submit(stream: .clientError, event: event, needsMinimal: true)
     }
 
-    /// error_context is the schema's free-form field: app install ID plus what the
+    /// error_context is the schema's free-form field: the base context plus what the
     /// server asked (Retry-After) and whether the user saw cached content or the error.
-    static func httpErrorContext(for info: WMFHTTPErrorInfo) -> [String: String]? {
-        var context = appInstallIDContext ?? [:]
+    static func httpErrorContext(for info: WMFHTTPErrorInfo) -> [String: String] {
+        var context = baseErrorContext
         if let retryAfter = info.retryAfter {
             context["retry_after"] = String(Int(retryAfter))
         }
         if info.servedFromCache {
             context["served_from_cache"] = "true"
         }
-        return context.isEmpty ? nil : context
+        return context
     }
 
     static func summaryContext(_ summary: RateLimitSummaryAccumulator.Summary) -> [String: String] {
@@ -228,7 +227,7 @@ struct RateLimitSummaryAccumulator {
             return
         }
 
-        var context = Self.httpErrorContext(for: info) ?? [:]
+        var context = Self.httpErrorContext(for: info)
         if info.statusCode == 429 {
             // The event that gets through carries the 429s dropped since the previous one for this host.
             let host = RateLimitSummaryAccumulator.hostAndEndpoint(from: info.url).host
@@ -241,7 +240,7 @@ struct RateLimitSummaryAccumulator {
         let event = Event(
             message: "HTTP \(info.statusCode)",
             errorClass: info.source,
-            errorContext: context.isEmpty ? nil : context,
+            errorContext: context,
             stackTrace: nil,
             url: info.url,
             http: http
@@ -254,7 +253,7 @@ struct RateLimitSummaryAccumulator {
     public func flushRateLimitSummaries() {
         let summaries = rateLimitSummaries.withLock { $0.takeAll() }
         for (host, summary) in summaries where summary.droppedCount > 0 {
-            var context = Self.appInstallIDContext ?? [:]
+            var context = Self.baseErrorContext
             context["host"] = host
             context.merge(Self.summaryContext(summary)) { _, new in new }
             let event = Event(
