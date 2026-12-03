@@ -61,7 +61,16 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
 
     public var developerSettingsEnableDeveloperMode: Bool {
         get { loadFlag(.developerSettingsEnableDeveloperMode) }
-        set { saveFlag(.developerSettingsEnableDeveloperMode, newValue) }
+        set {
+            let oldValue = developerSettingsEnableDeveloperMode
+            saveFlag(.developerSettingsEnableDeveloperMode, newValue)
+            // The Year in Review force settings work only in developer mode, so the entry point and
+            // the badge can change now.
+            if oldValue != newValue {
+                NotificationCenter.default.post(name: WMFNSNotification.yearInReviewActivityTabBadgeNeedsUpdate, object: nil)
+                NotificationCenter.default.post(name: WMFNSNotification.yearInReviewEntryPointNeedsUpdate, object: nil)
+            }
+        }
     }
 
     public var doNotPostImageRecommendationsEdit: Bool {
@@ -114,13 +123,20 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
 
     // MARK: - Year in Review
 
+    /// The Year in Review force settings below work only while developer mode is on. When a tester
+    /// turns developer mode off, the app acts as it does for everyone else. The saved values stay,
+    /// so they work again when developer mode is turned back on.
+    private func loadYiRFlag(_ key: WMFUserDefaultsKey) -> Bool {
+        developerSettingsEnableDeveloperMode && loadFlag(key)
+    }
+
     /// Debugging convenience: while on, 2026 Year in Review shows before its launch date. The 2026
     /// config counts as active before its `activeStartDate`, but not after its `activeEndDate`. The
     /// opt-out setting and the suppressed-country list still apply.
     ///
     /// While on, the 2026 config comes from the remote config, then from `WMFYearInReviewLocalConfig`.
     public var forceYiREntryPoint2026: Bool {
-        get { loadFlag(.developerSettingsForceYiREntryPoint2026) }
+        get { loadYiRFlag(.developerSettingsForceYiREntryPoint2026) }
         set {
             let oldValue = forceYiREntryPoint2026
             saveFlag(.developerSettingsForceYiREntryPoint2026, newValue)
@@ -135,7 +151,7 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
     /// regardless of the reading history. Nil means no override. Has an effect only when
     /// `forceYiREntryPoint2026` is also true.
     public var forceYiRDataState: WMFYearInReviewDataController.YiRDataState? {
-        get { loadRawValue(.developerSettingsForceYiRDataState) }
+        get { developerSettingsEnableDeveloperMode ? loadRawValue(.developerSettingsForceYiRDataState) : nil }
         set {
             saveRawValue(.developerSettingsForceYiRDataState, newValue)
             NotificationCenter.default.post(name: WMFNSNotification.yearInReviewEntryPointNeedsUpdate, object: nil)
@@ -146,7 +162,7 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
     /// and the personalized data. Nil means no override. Has an effect only when
     /// `forceYiREntryPoint2026` is also true.
     public var forceYiRSlidesExperience: WMFYearInReviewDataController.YiRForcedSlidesExperience? {
-        get { loadRawValue(.developerSettingsForceYiRSlidesExperience) }
+        get { developerSettingsEnableDeveloperMode ? loadRawValue(.developerSettingsForceYiRSlidesExperience) : nil }
         set { saveRawValue(.developerSettingsForceYiRSlidesExperience, newValue) }
     }
 
@@ -172,7 +188,7 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
     /// `forceYiREntryPoint2026`:
     /// nothing below it is respected.
     public var forceYiR2026Announcement: Bool {
-        get { loadFlag(.developerSettingsForceYiR2026Announcement) }
+        get { loadYiRFlag(.developerSettingsForceYiR2026Announcement) }
         set { saveFlag(.developerSettingsForceYiR2026Announcement, newValue) }
     }
 
@@ -430,7 +446,8 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
     /// time without re-rolling it. The language gate still applies. Nil means no override.
     public var forceYiREndCardsExperimentAssignment: WMFYearInReviewEndCardsDataController.Assignment? {
         get {
-            guard let rawValue: String = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsForceYiREndCardsExperimentAssignment.rawValue) else {
+            guard developerSettingsEnableDeveloperMode,
+                  let rawValue: String = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsForceYiREndCardsExperimentAssignment.rawValue) else {
                 return nil
             }
             return WMFYearInReviewEndCardsDataController.Assignment(rawValue: rawValue)
@@ -474,14 +491,17 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
 
     // MARK: - Remote Settings
 
+    /// The last config that the app fetched. Like Android, it does not expire: when the app cannot
+    /// fetch a new config, it keeps the last values instead of turning every remote feature off.
+    /// The app fetches again when its version changes, so a new version does not keep the old
+    /// version's config.
     public func loadFeatureConfig() -> WMFFeatureConfigResponse? {
-        guard featureConfig == nil else { return featureConfig }
-        let featureConfig: WMFFeatureConfigResponse? = try? sharedCacheStore?.load(key: cacheDirectoryName, cacheFeatureConfigFileName)
-        guard let featureConfigCachedDate = featureConfig?.cachedDate else { return nil }
-        let fourHours = TimeInterval(60 * 60 * 4)
-        guard (-featureConfigCachedDate.timeIntervalSinceNow) < fourHours else { return nil }
-        self.featureConfig = featureConfig
-        return featureConfig
+        if let featureConfig {
+            return featureConfig
+        }
+        let cachedFeatureConfig: WMFFeatureConfigResponse? = try? sharedCacheStore?.load(key: cacheDirectoryName, cacheFeatureConfigFileName)
+        self.featureConfig = cachedFeatureConfig
+        return cachedFeatureConfig
     }
 
     @objc public func fetchFeatureConfig(completion: @escaping @Sendable (Error?) -> Void) {

@@ -34,6 +34,12 @@ final class YearInReviewEndCardsExposureTests: XCTestCase {
             WMFDataEnvironment.current.appData = WMFAppData(appLanguages: [WMFLanguage(languageCode: "en", languageVariantCode: nil)])
             WMFDataEnvironment.current.sharedCacheStore = InMemoryKeyValueStore()
         }) {
+            // The forced assignment works only while developer mode is on.
+            let developerSettings = WMFDeveloperSettingsDataController.shared
+            let wasDeveloperModeEnabled = developerSettings.developerSettingsEnableDeveloperMode
+            developerSettings.developerSettingsEnableDeveloperMode = true
+            defer { developerSettings.developerSettingsEnableDeveloperMode = wasDeveloperModeEnabled }
+
             let dataController = WMFYearInReviewEndCardsDataController.shared
             try await dataController.clearAssignment()
             try await dataController.setDeveloperSettingsForcedAssignment(.groupB)
