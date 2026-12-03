@@ -649,6 +649,18 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
 // MARK: - UISearchResultsUpdating
 
 extension SearchResultsViewController: UISearchResultsUpdating {
+
+    /// How long typing pauses before the search runs. The treatment arm of the semantic search interleaved
+    /// experiment waits longer, because each of its searches makes more requests.
+    private var searchDebounceDelay: Duration {
+        if takesPartInSemanticSearchExperiment,
+           let languageCode = siteURL?.wmf_languageCode,
+           WMFSemanticSearchInterleavedDataController.shared.shouldInterleave(languageCode: languageCode) {
+            return .milliseconds(500)
+        }
+        return .milliseconds(200)
+    }
+
     func updateSearchResults(for searchController: UISearchController) {
         let text = searchController.searchBar.text ?? ""
         needsAnimateLanguageBarMovement = false
@@ -668,7 +680,7 @@ extension SearchResultsViewController: UISearchResultsUpdating {
             searchTask?.cancel()
             searchTask = Task { @MainActor [weak self] in
                 guard let self else { return }
-                try? await Task.sleep(for: .milliseconds(200))
+                try? await Task.sleep(for: searchDebounceDelay)
                 guard !Task.isCancelled else { return }
                 search(for: text)
             }
