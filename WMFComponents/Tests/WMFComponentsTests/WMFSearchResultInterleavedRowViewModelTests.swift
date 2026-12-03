@@ -29,7 +29,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
     private let frenchProject = WMFProject.wikipedia(WMFLanguage(languageCode: "fr", languageVariantCode: nil))
     private let lastUpdated = Date(timeIntervalSince1970: 1_790_329_445)
 
-    private func makeResult(title: String = "Chat", description: String? = nil, extract: String? = nil, sectionTitle: String? = nil) -> SearchResult {
+    private func makeResult(title: String = "Chat", description: String? = nil, extract: String? = nil, sectionTitle: String? = nil, needsSummaryExtract: Bool = false) -> SearchResult {
         SearchResult(
             articleURL: URL(string: "https://fr.wikipedia.org/wiki/\(title)")!,
             pageTitle: title,
@@ -38,6 +38,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
             description: description,
             extract: extract,
             sectionTitle: sectionTitle,
+            needsSummaryExtract: needsSummaryExtract,
             thumbnailURL: nil)
     }
 
@@ -46,6 +47,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         showsLastUpdated: Bool = false,
         attribution: WMFSemanticSearchAttribution? = nil,
         requested: RequestedTitles = RequestedTitles(),
+        summaryProvider: @escaping WMFSearchResultsViewModel.SummaryProvider = { _, _ in throw URLError(.notConnectedToInternet) },
         ratingAction: @escaping RowViewModel.RatingAction = { _, _ in true }
     ) -> RowViewModel {
         RowViewModel(
@@ -57,6 +59,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
                 guard let attribution else { throw URLError(.notConnectedToInternet) }
                 return attribution
             },
+            summaryProvider: summaryProvider,
             ratingAction: ratingAction,
             localizedStrings: strings)
     }
@@ -169,6 +172,53 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         XCTAssertFalse(makeViewModel(result: makeResult(extract: nil)).showsReadInArticle)
         XCTAssertFalse(makeViewModel(result: makeResult(extract: "")).showsReadInArticle)
         XCTAssertFalse(makeViewModel(result: makeResult(extract: " \n ")).showsReadInArticle)
+    }
+
+    // MARK: - Summary extract
+
+    private func summary(extract: String?) -> WMFArticleSummary {
+        let json = extract.map { "\"\($0)\"" } ?? "null"
+        let data = Data("{\"displaytitle\":\"Chat\",\"extract_html\":\"\",\"extract\":\(json)}".utf8)
+        return try! JSONDecoder().decode(WMFArticleSummary.self, from: data)
+    }
+
+    func testResultWithoutExtractShowsTheSummaryExtractAsTheLead() async {
+        let viewModel = makeViewModel(result: makeResult(needsSummaryExtract: true), summaryProvider: { [self] _, _ in await summary(extract: "Le chat est un félin.") })
+        XCTAssertFalse(viewModel.showsSectionRow, "Nothing to show until the summary arrives")
+
+        await viewModel.loadSummaryExtract()
+
+        XCTAssertEqual(viewModel.displayedExtract, "Le chat est un félin.")
+        XCTAssertTrue(viewModel.showsSectionRow)
+        XCTAssertTrue(viewModel.showsReadInArticle)
+        XCTAssertEqual(viewModel.displayedSectionTitle, "Lead")
+    }
+
+    func testEmptyOrFailedSummaryLeavesTheExtractOut() async {
+        let empty = makeViewModel(result: makeResult(needsSummaryExtract: true), summaryProvider: { [self] _, _ in await summary(extract: "  ") })
+        await empty.loadSummaryExtract()
+        XCTAssertNil(empty.displayedExtract)
+        XCTAssertFalse(empty.showsSectionRow)
+
+        let missing = makeViewModel(result: makeResult(needsSummaryExtract: true), summaryProvider: { [self] _, _ in await summary(extract: nil) })
+        await missing.loadSummaryExtract()
+        XCTAssertFalse(missing.showsReadInArticle)
+
+        let failed = makeViewModel(result: makeResult(needsSummaryExtract: true))
+        await failed.loadSummaryExtract()
+        XCTAssertNil(failed.displayedExtract)
+    }
+
+    func testResultWithASnippetNeverAsksForTheSummary() async {
+        let viewModel = makeViewModel(result: makeResult(extract: "Le chat dort.", sectionTitle: "Vision"), summaryProvider: { _, _ in
+            XCTFail("The snippet is the extract")
+            throw URLError(.badURL)
+        })
+
+        await viewModel.loadSummaryExtract()
+
+        XCTAssertEqual(viewModel.displayedExtract, "Le chat dort.")
+        XCTAssertEqual(viewModel.displayedSectionTitle, "Vision")
     }
 
     // MARK: - VoiceOver

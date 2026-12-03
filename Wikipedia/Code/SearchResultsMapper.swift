@@ -34,13 +34,18 @@ struct SearchResultsMapper {
         }
         
         let title = result.displayTitle ?? pageTitle
+        // The snippet is the text of the card of the interleaved treatment. A result without one, such as a title
+        // prefix result, asks for the summary of its article later, and then comes from the lead section.
+        let extract = result.snippet.map { WMFSemanticSearchSnippet.plainText(html: $0).trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
         return SearchResult(
             articleURL: articleURL,
             pageTitle: pageTitle,
             title: title,
             titleHTML: result.displayTitleHTML ?? title,
             description: description(for: result),
-            extract: result.extract,
+            extract: extract,
+            sectionTitle: extract == nil ? nil : result.sectionTitle,
+            needsSummaryExtract: extract == nil,
             thumbnailURL: result.thumbnailURL,
             isArticle: Self.isArticle(articleURL),
             hasLocation: result.location != nil,

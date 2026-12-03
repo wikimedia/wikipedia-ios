@@ -33,7 +33,7 @@ struct WMFSearchResultInterleavedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: WMFSpacing.small) {
             header
-            if rowViewModel.showsSectionRow, let extract = result.extract {
+            if rowViewModel.showsSectionRow, let extract = rowViewModel.displayedExtract {
                 divider
                 extractText(extract)
             }

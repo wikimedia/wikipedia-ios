@@ -48,6 +48,8 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     let localizedStrings: LocalizedStrings
 
     @Published private(set) var attributionState: AttributionLoadState = .loading
+    /// The extract of the summary of the article, for a result whose search gave no extract. Nil until it loads, and when it fails or is empty.
+    @Published private(set) var summaryExtract: String?
     /// The answer of the reader. A card takes one answer, and it does not change.
     @Published private(set) var rating: WMFSemanticSearchFeedbackViewModel.Rating?
 
@@ -56,12 +58,15 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     private let languageCode: String?
     private let showsLastUpdatedInPlaceOfReferences: Bool
     private let attributionProvider: WMFSearchResultsViewModel.AttributionProvider
+    private let summaryProvider: WMFSearchResultsViewModel.SummaryProvider
+    private var hasLoadedSummaryExtract = false
 
     init(
         result: SearchResult,
         project: WMFProject?,
         showsLastUpdatedInPlaceOfReferences: Bool,
         attributionProvider: @escaping WMFSearchResultsViewModel.AttributionProvider,
+        summaryProvider: @escaping WMFSearchResultsViewModel.SummaryProvider = { _, _ in throw URLError(.unsupportedURL) },
         attributionState: AttributionLoadState = .loading,
         ratingAction: @escaping RatingAction = { _, _ in true },
         localizedStrings: LocalizedStrings? = nil
@@ -72,6 +77,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         self.languageCode = project?.languageCode
         self.showsLastUpdatedInPlaceOfReferences = showsLastUpdatedInPlaceOfReferences
         self.attributionProvider = attributionProvider
+        self.summaryProvider = summaryProvider
         self.attributionState = attributionState
         self.localizedStrings = localizedStrings ?? LocalizedStrings.forLanguage(project?.languageCode)
     }
@@ -87,6 +93,19 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         guard !Task.isCancelled else { return }
 
         attributionState = .loaded(attribution)
+    }
+
+    /// Asks for the extract of the article once, for a result whose search gave none. It shows as the lead section.
+    /// A cancelled request is not kept, so the card asks again when it comes back. A failed or empty answer is kept, and the card shows no extract.
+    func loadSummaryExtract() async {
+        guard result.needsSummaryExtract, !hasLoadedSummaryExtract, let project else { return }
+
+        let summary = try? await summaryProvider(project, result.pageTitle)
+        guard !Task.isCancelled else { return }
+
+        hasLoadedSummaryExtract = true
+        let extract = summary?.extract?.trimmingCharacters(in: .whitespacesAndNewlines)
+        summaryExtract = (extract?.isEmpty == false) ? extract : nil
     }
 
     // MARK: - Feedback
@@ -109,9 +128,16 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         return description
     }
 
+    /// The text of the card: the snippet of the search, or else the extract of the summary of the article.
+    var displayedExtract: String? {
+        guard let extract = result.extract?.trimmingCharacters(in: .whitespacesAndNewlines), !extract.isEmpty else {
+            return summaryExtract
+        }
+        return extract
+    }
+
     private var hasExtract: Bool {
-        guard let extract = result.extract else { return false }
-        return !extract.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        displayedExtract != nil
     }
 
     /// The section line names the section the extract comes from, so a result with no extract, such as an article
@@ -128,7 +154,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
 
     /// The section the extract comes from. A result without one comes from the lead section.
     var displayedSectionTitle: String {
-        guard let sectionTitle = result.sectionTitle, !sectionTitle.isEmpty else {
+        guard result.needsSummaryExtract == false, let sectionTitle = result.sectionTitle, !sectionTitle.isEmpty else {
             return localizedStrings.leadSectionTitle
         }
         return sectionTitle
@@ -185,7 +211,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         if let displayedDescription {
             parts.append(displayedDescription)
         }
-        if showsSectionRow, let extract = result.extract {
+        if showsSectionRow, let extract = displayedExtract {
             parts.append(displayedSectionTitle)
             parts.append(extract)
         }

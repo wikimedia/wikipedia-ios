@@ -45,10 +45,12 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         public let title: String
         public let titleHTML: String
         public let description: String?
-        /// The start of the article's lead section. Only the semantic search interleaved treatment fetches it.
+        /// The text of the article the card of the semantic search interleaved treatment shows: the snippet of the full text search.
         public let extract: String?
         /// The section the extract comes from. Nil for the lead section.
         public let sectionTitle: String?
+        /// The search gave no extract, so the card asks for the summary of the article and shows its extract, as the lead section.
+        public let needsSummaryExtract: Bool
         public let thumbnailURL: URL?
         public let isArticle: Bool
         public let hasLocation: Bool
@@ -73,6 +75,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             description: String?,
             extract: String? = nil,
             sectionTitle: String? = nil,
+            needsSummaryExtract: Bool = false,
             thumbnailURL: URL?,
             isArticle: Bool = true,
             hasLocation: Bool = false,
@@ -87,6 +90,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             self.description = description
             self.extract = extract
             self.sectionTitle = sectionTitle
+            self.needsSummaryExtract = needsSummaryExtract
             self.thumbnailURL = thumbnailURL
             self.isArticle = isArticle
             self.hasLocation = hasLocation
@@ -379,6 +383,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             project: project,
             showsLastUpdatedInPlaceOfReferences: WMFSemanticSearchInterleavedDataController.shared.showsLastUpdatedInPlaceOfReferences(languageCode: languageCode),
             attributionProvider: attributionProvider,
+            summaryProvider: summaryProvider,
             ratingAction: { [weak self] result, rating in
                 self?.rate(result, rating) ?? false
             })

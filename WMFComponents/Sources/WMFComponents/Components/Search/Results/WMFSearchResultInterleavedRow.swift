@@ -43,6 +43,9 @@ struct WMFSearchResultInterleavedRow: View {
                 .task(id: result.id) {
                     await rowViewModel.loadAttribution()
                 }
+                .task(id: result.id) {
+                    await rowViewModel.loadSummaryExtract()
+                }
             }
             .buttonStyle(.plain)
             .searchResultContextMenu(viewModel: viewModel, result: result)
