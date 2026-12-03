@@ -1,8 +1,13 @@
 name: Post to Phabricator
 
+# pull_request_target gives the secrets to pull requests from forks. pull_request does not.
+# This is safe only while the job does not check out or run code from the pull request.
+# Pass all pull request data through env. Do not put it directly in the script.
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, closed, ready_for_review]
+
+permissions: {}
 
 jobs:
   post_to_phab:
@@ -16,6 +21,7 @@ jobs:
         ACTION: ${{ github.event.action }}
         ACTOR: ${{ github.actor }}
         MESSAGE_FILE: ${{ runner.temp }}/phab_message.txt
+        PHAB_BOT_API_KEY: ${{ secrets.PHAB_BOT_API_KEY }}
       run: |
         # Same acceptance as the release workflows (v2_deploy_*): a full URL, a URL
         # with no scheme, or a bare task ID, one or several, separated by spaces,
@@ -77,12 +83,12 @@ jobs:
           response=$(curl --silent --show-error \
               --header "User-Agent: GitHubPRBot/1.0 (https://phabricator.wikimedia.org/p/GitHubPRBot)" \
               https://phabricator.wikimedia.org/api/maniphest.edit \
-              --data-urlencode "api.token=${{ secrets.PHAB_BOT_API_KEY }}" \
+              --data-urlencode "api.token=${PHAB_BOT_API_KEY}" \
               --data-urlencode "transactions[0][type]=comment" \
               --data-urlencode "transactions[0][value]@${MESSAGE_FILE}" \
               --data-urlencode "objectIdentifier=${line}") || failed=1
           echo "$response"
-          # Conduit answers HTTP 200 with an error_code on failure (e.g. no token on fork PRs).
+          # Conduit answers HTTP 200 with an error_code on failure (for example, a token that is not valid).
           if ! echo "$response" | python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("error_code") is None else 1)'; then
             echo "::error::Could not comment on ${line}"
             failed=1
