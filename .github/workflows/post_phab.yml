@@ -1,23 +1,36 @@
 name: Post to Phabricator
 
-# pull_request_target gives the secrets to pull requests from forks. pull_request does not.
-# This is safe only while the job does not check out or run code from the pull request.
-# Pass all pull request data through env. Do not put it directly in the script.
+# Pull requests from branches of this repository run on pull_request. Pull requests from
+# forks run on pull_request_target, which gives them the secrets. pull_request does not.
+# GitHub blocks pull_request_target on public repositories unless an Actions policy
+# allows it, so the two events keep the job working for the team with no policy.
+# pull_request_target is safe only while the job does not check out or run code from
+# the pull request. Pass all pull request data through env. Do not put it directly in
+# the script.
+# edited, reopened and synchronize only run the check of the Phabricator field, so that
+# a corrected description clears the failure and a new commit keeps it.
 on:
+  pull_request:
+    types: [opened, closed, ready_for_review, edited, reopened, synchronize]
   pull_request_target:
-    types: [opened, closed, ready_for_review]
+    types: [opened, closed, ready_for_review, edited, reopened, synchronize]
 
 permissions: {}
 
 jobs:
   post_to_phab:
+    # Each pull request runs on one of the two events only.
+    if: (github.event_name == 'pull_request') == (github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
     - name: Post to Phabricator when pull request is opened, closed or marked ready for review
+      if: contains(fromJSON('["opened", "closed", "ready_for_review"]'), github.event.action)
       env:
         PR_BODY: ${{ github.event.pull_request.body }}
         PR_URL: ${{ github.event.pull_request._links.html.href }}
         PR_IS_DRAFT: ${{ github.event.pull_request.draft }}
+        PR_IS_MERGED: ${{ github.event.pull_request.merged }}
+        AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
         ACTION: ${{ github.event.action }}
         ACTOR: ${{ github.actor }}
         MESSAGE_FILE: ${{ runner.temp }}/phab_message.txt
@@ -28,6 +41,11 @@ jobs:
         # newlines or commas. "Bug: T12345" keeps working. "N/A" matches nothing.
         # The Test Steps section is posted when QA can start: on opened (not draft)
         # and on ready_for_review. A draft opening or a closing posts only the link.
+        # Any GitHub account can open a pull request, so the pull requests from outside the
+        # team have limits: they post on opened and on merge only, and their Test Steps go
+        # only on merge, as plain text with a maximum length. A pull request with more than
+        # 10 tasks posts nothing.
+        set -o pipefail
         python3 - <<'PYEOF' | { while IFS= read -r line; do
         import os
         import re
@@ -35,6 +53,10 @@ jobs:
         body = os.environ.get('PR_BODY', '') or ''
         action = os.environ['ACTION']
         is_draft = os.environ.get('PR_IS_DRAFT') == 'true'
+        is_merged = os.environ.get('PR_IS_MERGED') == 'true'
+        maximum_task_count = 10
+        maximum_literal_steps_length = 4000
+        is_team_author = os.environ.get('AUTHOR_ASSOCIATION') in ('OWNER', 'MEMBER', 'COLLABORATOR')
 
         def test_steps(body):
           body = re.sub(r'<!--.*?-->', '', body, flags=re.DOTALL)
@@ -52,9 +74,24 @@ jobs:
           ]
           return steps if meaningful_lines else ''
 
+        # A code block shows the text as it is: no links, no mentions, no images.
+        def literal_block(text):
+          if not text:
+            return ''
+          is_truncated = len(text) > maximum_literal_steps_length
+          text = text[:maximum_literal_steps_length].replace('`' * 3, "'" * 3)
+          block = '\n'.join(['`' * 3, text, '`' * 3])
+          return f'{block}\n(truncated, see the pull request)' if is_truncated else block
+
+        if not is_team_author and action == 'closed' and not is_merged:
+          raise SystemExit(0)
+
         steps = ''
-        if (action == 'opened' and not is_draft) or action == 'ready_for_review':
-          steps = test_steps(body)
+        if is_team_author:
+          if (action == 'opened' and not is_draft) or action == 'ready_for_review':
+            steps = test_steps(body)
+        elif action == 'closed':
+          steps = literal_block(test_steps(body))
 
         if action == 'ready_for_review':
           if not steps:
@@ -76,7 +113,10 @@ jobs:
         ):
           ids.extend(re.findall(r'T(\d+)', section, re.IGNORECASE))
         ids.extend(re.findall(r'^Bug:\s*T(\d+)', body, re.IGNORECASE | re.MULTILINE))
-        for i in dict.fromkeys(ids):
+        ids = list(dict.fromkeys(ids))
+        if len(ids) > maximum_task_count:
+          raise SystemExit(f'::error::This pull request lists {len(ids)} tasks. The maximum is {maximum_task_count}.')
+        for i in ids:
           print(f'T{i}')
         PYEOF
           echo "Processing: $line"
@@ -96,3 +136,20 @@ jobs:
         done
         exit ${failed:-0}
         }
+
+    # The description must keep the "Phabricator:" field of the template: with a task,
+    # with "N/A" or empty. A "Bug: T12345" line counts too. The automated pull requests
+    # (TranslateWiki imports, release merge backs) have no description to fill in.
+    - name: Fail when the pull request has no Phabricator field
+      if: >-
+        github.event.action != 'closed' &&
+        !contains(fromJSON('["translatewiki", "wmf-apps-ci"]'), github.event.pull_request.user.login)
+      env:
+        PR_BODY: ${{ github.event.pull_request.body }}
+      run: |
+        if ! printf '%s' "$PR_BODY" | grep --quiet --ignore-case --extended-regexp \
+            --regexp='\*{0,2}Phabricator:\*{0,2}[[:space:]]*((https?://)?(phabricator\.wikimedia\.org/)?T[0-9]+|N/A|$)' \
+            --regexp='^Bug:[[:space:]]*T[0-9]+'; then
+          echo "::error::This pull request has no \"Phabricator:\" field that the workflow can read. Add \"**Phabricator:** T12345\" (task URL or ID) to the description, or \"**Phabricator:** N/A\" if there is no task."
+          exit 1
+        fi
