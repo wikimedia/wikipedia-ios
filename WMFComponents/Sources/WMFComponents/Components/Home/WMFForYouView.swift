@@ -408,6 +408,13 @@ public struct WMFForYouView: View {
                 viewModel.endOfFeedViewModel.reportShownIfNeeded()
             }
         }
+        // The home view keeps this view when it swaps in a new feed (for example when the random
+        // article arrives after the cached feed is shown), so `onAppear` does not run again. The
+        // scroll view keeps its offset by page index, and a page added before the reader's module
+        // would move them to a different one: read the position from the new view model instead.
+        .onChange(of: ObjectIdentifier(viewModel)) { _, _ in
+            restoreModulePosition()
+        }
         .onChange(of: scrollToTopRequestID) { _, _ in
             scrollToFirstModule()
         }
