@@ -1421,6 +1421,7 @@
 "settings-recommendations-header" = "Header of the recommendations section on the settings screen. The section holds the Discover reading list row.";
 "settings-search-footer-text" = "Footer text for section that allows users to customize certain Search settings";
 "settings-search-footer-text-home" = "Footer text for section that allows users to customize certain Search settings, shown while the Home tab experiment is enabled";
+"settings-search-interleaved-results-subtitle" = "Subtitle of the Search settings row that turns on or off the search results that include passages from inside articles. The title of the row is the same as the semantic search row.";
 "settings-search-open-app-on-search" = "Title for setting that allows users to open app on Search tab";
 "settings-search-semantic-search-subtitle" = "Subtitle of the Search settings row that shows or hides the semantic search entry point on the search screen.";
 "settings-search-semantic-search-title" = "Title of the Search settings row that shows or hides the semantic search entry point on the search screen.";

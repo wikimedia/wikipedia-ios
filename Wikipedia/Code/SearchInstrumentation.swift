@@ -298,6 +298,16 @@ final class SearchInstrumentation {
         )
     }
 
+    /// The same event as the semantic search toggle, with the interleaved experiment.
+    static func logInterleavedSettingsToggle(isOn: Bool, instrument: InstrumentImpl = TestKitchenAdapter.shared.client.getInstrument(name: instrumentName), dataController: WMFSemanticSearchInterleavedDataController = .shared) {
+        instrument.submitInteraction(
+            action: isOn ? "enable" : "disable",
+            actionSource: "settings",
+            actionSubtype: "semantic_search",
+            experimentData: dataController.experimentData
+        )
+    }
+
     // MARK: - Semantic search interleaved
 
     // TODO: Still to be settled. The event name and the `action_context` keys are provisional.
