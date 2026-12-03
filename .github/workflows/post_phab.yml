@@ -1,11 +1,17 @@
 name: Post to Phabricator
 
-# pull_request_target gives the secrets to pull requests from forks. pull_request does not.
-# This is safe only while the job does not check out or run code from the pull request.
-# Pass all pull request data through env. Do not put it directly in the script.
+# Pull requests from branches of this repository run on pull_request. Pull requests from
+# forks run on pull_request_target, which gives them the secrets. pull_request does not.
+# GitHub blocks pull_request_target on public repositories unless an Actions policy
+# allows it, so the two events keep the job working for the team with no policy.
+# pull_request_target is safe only while the job does not check out or run code from
+# the pull request. Pass all pull request data through env. Do not put it directly in
+# the script.
 # edited, reopened and synchronize only run the check of the Phabricator field, so that
 # a corrected description clears the failure and a new commit keeps it.
 on:
+  pull_request:
+    types: [opened, closed, ready_for_review, edited, reopened, synchronize]
   pull_request_target:
     types: [opened, closed, ready_for_review, edited, reopened, synchronize]
 
@@ -13,6 +19,8 @@ permissions: {}
 
 jobs:
   post_to_phab:
+    # Each pull request runs on one of the two events only.
+    if: (github.event_name == 'pull_request') == (github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
     - name: Post to Phabricator when pull request is opened, closed or marked ready for review
