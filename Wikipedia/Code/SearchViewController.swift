@@ -460,6 +460,12 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         configureNavigationBar()
+
+        // Apply the settings before the search comes back on screen, so the reader does not see the change.
+        // The reader can also change the settings from an article, so do this on each return to the search.
+        if pushedScreen != nil {
+            searchResultsVC.applySearchSettings()
+        }
     }
     
     override func viewWillDisappear(_ animated: Bool) {
@@ -492,7 +498,6 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
             semanticSearchResultsCoordinator?.restore()
         case .searchSettings:
             searchResultsVC.refreshSemanticSearchEntryPointIfResultsAreShown()
-            searchResultsVC.searchAgainIfInterleavingChanged()
         case nil:
             break
         }
