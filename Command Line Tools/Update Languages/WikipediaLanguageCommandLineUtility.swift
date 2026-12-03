@@ -1,115 +1,127 @@
 import Foundation
-import Combine
 
 /// Command line tool for updating prebuilt language lists and lookup tables used in the app
-class WikipediaLanguageCommandLineUtility {
-    let pathComponents: [String]
-    let api = WikipediaLanguageCommandLineUtilityAPI()
+struct WikipediaLanguageCommandLineUtility {
+
+    enum UpdateError: Error {
+        case missingSiteInfo([String])
+    }
+
+    private static let nanosecondsBetweenRequests: UInt64 = 350_000_000
+
+    private static let recognizedMagicWordNames: Set<String> = [
+        "img_thumbnail", "img_framed", "img_frameless", "img_right", "img_left", "img_center", "img_none", "img_alt", "img_baseline",
+        "img_border", "img_bottom", "img_middle", "img_sub", "img_super", "img_text_bottom", "img_text_top", "img_top", "img_upright"
+    ]
+
+    private let codeDirectoryURL: URL
+    private let api = WikipediaLanguageCommandLineUtilityAPI()
 
     /// - Parameter path: the path to the wikipedia-ios project folder
     init(path: String) {
-        pathComponents = path.components(separatedBy: "/")
-    }
-    
-    var cancellable: AnyCancellable?
-    
-    /// Generates all the necessary files
-    func run(_ completion: @escaping () -> Void) {
-        cancellable = api.getSites().sink(receiveCompletion: { (result) in
-            switch result {
-            case .failure(let error):
-                print("Error fetching sites: \(error)")
-                abort()
-            default:
-                break
-            }
-        }) { (sites) in
-            let sortedSites = sites.sorted { (a, b) -> Bool in
-                return a.languageCode < b.languageCode
-            }
-            self.writeCodable(sortedSites, to: ["Wikipedia", "Code", "wikipedia-languages.json"])
-            self.cancellable = self.writeNamespaceFiles(with: sites) {
-                completion()
-            }
-        }
-    
-    }
-    
-    private func getOutputFileURL(with components: [String]) -> URL {
-        let outputComponents = pathComponents + components
-        let outputPath = outputComponents.joined(separator: "/")
-        return URL(fileURLWithPath: outputPath)
+        codeDirectoryURL = URL(fileURLWithPath: path, isDirectory: true).appendingPathComponent("Wikipedia/Code", isDirectory: true)
     }
 
-    private func writeCodable<T: Codable>(_ codable: T, to pathComponents: [String]) {
-        do {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            let data = try encoder.encode(codable)
-            let outputFileURL = getOutputFileURL(with:  pathComponents)
-            try data.write(to: outputFileURL)
-        } catch let error {
-            print("Error writing to file: \(error)")
-        }
+    private var languagesFileURL: URL {
+        codeDirectoryURL.appendingPathComponent("wikipedia-languages.json")
     }
 
-    private func writeNamespaceFiles(with sites: [Wikipedia], completion: @escaping () -> Void) -> AnyCancellable? {
-        return Publishers.MergeMany(sites.map { site in
-                api.getSiteInfo(with: site.languageCode)
-                    .map { ($0, site) }
-            })
-            .map {
-                (self.getSiteInfoLookup(with: $0.0), $0.1)
-            }
-            .sink(receiveCompletion: { (result) in
-                completion()
-            }) { (siteInfoTuple) in
-                self.writeCodable(siteInfoTuple.0.namespaceInfo, to: ["Wikipedia", "Code", "wikipedia-namespaces", "\(siteInfoTuple.1.languageCode).json"])
-                self.writeCodable(siteInfoTuple.0.magicWordInfo, to: ["Wikipedia", "Code", "wikipedia-magicwords", "\(siteInfoTuple.1.languageCode).json"])
-            }
+    private var namespacesDirectoryURL: URL {
+        codeDirectoryURL.appendingPathComponent("wikipedia-namespaces", isDirectory: true)
     }
-    
-    private func getSiteInfoLookup(with siteInfo: SiteInfo) -> WikipediaSiteInfoLookup {
-        var namespaces = [String: PageNamespace].init(minimumCapacity: siteInfo.query.namespaces.count + siteInfo.query.namespacealiases.count)
-        for (_, namespace) in siteInfo.query.namespaces {
+
+    private var magicWordsDirectoryURL: URL {
+        codeDirectoryURL.appendingPathComponent("wikipedia-magicwords", isDirectory: true)
+    }
+
+    /// Generates all the necessary files. It writes no file if the data of a language is missing.
+    func run() async throws {
+        let sites = try await api.getSites().sorted { $0.languageCode < $1.languageCode }
+        let siteInfoLookups = try await getSiteInfoLookups(for: sites)
+        let languageCodes = Set(sites.map(\.languageCode))
+        let previousLanguageCodes = readPreviousLanguageCodes()
+
+        try write(sites, to: languagesFileURL)
+        for (languageCode, siteInfoLookup) in siteInfoLookups {
+            try write(siteInfoLookup.namespaceInfo, to: namespacesDirectoryURL.appendingPathComponent("\(languageCode).json"))
+            try write(siteInfoLookup.magicWordInfo, to: magicWordsDirectoryURL.appendingPathComponent("\(languageCode).json"))
+        }
+        try removeFiles(in: namespacesDirectoryURL, keeping: languageCodes)
+        try removeFiles(in: magicWordsDirectoryURL, keeping: languageCodes)
+
+        print("Languages: \(sites.count)")
+        print("Added: \(languageCodes.subtracting(previousLanguageCodes).sorted().joined(separator: ", "))")
+        print("Removed: \(previousLanguageCodes.subtracting(languageCodes).sorted().joined(separator: ", "))")
+    }
+
+    private func getSiteInfoLookups(for sites: [Wikipedia]) async throws -> [String: WikipediaSiteInfoLookup] {
+        var siteInfoLookups: [String: WikipediaSiteInfoLookup] = [:]
+        var failedLanguageCodes: [String] = []
+
+        // The requests are sequential and have an interval between them, so that the tool stays below the API rate limit.
+        for site in sites {
+            do {
+                let siteInfo = try await api.getSiteInfo(with: site.languageCode)
+                siteInfoLookups[site.languageCode] = Self.siteInfoLookup(from: siteInfo)
+            } catch {
+                print("Error fetching site info for \(site.languageCode): \(error)")
+                failedLanguageCodes.append(site.languageCode)
+            }
+            try await Task.sleep(nanoseconds: Self.nanosecondsBetweenRequests)
+        }
+
+        guard failedLanguageCodes.isEmpty else {
+            throw UpdateError.missingSiteInfo(failedLanguageCodes)
+        }
+        return siteInfoLookups
+    }
+
+    static func siteInfoLookup(from siteInfo: SiteInfo) -> WikipediaSiteInfoLookup {
+        let query = siteInfo.query
+        var namespaces = [String: PageNamespace](minimumCapacity: query.namespaces.count + query.namespacealiases.count)
+        // The order is fixed, so that two names with the same uppercase form always give the same result.
+        for namespace in query.namespaces.values.sorted(by: { $0.id < $1.id }) {
             namespaces[namespace.name.uppercased()] = PageNamespace(rawValue: namespace.id)
             guard let canonical = namespace.canonical else {
                 continue
             }
             namespaces[canonical.uppercased()] = PageNamespace(rawValue: namespace.id)
         }
-        for namespaceAlias in siteInfo.query.namespacealiases {
+        for namespaceAlias in query.namespacealiases {
             namespaces[namespaceAlias.alias.uppercased()] = PageNamespace(rawValue: namespaceAlias.id)
         }
-        var recognizedMagicWords = siteInfo.query.magicwords.filter {
-            return $0.name == "img_thumbnail" ||
-            $0.name == "img_framed" ||
-            $0.name == "img_frameless" ||
-            $0.name == "img_right" ||
-            $0.name == "img_left" ||
-            $0.name == "img_center" ||
-            $0.name == "img_none" ||
-            $0.name == "img_alt" ||
-            $0.name == "img_baseline" ||
-            $0.name == "img_border" ||
-            $0.name == "img_bottom" ||
-            $0.name == "img_middle" ||
-            $0.name == "img_sub" ||
-            $0.name == "img_super" ||
-            $0.name == "img_text_bottom" ||
-            $0.name == "img_text_top" ||
-            $0.name == "img_top" ||
-            $0.name == "img_upright"
-        }
 
-        let namespaceAliases = siteInfo.query.namespacealiases
-        var fileNamespaceMagicWords = namespaceAliases.filter { $0.id == 6 }.map { $0.alias }
-        if let fileNamespaceMagicWord = siteInfo.query.namespaces["6"]?.name {
+        var magicWords = query.magicwords
+            .filter { recognizedMagicWordNames.contains($0.name) }
+            .map { MagicWord(name: $0.name, aliases: $0.aliases) }
+        var fileNamespaceMagicWords = query.namespacealiases.filter { $0.id == PageNamespace.file.rawValue }.map(\.alias)
+        if let fileNamespaceMagicWord = query.namespaces[String(PageNamespace.file.rawValue)]?.name {
             fileNamespaceMagicWords.insert(fileNamespaceMagicWord, at: 0)
         }
-        recognizedMagicWords.append(MagicWord(name: "file_namespace", aliases: fileNamespaceMagicWords))
-        
-        let namespaceInfo = WikipediaSiteInfoLookup.NamespaceInfo(namespace: namespaces, mainpage: siteInfo.query.general.mainpage.uppercased())
-        return WikipediaSiteInfoLookup(namespaceInfo: namespaceInfo, magicWordInfo: recognizedMagicWords)
+        magicWords.append(MagicWord(name: "file_namespace", aliases: fileNamespaceMagicWords))
+
+        let namespaceInfo = WikipediaSiteInfoLookup.NamespaceInfo(namespace: namespaces, mainpage: query.general.mainpage.uppercased())
+        return WikipediaSiteInfoLookup(namespaceInfo: namespaceInfo, magicWordInfo: magicWords)
+    }
+
+    private func readPreviousLanguageCodes() -> Set<String> {
+        guard let data = try? Data(contentsOf: languagesFileURL),
+              let wikipedias = try? JSONDecoder().decode([Wikipedia].self, from: data) else {
+            return []
+        }
+        return Set(wikipedias.map(\.languageCode))
+    }
+
+    private func write<T: Encodable>(_ value: T, to fileURL: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(value).write(to: fileURL, options: .atomic)
+    }
+
+    private func removeFiles(in directoryURL: URL, keeping languageCodes: Set<String>) throws {
+        let fileURLs = try FileManager.default.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: nil)
+        for fileURL in fileURLs where fileURL.pathExtension == "json" && !languageCodes.contains(fileURL.deletingPathExtension().lastPathComponent) {
+            try FileManager.default.removeItem(at: fileURL)
+        }
     }
 }

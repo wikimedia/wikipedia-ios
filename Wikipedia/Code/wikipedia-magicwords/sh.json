@@ -5,7 +5,8 @@
       "pocetna_linija",
       "baseline",
       "početna_linija",
-      "osnova"
+      "osnova",
+      "основа"
     ],
     "name" : "img_baseline"
   },
@@ -15,7 +16,9 @@
       "obrub",
       "border",
       "ivica",
-      "oivičeno"
+      "oivičeno",
+      "ивица",
+      "оивичено"
     ],
     "name" : "img_border"
   },
@@ -23,7 +26,8 @@
     "aliases" : [
       "dno",
       "bottom",
-      "dugme"
+      "dugme",
+      "дно"
     ],
     "name" : "img_bottom"
   },
@@ -33,7 +37,9 @@
       "c",
       "središte",
       "center",
-      "centre"
+      "centre",
+      "центар",
+      "ц"
     ],
     "name" : "img_center"
   },
@@ -43,7 +49,9 @@
       "ram",
       "frame",
       "framed",
-      "enframed"
+      "enframed",
+      "оквир",
+      "рам"
     ],
     "name" : "img_framed"
   },
@@ -53,7 +61,11 @@
       "bez_okvira",
       "frameless",
       "bezrama",
-      "bez_rama"
+      "bez_rama",
+      "безоквира",
+      "без_оквира",
+      "безрама",
+      "без_рама"
     ],
     "name" : "img_frameless"
   },
@@ -62,7 +74,10 @@
       "lijevo",
       "levo",
       "left",
-      "l"
+      "l",
+      "лево",
+      "лијево",
+      "л"
     ],
     "name" : "img_left"
   },
@@ -70,7 +85,8 @@
     "aliases" : [
       "sredina",
       "middle",
-      "pola"
+      "pola",
+      "средина"
     ],
     "name" : "img_middle"
   },
@@ -79,7 +95,9 @@
       "n",
       "ništa",
       "bez",
-      "none"
+      "none",
+      "без",
+      "н"
     ],
     "name" : "img_none"
   },
@@ -87,7 +105,9 @@
     "aliases" : [
       "desno",
       "right",
-      "d"
+      "d",
+      "десно",
+      "д"
     ],
     "name" : "img_right"
   },
@@ -97,7 +117,9 @@
       "text-bottom",
       "tekst-dugme",
       "sredinateksta",
-      "sredina_teksta"
+      "sredina_teksta",
+      "срединатекста",
+      "средина_текста"
     ],
     "name" : "img_text_bottom"
   },
@@ -106,8 +128,10 @@
       "vrh_teksta",
       "tekst_vrh",
       "text-top",
+      "tekst-vrh",
       "vrhteksta",
-      "tekst-vrh"
+      "врхтекста",
+      "врх_текста"
     ],
     "name" : "img_text_top"
   },
@@ -117,14 +141,17 @@
       "minijatura",
       "thumb",
       "thumbnail",
-      "umanjeno"
+      "umanjeno",
+      "мини",
+      "умањено"
     ],
     "name" : "img_thumbnail"
   },
   {
     "aliases" : [
       "vrh",
-      "top"
+      "top",
+      "врх"
     ],
     "name" : "img_top"
   },
@@ -139,7 +166,10 @@
       "upright",
       "upright=$1",
       "upright $1",
-      "uspravno $1"
+      "uspravno $1",
+      "усправно",
+      "усправно=$1",
+      "усправно_$1"
     ],
     "name" : "img_upright"
   },
@@ -147,23 +177,26 @@
     "aliases" : [
       "odjeljak",
       "sub",
-      "pod",
       "ind",
-      "potpis"
+      "potpis",
+      "pod",
+      "под"
     ],
     "name" : "img_sub"
   },
   {
     "aliases" : [
+      "natpis",
+      "eks",
       "super",
       "sup",
-      "natpis",
-      "eks"
+      "супер"
     ],
     "name" : "img_super"
   },
   {
     "aliases" : [
+      "алт=$1",
       "alt=$1"
     ],
     "name" : "img_alt"
@@ -176,7 +209,9 @@
       "Image",
       "Slika",
       "ДТ",
-      "Датотека"
+      "Датотека",
+      "Слика",
+      "Фотографија"
     ],
     "name" : "file_namespace"
   }
