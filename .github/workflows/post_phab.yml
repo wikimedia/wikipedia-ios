@@ -3,9 +3,11 @@ name: Post to Phabricator
 # pull_request_target gives the secrets to pull requests from forks. pull_request does not.
 # This is safe only while the job does not check out or run code from the pull request.
 # Pass all pull request data through env. Do not put it directly in the script.
+# edited, reopened and synchronize only run the check of the Phabricator field, so that
+# a corrected description clears the failure and a new commit keeps it.
 on:
   pull_request_target:
-    types: [opened, closed, ready_for_review]
+    types: [opened, closed, ready_for_review, edited, reopened, synchronize]
 
 permissions: {}
 
@@ -14,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Post to Phabricator when pull request is opened, closed or marked ready for review
+      if: contains(fromJSON('["opened", "closed", "ready_for_review"]'), github.event.action)
       env:
         PR_BODY: ${{ github.event.pull_request.body }}
         PR_URL: ${{ github.event.pull_request._links.html.href }}
@@ -96,3 +99,20 @@ jobs:
         done
         exit ${failed:-0}
         }
+
+    # The description must keep the "Phabricator:" field of the template: with a task,
+    # with "N/A" or empty. A "Bug: T12345" line counts too. The automated pull requests
+    # (TranslateWiki imports, release merge backs) have no description to fill in.
+    - name: Fail when the pull request has no Phabricator field
+      if: >-
+        github.event.action != 'closed' &&
+        !contains(fromJSON('["translatewiki", "wmf-apps-ci"]'), github.event.pull_request.user.login)
+      env:
+        PR_BODY: ${{ github.event.pull_request.body }}
+      run: |
+        if ! printf '%s' "$PR_BODY" | grep --quiet --ignore-case --extended-regexp \
+            --regexp='\*{0,2}Phabricator:\*{0,2}[[:space:]]*((https?://)?(phabricator\.wikimedia\.org/)?T[0-9]+|N/A|$)' \
+            --regexp='^Bug:[[:space:]]*T[0-9]+'; then
+          echo "::error::This pull request has no \"Phabricator:\" field that the workflow can read. Add \"**Phabricator:** T12345\" (task URL or ID) to the description, or \"**Phabricator:** N/A\" if there is no task."
+          exit 1
+        fi
