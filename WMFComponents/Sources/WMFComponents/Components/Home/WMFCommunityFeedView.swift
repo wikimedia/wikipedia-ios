@@ -211,7 +211,7 @@ struct WMFCommunityFeedView: View {
                 moduleView(module, page: page)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func moduleView(_ module: WMFCommunityModule, page: WMFHomeCommunityViewModel) -> some View {
@@ -286,7 +286,7 @@ struct WMFCommunityFeedView: View {
             .padding(.horizontal, Self.horizontalPadding)
         case .pictureOfDay:
             if let pictureOfDay = page.pictureOfDay {
-                // Edge to edge on a phone. On iPad it is inset and rounded, like the featured article image.
+                // Edge to edge on compact width. On regular width it is inset and rounded, like the featured article image.
                 Button {
                     onTapPictureOfTheDay(page.feedDate)
                 } label: {
@@ -668,6 +668,7 @@ private struct WMFFeaturedArticleCard: View {
     let article: WMFFeedArticle
     let theme: WMFTheme
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @StateObject private var imageViewModel = WMFCommunityImageLoader()
 
     var body: some View {
@@ -677,7 +678,7 @@ private struct WMFFeaturedArticleCard: View {
                 // aspect fill reports its full width and pushes the whole card off screen.
                 Color.clear
                     .frame(maxWidth: .infinity)
-                    .frame(height: WMFCommunityFeedMetrics.featuredArticleImageHeight)
+                    .communityImageSize(compactHeight: WMFCommunityFeedMetrics.featuredArticleImageHeight, isRegularWidth: horizontalSizeClass == .regular)
                     .overlay {
                         Image(uiImage: uiImage)
                             .resizable()
@@ -776,6 +777,7 @@ private struct WMFPictureOfTheDayCard: View {
     let caption: String?
     let theme: WMFTheme
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @StateObject private var imageViewModel = WMFCommunityImageLoader()
 
     var body: some View {
@@ -803,7 +805,7 @@ private struct WMFPictureOfTheDayCard: View {
             if let uiImage = imageViewModel.uiImage {
                 Color.clear
                     .frame(maxWidth: .infinity)
-                    .frame(height: WMFCommunityFeedMetrics.pictureOfTheDayHeight)
+                    .communityImageSize(compactHeight: WMFCommunityFeedMetrics.pictureOfTheDayHeight, isRegularWidth: horizontalSizeClass == .regular)
                     .overlay {
                         Image(uiImage: uiImage)
                             .resizable()
@@ -813,7 +815,7 @@ private struct WMFPictureOfTheDayCard: View {
             } else {
                 Color(uiColor: theme.midBackground)
                     .frame(maxWidth: .infinity)
-                    .frame(height: WMFCommunityFeedMetrics.pictureOfTheDayHeight)
+                    .communityImageSize(compactHeight: WMFCommunityFeedMetrics.pictureOfTheDayHeight, isRegularWidth: horizontalSizeClass == .regular)
             }
         }
         .task(id: imageSource.source) {
@@ -845,6 +847,22 @@ enum WMFCommunityFeedMetrics {
     static let featuredArticleImageHeight: CGFloat = 200
     static let newsCardHeight: CGFloat = 200
     static let pictureOfTheDayHeight: CGFloat = 300
+    /// On regular width a module spans the whole feed, so the featured article image and the
+    /// Picture of the day take this width-to-height ratio instead of a fixed height.
+    static let regularWidthImageAspectRatio: CGFloat = 16 / 9
+}
+
+private extension View {
+    /// The height of a feed image. On compact width it is fixed. On regular width it follows the
+    /// card's width, so a full-width image is not cropped to a thin band.
+    @ViewBuilder
+    func communityImageSize(compactHeight: CGFloat, isRegularWidth: Bool) -> some View {
+        if isRegularWidth {
+            aspectRatio(WMFCommunityFeedMetrics.regularWidthImageAspectRatio, contentMode: .fit)
+        } else {
+            frame(height: compactHeight)
+        }
+    }
 }
 
 private extension WMFCommunityModule {
