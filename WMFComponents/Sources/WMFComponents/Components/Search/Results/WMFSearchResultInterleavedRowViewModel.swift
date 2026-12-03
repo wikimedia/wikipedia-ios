@@ -100,6 +100,32 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
 
     // MARK: - Presentation
 
+    /// The first line of the description, or nil when there is none. An empty description is none, so the card
+    /// does not leave a blank line under the title.
+    var displayedDescription: String? {
+        guard let description = result.displayedDescription?.trimmingCharacters(in: .whitespacesAndNewlines), !description.isEmpty else {
+            return nil
+        }
+        return description
+    }
+
+    private var hasExtract: Bool {
+        guard let extract = result.extract else { return false }
+        return !extract.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The section line names the section the extract comes from, so a result with no extract, such as an article
+    /// with an empty lead, has none. It shows its description under the title, as a result of the search without
+    /// the interleaved treatment does, and nothing more if it has no description.
+    var showsSectionRow: Bool {
+        hasExtract
+    }
+
+    /// "Read in article" invites the reader to continue the extract, so a result with no extract has none.
+    var showsReadInArticle: Bool {
+        hasExtract
+    }
+
     /// The section the extract comes from. A result without one comes from the lead section.
     var displayedSectionTitle: String {
         guard let sectionTitle = result.sectionTitle, !sectionTitle.isEmpty else {
@@ -156,14 +182,16 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     /// VoiceOver merges the labels of the children.
     var accessibilityText: AttributedString {
         var parts = [result.title]
-        if let description = result.description {
-            parts.append(description)
+        if let displayedDescription {
+            parts.append(displayedDescription)
         }
-        parts.append(displayedSectionTitle)
-        if let extract = result.extract, !extract.isEmpty {
+        if showsSectionRow, let extract = result.extract {
+            parts.append(displayedSectionTitle)
             parts.append(extract)
         }
-        parts.append(localizedStrings.readInArticleTitle)
+        if showsReadInArticle {
+            parts.append(localizedStrings.readInArticleTitle)
+        }
         parts.append(contentsOf: [contributorsText, referencesText, lastUpdatedAccessibilityText].compactMap { $0 })
 
         var text = AttributedString(parts.joined(separator: ", "))

@@ -33,11 +33,13 @@ struct WMFSearchResultInterleavedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: WMFSpacing.small) {
             header
-            if let extract = result.extract, !extract.isEmpty {
+            if rowViewModel.showsSectionRow, let extract = result.extract {
                 divider
                 extractText(extract)
             }
-            readInArticle
+            if rowViewModel.showsReadInArticle {
+                readInArticle
+            }
             if rowViewModel.showsAttributionRow {
                 divider
                 attributionRow
@@ -62,15 +64,17 @@ struct WMFSearchResultInterleavedCard: View {
                     .font(Font(WMFFont.for(.boldCallout)))
                     .foregroundStyle(Color(theme.text))
                     .lineLimit(2)
-                if let displayedDescription = result.displayedDescription {
+                if let displayedDescription = rowViewModel.displayedDescription {
                     Text(displayedDescription)
                         .font(Font(WMFFont.for(.subheadline)))
                         .foregroundStyle(Color(theme.secondaryText))
                         .lineLimit(1)
                 }
-                
-                sectionRow
-                    .padding(.top, WMFSpacing.xSmall)
+
+                if rowViewModel.showsSectionRow {
+                    sectionRow
+                        .padding(.top, WMFSpacing.xSmall)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
