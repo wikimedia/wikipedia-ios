@@ -1,17 +1,15 @@
 import Foundation
-import Combine
 
 /// **THIS IS NOT PART OF THE MAIN APP - IT'S A COMMAND LINE UTILITY**
 
-let count = CommandLine.arguments.count
-guard count > 1 else {
-    abort()
+guard CommandLine.arguments.count > 1 else {
+    print("Usage: languages <path to the wikipedia-ios project folder>")
+    exit(1)
 }
 
-let path = CommandLine.arguments[1]
-let utility = WikipediaLanguageCommandLineUtility(path: path)
-utility.run {
-    exit(0)
+do {
+    try await WikipediaLanguageCommandLineUtility(path: CommandLine.arguments[1]).run()
+} catch {
+    print("Error: \(error)")
+    exit(1)
 }
-
-dispatchMain()
