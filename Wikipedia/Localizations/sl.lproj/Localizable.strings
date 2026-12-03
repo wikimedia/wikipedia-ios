@@ -523,6 +523,8 @@
 "home-community-error-title" = "Vsebine ni bilo mogoče naložiti";
 "home-community-more-on-this-day" = "VEč na ta dan";
 "home-community-more-top-read" = "Več najbolj branega";
+"home-community-news-story-carousel-hint" = "Odpre zgodbo s članki. S tremi prsti podrsajte levo ali desno, da se premaknete na druge zgodbe.";
+"home-community-news-story-hint" = "Odpre zgodbo s članki.";
 "home-community-picture-of-the-day-hint" = "Odpre sliko v celozaslonskem načinu, skupaj z njenim opisom in licenco.";
 "home-community-see-past-content" = "Oglejte si preteklo vsebino skupnosti";
 "home-community-tab-title" = "Skupnost";
@@ -963,7 +965,7 @@
 "search-field-placeholder-text" = "Preiščite Wikipedijo";
 "search-interleaved-info-experiment" = "To je eksperiment, ki nam bo pomagal izboljšati iskanje.";
 "search-interleaved-info-summary" = "Nekateri zadetki vključujejo odlomke iz člankov, ki so jih ljudje raziskovali, napisali in urejali, pri čemer je vsak od dnjih podprt z navedenimi viri, ki jih lahko preverite.";
-"search-interleaved-info-turn-off" = "IZklopi možnost";
+"search-interleaved-info-turn-off" = "Izklopi možnost";
 "search-interleaved-results-feedback-question" = "Je ta rezultat relevanten?";
 "search-interleaved-results-feedback-thumbs-down-accessibility" = "Ne";
 "search-interleaved-results-feedback-thumbs-up-accessibility" = "Da";
