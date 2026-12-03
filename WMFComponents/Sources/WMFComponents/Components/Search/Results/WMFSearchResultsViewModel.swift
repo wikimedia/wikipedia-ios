@@ -219,8 +219,13 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         fulfillPendingAccessibilityFocusRequest()
     }
 
-    /// Replaces the list with a spinner until `showResults` or `showEmptyState` is called.
-    public func showLoading() {
+    /// Replaces the list with placeholders until `showResults` or `showEmptyState` is called.
+    /// - Parameter project: The project being searched, so the language of the placeholders and the header above them follows the search that is loading.
+    public func showLoading(project: WMFProject? = nil) {
+        if let project {
+            self.project = project
+            isRightToLeft = project.isRTL
+        }
         results = []
         interleavedRowViewModels = [:]
         emptyState = nil
@@ -263,6 +268,11 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     /// the results, so it does not move them after they render.
     var showsInterleavedHeader: Bool {
         rowStyle == .interleaved && !results.isEmpty && interleavedInfoAction != nil
+    }
+
+    /// The same row shows while the first results load, so it does not appear after them. Only the interleaved treatment shows a loading state.
+    var showsInterleavedHeaderWhileLoading: Bool {
+        isLoading && interleavedInfoAction != nil
     }
 
     var betaLabel: String {

@@ -19,9 +19,15 @@ public struct WMFSearchResultsView: View {
             Color(theme.paperBackground)
                 .ignoresSafeArea()
             if viewModel.isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.top, viewModel.topPadding)
+                VStack(spacing: 0) {
+                    if viewModel.showsInterleavedHeaderWhileLoading {
+                        WMFSearchResultsInterleavedHeader(viewModel: viewModel)
+                            // Measured against the list: its header sits this far lower than the top of the content.
+                            .padding(.top, WMFSpacing.xSmall)
+                    }
+                    WMFSemanticSearchInterleavedResultShimmer(horizontalPadding: viewModel.horizontalPadding, isRightToLeft: viewModel.isRightToLeft)
+                }
+                .padding(.top, viewModel.topPadding)
             } else if let emptyState = viewModel.emptyState, !viewModel.showsSemanticSearchEntryPointInsteadOfEmptyState {
                 WMFEmptyView(viewModel: emptyViewModel(for: emptyState), type: .noItems, isScrollable: true)
                     .padding(.top, viewModel.topPadding)

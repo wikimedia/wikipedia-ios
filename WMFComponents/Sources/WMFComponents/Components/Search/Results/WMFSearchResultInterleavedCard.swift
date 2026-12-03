@@ -14,8 +14,9 @@ struct WMFSearchResultInterleavedCard: View {
     let isRightToLeft: Bool
 
     @Environment(\.displayScale) private var displayScale
-    /// The height of the spinner that stands in for the extract. It scales with the text size, as the extract does.
-    @ScaledMetric(relativeTo: .subheadline) private var extractPlaceholderHeight: CGFloat = 150
+    /// The size of the block that stands in for the counts while they load: about one line of text, and about as wide as the counts.
+    @ScaledMetric(relativeTo: .caption) private var attributionPlaceholderHeight: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption) private var attributionPlaceholderWidth: CGFloat = 180
 
     private static let thumbnailSize: CGFloat = 52
     private static let extractLineLimit = 8
@@ -41,8 +42,7 @@ struct WMFSearchResultInterleavedCard: View {
             }
             if rowViewModel.isLoadingExtract {
                 divider
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: extractPlaceholderHeight, alignment: .center)
+                WMFShimmerTextLines()
             }
             if rowViewModel.showsReadInArticle {
                 readInArticle
@@ -137,9 +137,8 @@ struct WMFSearchResultInterleavedCard: View {
     private var attributionLabels: some View {
         switch rowViewModel.attributionState {
         case .loading:
-            // Invisible, but as tall as a loaded label, so the card does not grow when the counts arrive.
-            attributionLabel(symbol: .person2Fill, text: " ")
-                .hidden()
+            WMFShimmerView(cornerRadius: WMFCornerRadius.small)
+                .frame(width: attributionPlaceholderWidth, height: attributionPlaceholderHeight)
         case .loaded:
             if let contributorsText = rowViewModel.contributorsText {
                 attributionLabel(symbol: .person2Fill, text: contributorsText)
@@ -185,11 +184,12 @@ struct WMFSearchResultInterleavedCard: View {
 
     private var thumbnailView: some View {
         ZStack {
-            Color(theme.paperBackground)
             if let thumbnail {
                 Image(uiImage: thumbnail)
                     .resizable()
                     .scaledToFill()
+            } else {
+                WMFShimmerView(cornerRadius: 0)
             }
         }
         .frame(width: Self.thumbnailSize, height: Self.thumbnailSize)

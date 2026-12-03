@@ -120,6 +120,20 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isLoading)
     }
 
+    func testShowLoadingTakesTheLanguageOfTheSearchThatLoads() {
+        let viewModel = makeViewModel(recorder: Recorder())
+        viewModel.showResults([makeResult("Cat")], searchTerm: "cat", project: englishProject)
+        XCTAssertFalse(viewModel.isRightToLeft)
+
+        viewModel.showLoading(project: .wikipedia(WMFLanguage(languageCode: "ar", languageVariantCode: nil)))
+
+        XCTAssertEqual(viewModel.languageCode, "ar")
+        XCTAssertTrue(viewModel.isRightToLeft)
+
+        viewModel.showLoading()
+        XCTAssertEqual(viewModel.languageCode, "ar", "A call without a project keeps the language")
+    }
+
     func testInterleavedListKeepsOneRowViewModelPerResultUntilItIsReplaced() {
         let viewModel = makeViewModel(recorder: Recorder())
         let cat = makeResult("Cat")
