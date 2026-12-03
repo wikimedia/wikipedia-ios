@@ -1177,6 +1177,12 @@
 "search-button-accessibility-label" = "البحث في ويكيبيديا";
 "search-clear-title" = "مسح";
 "search-field-placeholder-text" = "البحث في ويكيبيديا";
+"search-interleaved-info-experiment" = "هذه تجربة لمساعدتنا على تحسين تجربة البحث.";
+"search-interleaved-info-summary" = "تتضمن بعض النتائج مقاطع مستمدة من مقالات بحث فيها أشخاص وكتبوها وحرروها، ويستند كل مقطع منها إلى مصادر موثّقة يمكنك الاطلاع عليها والتحقق منها.";
+"search-interleaved-info-turn-off" = "إيقاف الميزة";
+"search-interleaved-results-feedback-question" = "هل هذه النتيجة ذات صلة؟";
+"search-interleaved-results-info-accessibility-label" = "حول هذه النتائج";
+"search-interleaved-results-lead-section" = "المقدمة";
 "search-recent-clear-confirmation-heading" = "إزالة كل عمليات البحث الأخيرة؟";
 "search-recent-clear-confirmation-sub-heading" = "لا يمكن التراجع عن هذا الفعل!";
 "search-recent-clear-delete-all" = "حذف الكل";
@@ -1249,6 +1255,7 @@
 "settings-primary-language-details" = "اللغة الأولى في هذه القائمة هي اللغة الأساسية للتطبيق";
 "settings-search-footer-text" = "عيِّن التطبيق لفتحه على علامة التبويب بحث بدلا من علامة التبويب استكشاف";
 "settings-search-footer-text-home" = "اضبط التطبيق ليفتح على علامة تبويب البحث بدلاً من علامة تبويب الصفحة الرئيسية";
+"settings-search-interleaved-results-subtitle" = "تتضمن بعض النتائج مقتطفات من مقالات بحث فيها أشخاص وكتبوها وحرروها.";
 "settings-search-open-app-on-search" = "افتح التطبيق على تبويب البحث";
 "settings-search-semantic-search-subtitle" = "انتقل مباشرةً إلى المقطع ذي الصلة";
 "settings-search-semantic-search-title" = "البحث داخل المقالات";

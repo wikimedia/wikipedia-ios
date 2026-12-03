@@ -102,6 +102,8 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
 
     private var searchTerm: String?
     private var lastSearchSiteURL: URL?
+    /// True when the last search ran as the interleaved list.
+    private var lastSearchIsInterleaved = false
     private var _siteURL: URL?
     private var searchTask: Task<Void, Never>?
 
@@ -295,6 +297,9 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
                 view.safeAreaLayoutGuide.trailingAnchor.constraint(equalTo: vc.view.trailingAnchor)
             ])
             vc.didMove(toParent: self)
+            // The bar makes its buttons in `viewWillAppear`. That does not run when the bar comes back while
+            // the search stays active under the Settings screen, so make the buttons here.
+            vc.updateSearchLanguageButtons()
             vc.moveScrollViewToStart()
             vc.view.isHidden = false
             applyScrollEdgeEffect(isLanguageBarVisible: true, to: contentScrollViews)
@@ -372,12 +377,14 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
             instrumentation.logSearchInit(searchTerm: searchTerm, project: project, origin: origin)
         }
         recentSearchTermPendingInit = nil
+        lastSearchIsInterleaved = false
         if let languageCode = siteURL.wmf_languageCode {
             enrollInSemanticSearchExperimentIfNeeded(languageCode: languageCode)
             enrollInSemanticSearchInterleavedExperimentIfNeeded(languageCode: languageCode)
             if takesPartInSemanticSearchExperiment,
                WMFSemanticSearchInterleavedDataController.shared.shouldInterleave(languageCode: languageCode),
                let project = SearchResultsMapper.project(for: siteURL) {
+                lastSearchIsInterleaved = true
                 await performInterleavedSearch(for: searchTerm, siteURL: siteURL, project: project)
                 return
             }
@@ -418,6 +425,32 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
         } catch {
             assertionFailure("Unexpected search error: \(error)")
         }
+    }
+
+    /// Applies the Search settings after the reader comes back from them. The search stays active under the
+    /// Settings screen, so `viewWillAppear` of this view controller does not run on return and the language bar
+    /// must update here.
+    /// The query runs again when the reader changed the toggle of the interleaved results, so the list changes
+    /// to lexical or to interleaved immediately. The query also runs again when the reader removed the language
+    /// bar, because the search then uses the primary language. This also replaces a search that was in progress
+    /// when the reader changed the settings. The new search sends a search init event, so the funnel shows the
+    /// change.
+    func applySearchSettings() {
+        updateLanguageBarVisibility()
+
+        guard isShowingSearchResults, let searchTerm, let lastSearchSiteURL, let siteURL else { return }
+
+        guard lastSearchSiteURL == siteURL else {
+            search(for: searchTerm)
+            return
+        }
+
+        guard let languageCode = siteURL.wmf_languageCode else { return }
+
+        let interleaves = takesPartInSemanticSearchExperiment && WMFSemanticSearchInterleavedDataController.shared.shouldInterleave(languageCode: languageCode)
+        guard interleaves != lastSearchIsInterleaved else { return }
+
+        search(for: searchTerm)
     }
 
     private lazy var fetcher = WMFSearchFetcher()
