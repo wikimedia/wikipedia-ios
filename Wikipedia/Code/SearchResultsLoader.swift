@@ -71,11 +71,11 @@ extension SearchResultsLoader {
         let fullText: WMFSearchResults?
     }
 
-    /// - Parameter includesExtracts: Asks for the lead section of each article, for the rows that show it.
-    func fetchRawResults(for searchTerm: String, siteURL: URL, resultLimit: UInt, fullTextSearchThreshold: Int, includesExtracts: Bool = false) async throws -> RawOutcome {
+    /// - Parameter includesSnippets: Asks the full text search for the snippet and section title of each article, for the rows that show them.
+    func fetchRawResults(for searchTerm: String, siteURL: URL, resultLimit: UInt, fullTextSearchThreshold: Int, includesSnippets: Bool = false) async throws -> RawOutcome {
         let prefixResults: WMFSearchResults
         do {
-            prefixResults = try await fetcher.fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, includesExtracts: includesExtracts)
+            prefixResults = try await fetcher.fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, includesSnippets: includesSnippets)
         } catch let error as CancellationError {
             throw error
         } catch {
@@ -90,7 +90,7 @@ extension SearchResultsLoader {
         try Task.checkCancellation()
 
         do {
-            let fullTextResults = try await fetcher.fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, fullTextSearch: true, appendToPreviousResults: nil, includesExtracts: includesExtracts)
+            let fullTextResults = try await fetcher.fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, fullTextSearch: true, appendToPreviousResults: nil, includesSnippets: includesSnippets)
             return RawOutcome(prefix: prefixResults, fullText: fullTextResults)
         } catch let error as CancellationError {
             throw error
@@ -104,12 +104,12 @@ extension SearchResultsLoader {
 }
 
 extension WMFSearchFetcher {
-    func fetchArticles(forSearchTerm searchTerm: String, siteURL: URL, resultLimit: UInt, fullTextSearch: Bool = false, appendToPreviousResults previousResults: WMFSearchResults? = nil, includesExtracts: Bool = false) async throws -> WMFSearchResults {
+    func fetchArticles(forSearchTerm searchTerm: String, siteURL: URL, resultLimit: UInt, fullTextSearch: Bool = false, appendToPreviousResults previousResults: WMFSearchResults? = nil, includesSnippets: Bool = false) async throws -> WMFSearchResults {
         try Task.checkCancellation()
         return try await withTaskCancellationHandler {
             do {
                 return try await withCheckedThrowingContinuation { continuation in
-                    fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, fullTextSearch: fullTextSearch, appendToPreviousResults: previousResults, includesExtracts: includesExtracts, failure: { error in
+                    fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, fullTextSearch: fullTextSearch, appendToPreviousResults: previousResults, includesSnippets: includesSnippets, failure: { error in
                         continuation.resume(throwing: error)
                     }, success: { results in
                         continuation.resume(returning: results)
@@ -192,7 +192,7 @@ struct SemanticSearchInterleavedLoader {
                     siteURL: siteURL,
                     resultLimit: UInt(WMFSemanticSearchInterleavedConfiguration.lexicalResultsLimit),
                     fullTextSearchThreshold: WMFSemanticSearchInterleavedConfiguration.fullTextThreshold,
-                    includesExtracts: true)
+                    includesSnippets: true)
             } catch let error as CancellationError {
                 throw error
             } catch {
@@ -239,7 +239,10 @@ struct SemanticSearchInterleavedLoader {
                 prefix: rawLexical?.prefix.prefixSearchID,
                 fullText: rawLexical?.fullText?.fullTextSearchID,
                 semantic: semanticAnswered?.searchID),
-            lexicalResultsByPageID: Dictionary(lexicalResults.map { ($0.articleID, $0) }, uniquingKeysWith: { first, _ in first }),
+            // A page in both lists keeps the full text result, because only that one has a snippet.
+            lexicalResultsByPageID: Dictionary(lexicalResults.map { ($0.articleID, $0) }, uniquingKeysWith: { first, second in
+                (first.snippet?.isEmpty == false || second.snippet == nil) ? first : second
+            }),
             semanticResultsByPageID: Dictionary(semanticResults.map { ($0.pageID, $0) }, uniquingKeysWith: { first, _ in first }),
             redirectMappings: redirectMappings)
     }

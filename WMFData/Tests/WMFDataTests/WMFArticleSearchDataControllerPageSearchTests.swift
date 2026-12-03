@@ -115,6 +115,60 @@ final class WMFArticleSearchDataControllerPageSearchTests: XCTestCase {
         }
     }
 
+    // MARK: - Snippets
+
+    func testFullTextSearchAsksForSnippetAndSectionTitleInsteadOfExtracts() async throws {
+        let service = CapturingSearchService()
+        let controller = WMFArticleSearchDataController(basicService: service)
+
+        _ = try await controller.searchPages(term: "cat", project: enProject, limit: 6, fullText: true, includesSnippets: true)
+
+        let parameters = try XCTUnwrap(service.capturedParameters.first)
+        XCTAssertEqual(parameters["gsrprop"] as? String, "redirecttitle|snippet|sectiontitle")
+        XCTAssertNil(parameters["exintro"])
+        XCTAssertNil(parameters["exchars"])
+        XCTAssertFalse((parameters["prop"] as? String ?? "").contains("extracts"))
+    }
+
+    func testFullTextSearchWithoutSnippetsAsksOnlyForRedirects() async throws {
+        let service = CapturingSearchService()
+        let controller = WMFArticleSearchDataController(basicService: service)
+
+        _ = try await controller.searchPages(term: "cat", project: enProject, limit: 6, fullText: true)
+
+        XCTAssertEqual(try XCTUnwrap(service.capturedParameters.first)["gsrprop"] as? String, "redirecttitle")
+    }
+
+    func testPrefixSearchNeverAsksForSnippets() async throws {
+        let service = CapturingSearchService()
+        let controller = WMFArticleSearchDataController(basicService: service)
+
+        _ = try await controller.searchPages(term: "cat", project: enProject, limit: 6, fullText: false, includesSnippets: true)
+
+        let parameters = try XCTUnwrap(service.capturedParameters.first)
+        XCTAssertNil(parameters["gsrprop"])
+        XCTAssertEqual(parameters["generator"] as? String, "prefixsearch")
+    }
+
+    func testSearchPagesDecodesSnippetAndSectionTitle() async throws {
+        let json = """
+        {"query":{"pages":[
+            {"pageid":1,"ns":0,"title":"Cat","index":1,"snippet":"The cat is a mammal","sectiontitle":"Behavior"},
+            {"pageid":2,"ns":0,"title":"Dog","index":2,"snippet":"","sectiontitle":""},
+            {"pageid":3,"ns":0,"title":"Fox","index":3}
+        ]}}
+        """
+        let controller = WMFArticleSearchDataController(basicService: CapturingSearchService(json: json))
+
+        let results = try await controller.searchPages(term: "cat", project: enProject, limit: 6, fullText: true, includesSnippets: true).results
+
+        XCTAssertEqual(results[0].snippet, "The cat is a mammal")
+        XCTAssertEqual(results[0].sectionTitle, "Behavior")
+        XCTAssertEqual(results[1].snippet, "")
+        XCTAssertNil(results[2].snippet)
+        XCTAssertNil(results[2].sectionTitle)
+    }
+
     // MARK: - Nearby search
 
     func testSearchNearbySortsByDistance() async throws {

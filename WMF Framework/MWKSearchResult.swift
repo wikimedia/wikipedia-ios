@@ -20,6 +20,10 @@ public class MWKSearchResult: NSObject, NSSecureCoding, NSCopying {
     fileprivate let storedDisplayTitleHTML: String?
     public let wikidataDescription: String?
     public let extract: String?
+    /// The snippet of a full text search, as HTML. Nil when the search did not ask for it.
+    public let snippet: String?
+    /// The title of the section the snippet comes from.
+    public let sectionTitle: String?
     public private(set) var thumbnailURL: URL?
     public let index: NSNumber?
     public let titleNamespace: NSNumber?
@@ -37,7 +41,7 @@ public class MWKSearchResult: NSObject, NSSecureCoding, NSCopying {
         return displayTitle
     }
 
-    public init(articleID: Int, revID: Int, title: String?, displayTitle: String?, displayTitleHTML: String?, wikidataDescription: String?, extract: String?, thumbnailURL: URL?, index: NSNumber?, titleNamespace: NSNumber?, location: CLLocation?) {
+    public init(articleID: Int, revID: Int, title: String?, displayTitle: String?, displayTitleHTML: String?, wikidataDescription: String?, extract: String?, thumbnailURL: URL?, index: NSNumber?, titleNamespace: NSNumber?, location: CLLocation?, snippet: String? = nil, sectionTitle: String? = nil) {
         self.articleID = articleID
         self.revID = revID
         self.title = title
@@ -45,6 +49,8 @@ public class MWKSearchResult: NSObject, NSSecureCoding, NSCopying {
         self.storedDisplayTitleHTML = displayTitleHTML
         self.wikidataDescription = wikidataDescription
         self.extract = extract
+        self.snippet = snippet
+        self.sectionTitle = sectionTitle
         self.thumbnailURL = thumbnailURL
         self.index = index
         self.titleNamespace = titleNamespace
@@ -62,6 +68,8 @@ public class MWKSearchResult: NSObject, NSSecureCoding, NSCopying {
         storedDisplayTitleHTML = displayTitleHTML
         wikidataDescription = result.description
         extract = result.extract.map { ($0 as NSString).wmf_summaryFromText() }
+        snippet = result.snippet
+        sectionTitle = result.sectionTitle
         thumbnailURL = result.thumbnailURL
         index = result.index.map { NSNumber(value: $0) }
         titleNamespace = NSNumber(value: result.namespace)
@@ -123,7 +131,7 @@ public class MWKSearchResult: NSObject, NSSecureCoding, NSCopying {
 
     /// The Mantle model conformed to NSCopying. The copy is shallow, as the Mantle copy was.
     public func copy(with zone: NSZone? = nil) -> Any {
-        let copy = MWKSearchResult(articleID: articleID, revID: revID, title: title, displayTitle: displayTitle, displayTitleHTML: storedDisplayTitleHTML, wikidataDescription: wikidataDescription, extract: extract, thumbnailURL: thumbnailURL, index: index, titleNamespace: titleNamespace, location: location)
+        let copy = MWKSearchResult(articleID: articleID, revID: revID, title: title, displayTitle: displayTitle, displayTitleHTML: storedDisplayTitleHTML, wikidataDescription: wikidataDescription, extract: extract, thumbnailURL: thumbnailURL, index: index, titleNamespace: titleNamespace, location: location, snippet: snippet, sectionTitle: sectionTitle)
         copy.viewCounts = viewCounts
         copy.geoDimension = geoDimension
         copy.geoType = geoType
@@ -142,6 +150,8 @@ public class MWKSearchResult: NSObject, NSSecureCoding, NSCopying {
         static let displayTitleHTML = "displayTitleHTML"
         static let wikidataDescription = "wikidataDescription"
         static let extract = "extract"
+        static let snippet = "snippet"
+        static let sectionTitle = "sectionTitle"
         static let thumbnailURL = "thumbnailURL"
         static let index = "index"
         static let titleNamespace = "titleNamespace"
@@ -159,6 +169,8 @@ public class MWKSearchResult: NSObject, NSSecureCoding, NSCopying {
         storedDisplayTitleHTML = coder.decodeObject(of: NSString.self, forKey: Key.displayTitleHTML) as String?
         wikidataDescription = coder.decodeObject(of: NSString.self, forKey: Key.wikidataDescription) as String?
         extract = coder.decodeObject(of: NSString.self, forKey: Key.extract) as String?
+        snippet = coder.decodeObject(of: NSString.self, forKey: Key.snippet) as String?
+        sectionTitle = coder.decodeObject(of: NSString.self, forKey: Key.sectionTitle) as String?
         thumbnailURL = coder.decodeObject(of: NSURL.self, forKey: Key.thumbnailURL) as URL?
         index = coder.decodeObject(of: NSNumber.self, forKey: Key.index)
         titleNamespace = coder.decodeObject(of: NSNumber.self, forKey: Key.titleNamespace)
@@ -177,6 +189,8 @@ public class MWKSearchResult: NSObject, NSSecureCoding, NSCopying {
         coder.encode(storedDisplayTitleHTML, forKey: Key.displayTitleHTML)
         coder.encode(wikidataDescription, forKey: Key.wikidataDescription)
         coder.encode(extract, forKey: Key.extract)
+        coder.encode(snippet, forKey: Key.snippet)
+        coder.encode(sectionTitle, forKey: Key.sectionTitle)
         coder.encode(thumbnailURL, forKey: Key.thumbnailURL)
         coder.encode(index, forKey: Key.index)
         coder.encode(titleNamespace, forKey: Key.titleNamespace)
@@ -221,13 +235,13 @@ public final class MWKLocationSearchResult: MWKSearchResult {
         super.init(result: result, languageVariantCode: languageVariantCode)
     }
 
-    init(articleID: Int, revID: Int, title: String?, displayTitle: String?, displayTitleHTML: String?, wikidataDescription: String?, extract: String?, thumbnailURL: URL?, index: NSNumber?, titleNamespace: NSNumber?, location: CLLocation?, distanceFromQueryCoordinates: CLLocationDistance) {
+    init(articleID: Int, revID: Int, title: String?, displayTitle: String?, displayTitleHTML: String?, wikidataDescription: String?, extract: String?, thumbnailURL: URL?, index: NSNumber?, titleNamespace: NSNumber?, location: CLLocation?, distanceFromQueryCoordinates: CLLocationDistance, snippet: String? = nil, sectionTitle: String? = nil) {
         self.distanceFromQueryCoordinates = distanceFromQueryCoordinates
-        super.init(articleID: articleID, revID: revID, title: title, displayTitle: displayTitle, displayTitleHTML: displayTitleHTML, wikidataDescription: wikidataDescription, extract: extract, thumbnailURL: thumbnailURL, index: index, titleNamespace: titleNamespace, location: location)
+        super.init(articleID: articleID, revID: revID, title: title, displayTitle: displayTitle, displayTitleHTML: displayTitleHTML, wikidataDescription: wikidataDescription, extract: extract, thumbnailURL: thumbnailURL, index: index, titleNamespace: titleNamespace, location: location, snippet: snippet, sectionTitle: sectionTitle)
     }
 
     public override func copy(with zone: NSZone? = nil) -> Any {
-        let copy = MWKLocationSearchResult(articleID: articleID, revID: revID, title: title, displayTitle: displayTitle, displayTitleHTML: storedDisplayTitleHTML, wikidataDescription: wikidataDescription, extract: extract, thumbnailURL: thumbnailURL, index: index, titleNamespace: titleNamespace, location: location, distanceFromQueryCoordinates: distanceFromQueryCoordinates)
+        let copy = MWKLocationSearchResult(articleID: articleID, revID: revID, title: title, displayTitle: displayTitle, displayTitleHTML: storedDisplayTitleHTML, wikidataDescription: wikidataDescription, extract: extract, thumbnailURL: thumbnailURL, index: index, titleNamespace: titleNamespace, location: location, distanceFromQueryCoordinates: distanceFromQueryCoordinates, snippet: snippet, sectionTitle: sectionTitle)
         copy.viewCounts = viewCounts
         copy.geoDimension = geoDimension
         copy.geoType = geoType
