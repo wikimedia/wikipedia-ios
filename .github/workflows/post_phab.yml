@@ -21,6 +21,8 @@ jobs:
         PR_BODY: ${{ github.event.pull_request.body }}
         PR_URL: ${{ github.event.pull_request._links.html.href }}
         PR_IS_DRAFT: ${{ github.event.pull_request.draft }}
+        PR_IS_MERGED: ${{ github.event.pull_request.merged }}
+        AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
         ACTION: ${{ github.event.action }}
         ACTOR: ${{ github.actor }}
         MESSAGE_FILE: ${{ runner.temp }}/phab_message.txt
@@ -31,6 +33,11 @@ jobs:
         # newlines or commas. "Bug: T12345" keeps working. "N/A" matches nothing.
         # The Test Steps section is posted when QA can start: on opened (not draft)
         # and on ready_for_review. A draft opening or a closing posts only the link.
+        # Any GitHub account can open a pull request, so the pull requests from outside the
+        # team have limits: they post on opened and on merge only, and their Test Steps go
+        # only on merge, as plain text with a maximum length. A pull request with more than
+        # 10 tasks posts nothing.
+        set -o pipefail
         python3 - <<'PYEOF' | { while IFS= read -r line; do
         import os
         import re
@@ -38,6 +45,10 @@ jobs:
         body = os.environ.get('PR_BODY', '') or ''
         action = os.environ['ACTION']
         is_draft = os.environ.get('PR_IS_DRAFT') == 'true'
+        is_merged = os.environ.get('PR_IS_MERGED') == 'true'
+        maximum_task_count = 10
+        maximum_literal_steps_length = 4000
+        is_team_author = os.environ.get('AUTHOR_ASSOCIATION') in ('OWNER', 'MEMBER', 'COLLABORATOR')
 
         def test_steps(body):
           body = re.sub(r'<!--.*?-->', '', body, flags=re.DOTALL)
@@ -55,9 +66,24 @@ jobs:
           ]
           return steps if meaningful_lines else ''
 
+        # A code block shows the text as it is: no links, no mentions, no images.
+        def literal_block(text):
+          if not text:
+            return ''
+          is_truncated = len(text) > maximum_literal_steps_length
+          text = text[:maximum_literal_steps_length].replace('`' * 3, "'" * 3)
+          block = '\n'.join(['`' * 3, text, '`' * 3])
+          return f'{block}\n(truncated, see the pull request)' if is_truncated else block
+
+        if not is_team_author and action == 'closed' and not is_merged:
+          raise SystemExit(0)
+
         steps = ''
-        if (action == 'opened' and not is_draft) or action == 'ready_for_review':
-          steps = test_steps(body)
+        if is_team_author:
+          if (action == 'opened' and not is_draft) or action == 'ready_for_review':
+            steps = test_steps(body)
+        elif action == 'closed':
+          steps = literal_block(test_steps(body))
 
         if action == 'ready_for_review':
           if not steps:
@@ -79,7 +105,10 @@ jobs:
         ):
           ids.extend(re.findall(r'T(\d+)', section, re.IGNORECASE))
         ids.extend(re.findall(r'^Bug:\s*T(\d+)', body, re.IGNORECASE | re.MULTILINE))
-        for i in dict.fromkeys(ids):
+        ids = list(dict.fromkeys(ids))
+        if len(ids) > maximum_task_count:
+          raise SystemExit(f'::error::This pull request lists {len(ids)} tasks. The maximum is {maximum_task_count}.')
+        for i in ids:
           print(f'T{i}')
         PYEOF
           echo "Processing: $line"
