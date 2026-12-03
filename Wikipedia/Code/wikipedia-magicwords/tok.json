@@ -116,8 +116,9 @@
   },
   {
     "aliases" : [
-      "File",
-      "Image"
+      "sitelen",
+      "Image",
+      "ijo"
     ],
     "name" : "file_namespace"
   }

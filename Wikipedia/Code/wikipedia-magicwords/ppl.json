@@ -1,6 +1,103 @@
 [
   {
     "aliases" : [
+      "borde",
+      "border"
+    ],
+    "name" : "img_border"
+  },
+  {
+    "aliases" : [
+      "abajo",
+      "bottom"
+    ],
+    "name" : "img_bottom"
+  },
+  {
+    "aliases" : [
+      "centro",
+      "centrado",
+      "centrada",
+      "centrar",
+      "center",
+      "centre"
+    ],
+    "name" : "img_center"
+  },
+  {
+    "aliases" : [
+      "marco",
+      "enmarcado",
+      "enmarcada",
+      "frame",
+      "framed",
+      "enframed"
+    ],
+    "name" : "img_framed"
+  },
+  {
+    "aliases" : [
+      "sinmarco",
+      "sin_enmarcar",
+      "sinenmarcar",
+      "frameless"
+    ],
+    "name" : "img_frameless"
+  },
+  {
+    "aliases" : [
+      "izquierda",
+      "izda",
+      "izq",
+      "left"
+    ],
+    "name" : "img_left"
+  },
+  {
+    "aliases" : [
+      "medio",
+      "middle"
+    ],
+    "name" : "img_middle"
+  },
+  {
+    "aliases" : [
+      "no",
+      "ninguna",
+      "ninguno",
+      "nada",
+      "none"
+    ],
+    "name" : "img_none"
+  },
+  {
+    "aliases" : [
+      "derecha",
+      "der",
+      "dcha",
+      "right"
+    ],
+    "name" : "img_right"
+  },
+  {
+    "aliases" : [
+      "miniaturadeimagen",
+      "miniatura",
+      "mini",
+      "thumb",
+      "thumbnail"
+    ],
+    "name" : "img_thumbnail"
+  },
+  {
+    "aliases" : [
+      "arriba",
+      "top"
+    ],
+    "name" : "img_top"
+  },
+  {
+    "aliases" : [
       "alt=$1"
     ],
     "name" : "img_alt"
@@ -10,63 +107,6 @@
       "baseline"
     ],
     "name" : "img_baseline"
-  },
-  {
-    "aliases" : [
-      "border"
-    ],
-    "name" : "img_border"
-  },
-  {
-    "aliases" : [
-      "bottom"
-    ],
-    "name" : "img_bottom"
-  },
-  {
-    "aliases" : [
-      "center",
-      "centre"
-    ],
-    "name" : "img_center"
-  },
-  {
-    "aliases" : [
-      "frame",
-      "framed",
-      "enframed"
-    ],
-    "name" : "img_framed"
-  },
-  {
-    "aliases" : [
-      "frameless"
-    ],
-    "name" : "img_frameless"
-  },
-  {
-    "aliases" : [
-      "left"
-    ],
-    "name" : "img_left"
-  },
-  {
-    "aliases" : [
-      "middle"
-    ],
-    "name" : "img_middle"
-  },
-  {
-    "aliases" : [
-      "none"
-    ],
-    "name" : "img_none"
-  },
-  {
-    "aliases" : [
-      "right"
-    ],
-    "name" : "img_right"
   },
   {
     "aliases" : [
@@ -95,19 +135,6 @@
   },
   {
     "aliases" : [
-      "thumb",
-      "thumbnail"
-    ],
-    "name" : "img_thumbnail"
-  },
-  {
-    "aliases" : [
-      "top"
-    ],
-    "name" : "img_top"
-  },
-  {
-    "aliases" : [
       "upright",
       "upright=$1",
       "upright $1"
@@ -116,8 +143,9 @@
   },
   {
     "aliases" : [
-      "File",
-      "Image"
+      "Taanalis",
+      "Image",
+      "Imagen"
     ],
     "name" : "file_namespace"
   }

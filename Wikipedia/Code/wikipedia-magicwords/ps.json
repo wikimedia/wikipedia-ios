@@ -1,7 +1,44 @@
 [
   {
     "aliases" : [
-      "مېنځ،_center",
+      "ځايناستی",
+      "بديل",
+      "alt=$1"
+    ],
+    "name" : "img_alt"
+  },
+  {
+    "aliases" : [
+      "بنسټ_کرښه",
+      "اساسي_کرښه",
+      "بنسټيزه_کرښه",
+      "بنسټ‌کرښه",
+      "اساسي‌کرښه",
+      "بنسټيزه‌کرښه",
+      "baseline"
+    ],
+    "name" : "img_baseline"
+  },
+  {
+    "aliases" : [
+      "بريد",
+      "پوله",
+      "border"
+    ],
+    "name" : "img_border"
+  },
+  {
+    "aliases" : [
+      "پای",
+      "لاندې",
+      "bottom"
+    ],
+    "name" : "img_bottom"
+  },
+  {
+    "aliases" : [
+      "مرکز",
+      "منځ",
       "center",
       "centre"
     ],
@@ -9,6 +46,26 @@
   },
   {
     "aliases" : [
+      "چوکاټ_شوی",
+      "چوکاټ‌شوی",
+      "چوکاټ",
+      "frame",
+      "framed",
+      "enframed"
+    ],
+    "name" : "img_framed"
+  },
+  {
+    "aliases" : [
+      "بې_چوکاټ",
+      "بې‌چوکاټ",
+      "frameless"
+    ],
+    "name" : "img_frameless"
+  },
+  {
+    "aliases" : [
+      "چپ",
       "کيڼ",
       "left"
     ],
@@ -16,6 +73,15 @@
   },
   {
     "aliases" : [
+      "منځ",
+      "منځوي",
+      "middle"
+    ],
+    "name" : "img_middle"
+  },
+  {
+    "aliases" : [
+      "هيڅ",
       "هېڅ",
       "none"
     ],
@@ -30,6 +96,36 @@
   },
   {
     "aliases" : [
+      "څنگزن",
+      "څېرمه",
+      "sub"
+    ],
+    "name" : "img_sub"
+  },
+  {
+    "aliases" : [
+      "ځواکمن",
+      "super",
+      "sup"
+    ],
+    "name" : "img_super"
+  },
+  {
+    "aliases" : [
+      "ليک_لاندې",
+      "text-bottom"
+    ],
+    "name" : "img_text_bottom"
+  },
+  {
+    "aliases" : [
+      "ليک_پورته",
+      "text-top"
+    ],
+    "name" : "img_text_top"
+  },
+  {
+    "aliases" : [
       "بټنوک",
       "thumb",
       "thumbnail"
@@ -38,81 +134,16 @@
   },
   {
     "aliases" : [
-      "alt=$1"
-    ],
-    "name" : "img_alt"
-  },
-  {
-    "aliases" : [
-      "baseline"
-    ],
-    "name" : "img_baseline"
-  },
-  {
-    "aliases" : [
-      "border"
-    ],
-    "name" : "img_border"
-  },
-  {
-    "aliases" : [
-      "bottom"
-    ],
-    "name" : "img_bottom"
-  },
-  {
-    "aliases" : [
-      "frame",
-      "framed",
-      "enframed"
-    ],
-    "name" : "img_framed"
-  },
-  {
-    "aliases" : [
-      "frameless"
-    ],
-    "name" : "img_frameless"
-  },
-  {
-    "aliases" : [
-      "middle"
-    ],
-    "name" : "img_middle"
-  },
-  {
-    "aliases" : [
-      "sub"
-    ],
-    "name" : "img_sub"
-  },
-  {
-    "aliases" : [
-      "super",
-      "sup"
-    ],
-    "name" : "img_super"
-  },
-  {
-    "aliases" : [
-      "text-bottom"
-    ],
-    "name" : "img_text_bottom"
-  },
-  {
-    "aliases" : [
-      "text-top"
-    ],
-    "name" : "img_text_top"
-  },
-  {
-    "aliases" : [
+      "پورته",
       "top"
     ],
     "name" : "img_top"
   },
   {
     "aliases" : [
+      "ولاړ",
+      "ولاړ=$1",
+      "ولاړ $1",
       "upright",
       "upright=$1",
       "upright $1"
