@@ -14,6 +14,8 @@ struct WMFSearchResultInterleavedCard: View {
     let isRightToLeft: Bool
 
     @Environment(\.displayScale) private var displayScale
+    /// The height of the spinner that stands in for the extract. It scales with the text size, as the extract does.
+    @ScaledMetric(relativeTo: .subheadline) private var extractPlaceholderHeight: CGFloat = 150
 
     private static let thumbnailSize: CGFloat = 52
     private static let extractLineLimit = 8
@@ -40,8 +42,7 @@ struct WMFSearchResultInterleavedCard: View {
             if rowViewModel.isLoadingExtract {
                 divider
                 ProgressView()
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, WMFSpacing.small)
+                    .frame(maxWidth: .infinity, minHeight: extractPlaceholderHeight, alignment: .center)
             }
             if rowViewModel.showsReadInArticle {
                 readInArticle
