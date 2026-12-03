@@ -675,8 +675,12 @@ public class CommonStrings: NSObject {
     public static let addImageTitle = WMFLocalizedString("image-rec-title", value: "Add image", comment: "Title of the image recommendation view. Displayed in the navigation bar above an article summary.")
     public static let viewArticle = WMFLocalizedString("image-rec-view-article", value: "View article", comment: "Button from an image recommendation article summary. Tapping the button displays the full article.")
     public static let bottomSheetTitle =  WMFLocalizedString("image-rec-add-image-title", value: "Add this image?", comment: "title for the add image suggestion view")
-    public static let noButtonTitle = WMFLocalizedString("image-recs-no-title", value: "No", comment: "Button title for discarding an image suggestion")
-    public static let yesButtonTitle = WMFLocalizedString("image-recs-yes-title", value: "Yes", comment: "Button title for accepting an image suggestion")
+    public static func noButtonTitle(languageCode: String? = nil) -> String {
+        WMFLocalizedString("image-recs-no-title", languageCode: languageCode, value: "No", comment: "Answer \"No\" to a question, used in various contexts. For example, the button title for discarding an image suggestion, or the accessibility label of a thumbs down button.")
+    }
+    public static func yesButtonTitle(languageCode: String? = nil) -> String {
+        WMFLocalizedString("image-recs-yes-title", languageCode: languageCode, value: "Yes", comment: "Answer \"Yes\" to a question, used in various contexts. For example, the button title for accepting an image suggestion, or the accessibility label of a thumbs up button.")
+    }
     public static let notSureButtonTitle = WMFLocalizedString("image-recs-not-sure-title", value: "Not sure", comment: "Button title for skipping an image suggestion")
 
     public static func learnMoreTitle(languageCode: String? = nil) -> String {

@@ -891,10 +891,10 @@
 "image-rec-view-article" = "Button from an image recommendation article summary. Tapping the button displays the full article.";
 "image-recommendations-email-first-line" = "Text for Image recommendations pre-filled issue report email";
 "image-recommendations-email-title" = "Title text for Image recommendations pre-filled issue report email";
-"image-recs-no-title" = "Button title for discarding an image suggestion";
+"image-recs-no-title" = "Answer \"No\" to a question, used in various contexts. For example, the button title for discarding an image suggestion, or the accessibility label of a thumbs down button.";
 "image-recs-not-sure-title" = "Button title for skipping an image suggestion";
 "image-recs-time-warning-message" = "Message displayed in a warning when a user taps yes to an image recommendation within 5 seconds or less";
-"image-recs-yes-title" = "Button title for accepting an image suggestion";
+"image-recs-yes-title" = "Answer \"Yes\" to a question, used in various contexts. For example, the button title for accepting an image suggestion, or the accessibility label of a thumbs up button.";
 "import-shared-reading-list-default-title" = "Default title of a reading list imported through a shared link.";
 "import-shared-reading-list-survey-prompt-button-take-survey" = "Title of action button on import reading list survey prompt, which takes user to external survey.";
 "import-shared-reading-list-survey-prompt-subtitle" = "Subtitle of prompt to take a survey, displayed after user successfully imports a shared reading list.";
@@ -1340,8 +1340,6 @@
 "search-interleaved-info-summary" = "First paragraph of the sheet that explains search results that can include passages from inside articles.";
 "search-interleaved-info-turn-off" = "Button of the sheet that explains search results that can include passages from inside articles. Opens the search settings, where the reader can turn the feature off.";
 "search-interleaved-results-feedback-question" = "Question in the feedback row at the bottom of a search result card. The reader answers it with the thumbs up and thumbs down buttons next to it.";
-"search-interleaved-results-feedback-thumbs-down-accessibility" = "Accessibility label of the thumbs down button in the feedback row of a search result card. Answers the question whether the result is relevant.";
-"search-interleaved-results-feedback-thumbs-up-accessibility" = "Accessibility label of the thumbs up button in the feedback row of a search result card. Answers the question whether the result is relevant.";
 "search-interleaved-results-info-accessibility-label" = "Accessibility label of the info button above the search results that can include passages from inside articles. The button opens a sheet that explains the experiment.";
 "search-interleaved-results-lead-section" = "Names the lead section of an article, the text before its first heading, on a search result that shows the start of the article. Shown with an arrow icon, where a result from a later section shows that section's title.";
 "search-recent-clear-confirmation-heading" = "Heading text of delete all confirmation dialog";
@@ -1421,6 +1419,7 @@
 "settings-recommendations-header" = "Header of the recommendations section on the settings screen. The section holds the Discover reading list row.";
 "settings-search-footer-text" = "Footer text for section that allows users to customize certain Search settings";
 "settings-search-footer-text-home" = "Footer text for section that allows users to customize certain Search settings, shown while the Home tab experiment is enabled";
+"settings-search-interleaved-results-subtitle" = "Subtitle of the Search settings row that turns on or off the search results that include passages from inside articles. The title of the row is the same as the semantic search row.";
 "settings-search-open-app-on-search" = "Title for setting that allows users to open app on Search tab";
 "settings-search-semantic-search-subtitle" = "Subtitle of the Search settings row that shows or hides the semantic search entry point on the search screen.";
 "settings-search-semantic-search-title" = "Title of the Search settings row that shows or hides the semantic search entry point on the search screen.";

@@ -24,16 +24,18 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
     // MARK: - Private state
 
     private var isSearchActive = false
-    /// Where the pushed article was opened from. The reader returns from it to the same search.
-    private enum PushedArticleSource {
-        /// A search result. The keyboard comes back on return.
-        case searchResults
-        /// The semantic search sheet. The sheet comes back on return.
-        case semanticSearchSheet
+    /// A screen that the search pushes. The reader returns from it to the same search.
+    private enum PushedScreen {
+        /// An article opened from a search result. The keyboard comes back on return.
+        case articleFromSearchResults
+        /// An article opened from the semantic search sheet. The sheet comes back on return.
+        case articleFromSemanticSearchSheet
+        /// The Search settings. The results stay, and the query runs again if the reader changed how search works.
+        case searchSettings
     }
 
-    /// Set while an article opened from the search is pushed, so the search stays active under it.
-    private var pushedArticleSource: PushedArticleSource?
+    /// Set while a screen opened from the search is pushed, so the search stays active under it.
+    private var pushedScreen: PushedScreen?
     private var cancellables = Set<AnyCancellable>()
     
     
@@ -150,7 +152,7 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
             if let customAction = self.articleTappedAction {
                 customAction(articleURL)
             } else {
-                pushedArticleSource = .searchResults
+                pushedScreen = .articleFromSearchResults
                 let coordinator = LinkCoordinator(
                     navigationController: navVC,
                     url: articleURL,
@@ -211,6 +213,7 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
         guard let navigationController else { return }
 
         navigationItem.searchController?.searchBar.resignFirstResponder()
+        pushedScreen = .searchSettings
         SearchSettingsCoordinator(navigationController: navigationController).start()
     }
 
@@ -235,7 +238,7 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
                 semanticSearchInstrumentation: searchResultsVC.instrumentation,
                 needsSemanticSearchFeedback: needsFeedback
             )
-            pushedArticleSource = .semanticSearchSheet
+            pushedScreen = .articleFromSemanticSearchSheet
         case .interleavedList(let needsNewTab):
             // The feedback card in the article comes with a later user story.
             coordinator = ArticleCoordinator(
@@ -247,7 +250,7 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
                 tabConfig: needsNewTab ? .appendArticleAndAssignNewTabAndSetToCurrent : .appendArticleAndAssignCurrentTab,
                 semanticSearchPassages: passages
             )
-            pushedArticleSource = .searchResults
+            pushedScreen = .articleFromSearchResults
         }
         if !coordinator.start() {
             navigate(to: articleURL)
@@ -279,7 +282,7 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
         coordinator.start()
     }
 
-    /// The sheet of the interleaved list. It hides the button to turn the feature off until the toggle exists.
+    /// The sheet of the interleaved list. Its button to turn the feature off opens the Search settings, where the toggle is.
     private func showInterleavedResultsInfo(languageCode: String) {
         guard let navigationController else { return }
 
@@ -287,7 +290,9 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
             navigationController: navigationController,
             languageCode: languageCode,
             instrumentation: searchResultsVC.instrumentation,
-            kind: .interleavedResults(turnOffAction: nil) // TODO(T444343): Open the Search settings at the toggle of the interleaved results. The toggle does not exist yet.
+            kind: .interleavedResults(turnOffAction: { [weak self] in
+                self?.showSearchSettings()
+            })
         )
         semanticSearchInfoCoordinator = coordinator
         coordinator.start()
@@ -455,13 +460,19 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         configureNavigationBar()
+
+        // Apply the settings before the search comes back on screen, so the reader does not see the change.
+        // The reader can also change the settings from an article, so do this on each return to the search.
+        if pushedScreen != nil {
+            searchResultsVC.applySearchSettings()
+        }
     }
     
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
 
-        // Keep the search active under the pushed article, so the reader returns to it.
-        if pushedArticleSource == nil {
+        // Keep the search active under the pushed screen, so the reader returns to it.
+        if pushedScreen == nil {
             if navigationItem.searchController?.isActive == true {
                 navigationItem.searchController?.isActive = false
             }
@@ -476,25 +487,27 @@ class SearchViewController: ThemeableViewController, WMFNavigationBarConfiguring
         super.viewDidAppear(animated)
         NSUserActivity.wmf_makeActive(NSUserActivity.wmf_searchView())
 
-        let returningFromArticle = pushedArticleSource != nil
-        switch pushedArticleSource {
-        case .searchResults:
+        let returningToSearch = pushedScreen != nil
+        switch pushedScreen {
+        case .articleFromSearchResults:
             // On iPad the search field can't become first responder yet in viewDidAppear, so wait a turn.
             Task { @MainActor [weak self] in
                 self?.navigationItem.searchController?.searchBar.becomeFirstResponder()
             }
-        case .semanticSearchSheet:
+        case .articleFromSemanticSearchSheet:
             semanticSearchResultsCoordinator?.restore()
+        case .searchSettings:
+            searchResultsVC.refreshSemanticSearchEntryPointIfResultsAreShown()
         case nil:
             break
         }
-        pushedArticleSource = nil
+        pushedScreen = nil
 
         if isRootTabView {
             ArticleTabsFunnel.shared.logIconImpression(interface: .search, project: nil)
         } else {
-            // Returning from an article keeps the reader's own search instead of the prefilled one.
-            if !returningFromArticle, let term = self.prefilledSearchTerm {
+            // Returning from a pushed screen keeps the reader's own search instead of the prefilled one.
+            if !returningToSearch, let term = self.prefilledSearchTerm {
                 self.navigationItem.searchController?.searchBar.text = term
                 self.searchResultsVC.searchAndMakeResultsVisible(for: term)
                 self.navigationItem.searchController?.searchBar.becomeFirstResponder()

@@ -12,6 +12,7 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
 
     public enum ExperimentError: Error {
         case missingExperimentStore
+        case missingUserDefaultsStore
         case unexpectedBucketValue
     }
 
@@ -62,6 +63,7 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
     public static let lastUpdatedInPlaceOfReferencesLanguageCodes = ["ar"]
 
     private var experimentStore: WMFKeyValueStore? { WMFDataEnvironment.current.sharedCacheStore }
+    private var userDefaultsStore: WMFKeyValueStore? { WMFDataEnvironment.current.userDefaultsStore }
 
     private let stateLock = NSLock()
 
@@ -95,12 +97,34 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
     }
 
     public func shouldInterleave(languageCode: String) -> Bool {
-        isEligible(languageCode: languageCode) && experimentAssignment == .treatment
+        isEligible(languageCode: languageCode) && experimentAssignment == .treatment && !isTurnedOffInSettings
     }
 
     public func forcedRetrievalScenario(languageCode: String) -> ForcedRetrievalScenario? {
         guard shouldInterleave(languageCode: languageCode) else { return nil }
         return WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedRetrievalScenario
+    }
+
+    // MARK: - Settings
+
+    /// True when Settings shows the toggle that turns the interleaved list off: the reader is in the treatment arm
+    /// while the experiment is on. The search language has no effect.
+    public var isSettingsEntryAvailable: Bool {
+        isEnabled && experimentAssignment == .treatment
+    }
+
+    /// True after the reader turns the interleaved list off in Settings. Search is lexical again, and the reader
+    /// stays in the treatment arm.
+    public var isTurnedOffInSettings: Bool {
+        (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.semanticSearchInterleavedTurnedOff.rawValue)) ?? false
+    }
+
+    public func setTurnedOffInSettings(_ isTurnedOff: Bool) throws {
+        guard let userDefaultsStore else {
+            throw ExperimentError.missingUserDefaultsStore
+        }
+
+        try userDefaultsStore.save(key: WMFUserDefaultsKey.semanticSearchInterleavedTurnedOff.rawValue, value: isTurnedOff)
     }
 
     // MARK: - Experiment Assignment

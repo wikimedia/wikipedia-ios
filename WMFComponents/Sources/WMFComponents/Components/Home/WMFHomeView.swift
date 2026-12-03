@@ -296,9 +296,13 @@ public struct WMFHomeView: View {
                         Image(uiImage: WMFSFSymbolIcon.for(symbol: .chevronUpChevronDown, font: .boldCaption1, compatibleWith: .wmfCappedForSFSymbols) ?? UIImage())
                             .foregroundStyle(languageButtonForeground)
                     }
+                    // The padding and the hit shape belong to the label, not the menu. Padding the
+                    // menu from outside drew the capsule around it, but only the text and the
+                    // chevron took taps, so a tap on the rest of the capsule did nothing (T427579).
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .contentShape(Capsule())
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
                 .modifier(WMFLanguageButtonContainerModifier())
                 .accessibilityIdentifier(AccessibilityIdentifiers.Home.languagePickerButton)
             }
