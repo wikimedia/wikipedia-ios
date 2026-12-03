@@ -1,6 +1,12 @@
 ### Updating languages
 
-Inside the main project, there's a `languages` target that is a Mac command line tool. You can edit the swift files used by this target (inside `Command Line Tools/Update Languages/`) to update the languages script. Running the `Update Languages` scheme will create all of the needed config files for any new Wikipedia languages detected. You can then submit a PR with the changes generated. 
+The list of Wikipedia languages lives in three places inside `Wikipedia/Code`: `wikipedia-languages.json`, and one file for each language in `wikipedia-namespaces` and in `wikipedia-magicwords`. Do not edit these files by hand. The `languages` target, a Mac command line tool, generates them (sources in `Command Line Tools/Update Languages/`).
+
+The tool reads the [site matrix](https://meta.wikimedia.org/wiki/Special:SiteMatrix) and adds a language only when it has an open site on `wikipedia.org`. It removes the languages that have a closed Wikipedia or no Wikipedia, together with their files. If the data of a language is missing, the tool stops with an error and writes no file.
+
+The `Update Wikipedia languages` workflow (`.github/workflows/update_languages.yml`) runs the tool on the 8th day of each month (06:00 UTC). When the files change, it opens a pull request from the `automated/update-languages` branch for the team to review. You can also start the workflow from the Actions tab.
+
+To run the tool on your Mac, run the `Update Languages` scheme with the `My Mac` destination. One run takes about 4 minutes. Then submit a PR with the changes.
 
 ### Updating language variants
 At present there is no automated process for adding language variants to the app. When a new language variant or set of language variants is added to the app there are two files that need to be updated:

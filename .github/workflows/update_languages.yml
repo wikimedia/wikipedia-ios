@@ -1,0 +1,116 @@
+# Update the list of Wikipedia languages
+#
+# This workflow runs the Update Languages tool on the 8th day of each month. The tool reads the
+# open Wikipedias from the Meta site matrix and writes wikipedia-languages.json,
+# wikipedia-namespaces and wikipedia-magicwords. When the files change, the workflow
+# opens a pull request for the team. It does not merge the pull request.
+#
+name: Update Wikipedia languages
+
+on:
+  schedule:
+    - cron: '0 6 8 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-languages
+  cancel-in-progress: false
+
+env:
+  UPDATE_BRANCH: automated/update-languages
+
+jobs:
+  update-languages:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      # GITHUB_TOKEN does not start the checks of a pull request that it opens.
+      # The bot token does.
+      - name: Check bot token is available
+        env:
+          APPS_BOT_TOKEN: ${{ secrets.APPS_BOT_TOKEN }}
+        run: |
+          if [ -z "$APPS_BOT_TOKEN" ]; then
+            echo "::error::APPS_BOT_TOKEN is empty or not available to this run. The branch cannot be pushed as wmf-apps-ci. Check the repository secret."
+            exit 1
+          fi
+          echo "APPS_BOT_TOKEN is present"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      # The job has no signing certificate, so the tool gets an ad hoc signature.
+      - name: Build the Update Languages tool
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Wikipedia.xcodeproj \
+            -scheme "Update Languages" \
+            -configuration Debug \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGN_IDENTITY=- \
+            2>&1 | tail -n 40
+
+      # The tool stops with an error and writes no file when the data of a language is missing.
+      - name: Run the tool
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/DerivedData/Build/Products/Debug/languages" "$GITHUB_WORKSPACE" | tee "$RUNNER_TEMP/languages_output.txt"
+
+      - name: Check for changes
+        id: changes
+        run: |
+          git add -- Wikipedia/Code/wikipedia-languages.json Wikipedia/Code/wikipedia-namespaces Wikipedia/Code/wikipedia-magicwords
+          if git diff --cached --quiet; then
+            echo "The language files have no changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git diff --cached --stat | tail -n 1
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Each run replaces the branch, so there is a maximum of one open pull request.
+      - name: Push the changes and open a pull request
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          APPS_BOT_TOKEN: ${{ secrets.APPS_BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.APPS_BOT_TOKEN }}
+        run: |
+          git config user.name wmf-apps-ci
+          git config user.email wmf-apps-ci@users.noreply.github.com
+          git switch -c "$UPDATE_BRANCH"
+          git commit -m "Update the language list and the language data files"
+          git push --force "https://x-access-token:${APPS_BOT_TOKEN}@github.com/${{ github.repository }}" "$UPDATE_BRANCH"
+
+          BODY_FILE="$RUNNER_TEMP/pull_request_body.md"
+          {
+            echo "**Phabricator:** N/A"
+            echo
+            echo "### Notes"
+            echo "* This is the monthly output of the \`Update Languages\` tool (\`update_languages.yml\`)."
+            grep -E '^(Languages|Added|Removed):' "$RUNNER_TEMP/languages_output.txt" | sed 's/^/* /'
+            echo "* A user who has a removed language in \"My languages\" loses that language from the list."
+            echo
+            echo "### Test Steps"
+            echo "1. Go to Settings > My languages > Add language."
+            echo "2. Make sure that each added language is in the list, and that each removed language is not."
+            echo "3. Add one of the added languages and open an article in that language."
+          } > "$BODY_FILE"
+
+          EXISTING=$(gh pr list --head "$UPDATE_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --body-file "$BODY_FILE"
+            echo "Updated pull request #$EXISTING"
+          else
+            gh pr create \
+              --base main \
+              --head "$UPDATE_BRANCH" \
+              --title "Update the Wikipedia language list" \
+              --body-file "$BODY_FILE"
+          fi
