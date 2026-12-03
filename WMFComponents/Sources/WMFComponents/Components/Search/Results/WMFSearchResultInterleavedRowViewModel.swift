@@ -59,7 +59,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     private let showsLastUpdatedInPlaceOfReferences: Bool
     private let attributionProvider: WMFSearchResultsViewModel.AttributionProvider
     private let summaryProvider: WMFSearchResultsViewModel.SummaryProvider
-    private var hasLoadedSummaryExtract = false
+    @Published private(set) var hasLoadedSummaryExtract = false
 
     init(
         result: SearchResult,
@@ -134,6 +134,11 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
             return summaryExtract
         }
         return extract
+    }
+
+    /// The card shows a spinner where the extract goes while the summary of the article loads.
+    var isLoadingExtract: Bool {
+        result.needsSummaryExtract && !hasLoadedSummaryExtract && project != nil
     }
 
     private var hasExtract: Bool {

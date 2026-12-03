@@ -37,6 +37,12 @@ struct WMFSearchResultInterleavedCard: View {
                 divider
                 extractText(extract)
             }
+            if rowViewModel.isLoadingExtract {
+                divider
+                ProgressView()
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, WMFSpacing.small)
+            }
             if rowViewModel.showsReadInArticle {
                 readInArticle
             }

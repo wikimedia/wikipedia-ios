@@ -194,6 +194,16 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.displayedSectionTitle, "Lead")
     }
 
+    func testSpinnerShowsUntilTheSummaryLoads() async {
+        let viewModel = makeViewModel(result: makeResult(needsSummaryExtract: true), summaryProvider: { [self] _, _ in await summary(extract: nil) })
+        XCTAssertTrue(viewModel.isLoadingExtract)
+
+        await viewModel.loadSummaryExtract()
+
+        XCTAssertFalse(viewModel.isLoadingExtract, "An empty answer ends the spinner")
+        XCTAssertFalse(makeViewModel(result: makeResult(extract: "Le chat.")).isLoadingExtract)
+    }
+
     func testEmptyOrFailedSummaryLeavesTheExtractOut() async {
         let empty = makeViewModel(result: makeResult(needsSummaryExtract: true), summaryProvider: { [self] _, _ in await summary(extract: "  ") })
         await empty.loadSummaryExtract()
