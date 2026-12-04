@@ -1345,8 +1345,6 @@
 "search-interleaved-info-summary" = "Some results include passages drawn from articles that people researched, wrote, and edited, each one backed by cited sources you can check.";
 "search-interleaved-info-turn-off" = "Turn feature off";
 "search-interleaved-results-feedback-question" = "Is this result relevant?";
-"search-interleaved-results-feedback-thumbs-down-accessibility" = "No";
-"search-interleaved-results-feedback-thumbs-up-accessibility" = "Yes";
 "search-interleaved-results-info-accessibility-label" = "About these results";
 "search-interleaved-results-lead-section" = "Lead";
 "search-recent-clear-confirmation-heading" = "Delete all recent searches?";
@@ -1424,8 +1422,9 @@
 "settings-primary-language" = "Primary";
 "settings-primary-language-details" = "The first language in this list is used as the primary language for the app.";
 "settings-recommendations-header" = "Recommendations";
-"settings-search-footer-text" = "Set the app to open to the Search tab instead of the Explore tab";
-"settings-search-footer-text-home" = "Set the app to open to the Search tab instead of the Home tab";
+"settings-search-footer-text" = "Set the app to open the Search tab instead of the Explore tab";
+"settings-search-footer-text-home" = "Set the app to open the Search tab instead of the Home tab";
+"settings-search-interleaved-results-subtitle" = "Some results include passages from articles that people researched, wrote, and edited.";
 "settings-search-open-app-on-search" = "Open app on Search tab";
 "settings-search-semantic-search-subtitle" = "Jump straight into the relevant passage";
 "settings-search-semantic-search-title" = "Search within articles";

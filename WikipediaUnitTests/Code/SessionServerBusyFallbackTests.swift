@@ -241,8 +241,9 @@ class SessionServerBusyFallbackTests: XCTestCase {
         XCTAssertEqual(reported.first?.servedFromCache, true)
 
         let context = ClientErrorFunnel.httpErrorContext(for: try XCTUnwrap(reported.first))
-        XCTAssertEqual(context?["retry_after"], "30")
-        XCTAssertEqual(context?["served_from_cache"], "true")
+        XCTAssertEqual(context["retry_after"], "30")
+        XCTAssertEqual(context["served_from_cache"], "true")
+        XCTAssertEqual(context["component"], "iosapp")
     }
 
     func testDecodableTaskReportsAServerBusyResponseOnce() throws {
@@ -365,6 +366,6 @@ class SessionServerBusyFallbackTests: XCTestCase {
         XCTAssertEqual(reported.first?.statusCode, 503)
         XCTAssertNil(reported.first?.retryAfter)
         XCTAssertEqual(reported.first?.servedFromCache, false)
-        XCTAssertNil(ClientErrorFunnel.httpErrorContext(for: try XCTUnwrap(reported.first))?["served_from_cache"])
+        XCTAssertNil(ClientErrorFunnel.httpErrorContext(for: try XCTUnwrap(reported.first))["served_from_cache"])
     }
 }

@@ -33,6 +33,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
 
         registerUserDefaults()
+        WMFYearInReviewDataController.resetDeveloperTestingStateIfNeeded()
         
 #if DEBUG
         print("\nSimulator container directory:\n\t\(FileManager.default.wmf_containerPath())\n")

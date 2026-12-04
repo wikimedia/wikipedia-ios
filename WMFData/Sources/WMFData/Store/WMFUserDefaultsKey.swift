@@ -35,6 +35,7 @@ public enum WMFUserDefaultsKey: String {
     // Year in Review 2026 dev settings
     case developerSettingsForceYiREntryPoint2026 = "dev-settings-force-yir-entry-point-2026"
     case developerSettingsForceYiR2026Announcement = "dev-settings-yir-announcement-2026"
+    case yearInReview2026DeveloperTestingStateReset = "year-in-review-2026-developer-testing-state-reset"
 
     case bypassDonation = "bypass-donation"
     case forceEmailAuth = "force-email-auth"
@@ -69,6 +70,8 @@ public enum WMFUserDefaultsKey: String {
     case donationReminder = "donation-reminder"
     case donationReminderExperimentCurrency = "donation-reminder-experiment-currency"
     case donationReminderWrapUpCardSeen = "donation-reminder-wrap-up-card-seen"
+    case donationReminderExperimentRound = "donation-reminder-experiment-round"
+    case donationReminderGroupAssignedLogged = "donation-reminder-group-assigned-logged"
 
     case allowGestureZoomArticleWebview = "allow-gesture-zoom-article-webview"
     // Reading Challenge 2026 (feature removed, see WMFReadingChallengeCompletionDataController)
@@ -153,6 +156,7 @@ public enum WMFUserDefaultsKey: String {
     case developerSettingsForceSemanticSearchInterleavedExperimentAssignment = "dev-settings-force-semantic-search-interleaved-experiment-assignment"
     case developerSettingsAddSemanticSearchInterleavedTargetLanguageCode = "dev-settings-add-semantic-search-interleaved-target-language-code"
     case developerSettingsForceSemanticSearchInterleavedRetrievalScenario = "dev-settings-force-semantic-search-interleaved-retrieval-scenario"
+    case semanticSearchInterleavedTurnedOff = "semantic-search-interleaved-turned-off"
 
     // Local notifications
     case localNotificationsHandledDays = "local-notifications-handled-days"

@@ -74,6 +74,14 @@ struct WMFDeveloperSettingsView: View {
                             .foregroundStyle(Color(theme.link))
                     }
                 }
+                captionedRow(caption: "Forgets that the announcement, the intro slide, the swipe hint, the survey and the badges were seen. Keeps the report and the Settings toggle.") {
+                    Button {
+                        viewModel.resetYiRSeenState()
+                    } label: {
+                        Text("Reset Year in Review 2026")
+                            .foregroundStyle(Color(theme.link))
+                    }
+                }
                 if viewModel.regenerateYiR2026Report != nil {
                     captionedRow(caption: "Deletes the report and builds it again from your current reading history, frozen slides too. To try a new state, clear your history, read some articles, then tap this.") {
                         Button {

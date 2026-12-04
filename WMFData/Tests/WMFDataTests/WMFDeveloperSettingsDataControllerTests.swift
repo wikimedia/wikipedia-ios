@@ -172,12 +172,87 @@ final class WMFDeveloperSettingsDataControllerTests {
             let beforeStart = dateFormatter.date(from: "2026-10-01T00:00:00Z")!
             let afterEnd = dateFormatter.date(from: "2027-02-01T00:00:01Z")!
 
+            WMFDeveloperSettingsDataController.shared.developerSettingsEnableDeveloperMode = true
             WMFDeveloperSettingsDataController.shared.forceYiREntryPoint2026 = false
             #expect(config.isActive(for: beforeStart) == false)
 
             WMFDeveloperSettingsDataController.shared.forceYiREntryPoint2026 = true
             #expect(config.isActive(for: beforeStart))
             #expect(config.isActive(for: afterEnd) == false)
+        }
+    }
+
+    /// Like Android, the last fetched config does not expire. The app fetches a new one when its
+    /// version changes.
+    @Test
+    func aFeatureConfigCachedLongAgoIsStillUsed() async {
+        await fixture.withConfiguredEnvironment(configure: configureRequestRecordingEnvironment) {
+            let ios = WMFFeatureConfigResponse.IOS(hCaptcha: nil, visualEditorEnabled: true)
+            let cachedDate = Date(timeIntervalSinceNow: -30 * 24 * 60 * 60)
+            let config = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: ios, cachedDate: cachedDate)
+            try? WMFDataEnvironment.current.sharedCacheStore?.save(key: "Developer Settings", "AppsFeatureConfig", value: config)
+
+            let controller = WMFDeveloperSettingsDataController()
+
+            #expect(controller.loadFeatureConfig() != nil)
+            #expect(controller.isVisualEditorEnabled)
+        }
+    }
+
+    @Test
+    func yearInReviewForceSettingsWorkOnlyInDeveloperMode() async {
+        await fixture.withConfiguredEnvironment(configure: configureRequestRecordingEnvironment) {
+            let controller = WMFDeveloperSettingsDataController()
+            controller.forceYiREntryPoint2026 = true
+            controller.forceYiR2026Announcement = true
+            controller.forceYiRDataState = .lowData
+            controller.forceYiRSlidesExperience = .collective
+            controller.forceYiREndCardsExperimentAssignment = .groupB
+
+            controller.developerSettingsEnableDeveloperMode = false
+
+            #expect(controller.forceYiREntryPoint2026 == false)
+            #expect(controller.forceYiR2026Announcement == false)
+            #expect(controller.forceYiRDataState == nil)
+            #expect(controller.forceYiRSlidesExperience == nil)
+            #expect(controller.forceYiREndCardsExperimentAssignment == nil)
+
+            // The saved values stay, so they work again in developer mode.
+            controller.developerSettingsEnableDeveloperMode = true
+
+            #expect(controller.forceYiREntryPoint2026)
+            #expect(controller.forceYiR2026Announcement)
+            #expect(controller.forceYiRDataState == .lowData)
+            #expect(controller.forceYiRSlidesExperience == .collective)
+            #expect(controller.forceYiREndCardsExperimentAssignment == .groupB)
+        }
+    }
+
+    /// The Activity tab card, the badge and the Settings row update when developer mode changes,
+    /// because the Year in Review force settings depend on it.
+    @Test
+    func changingDeveloperModeUpdatesTheYearInReviewEntryPoints() async {
+        await fixture.withConfiguredEnvironment(configure: configureRequestRecordingEnvironment) {
+            let controller = WMFDeveloperSettingsDataController()
+            let receivedNames = WMFLockIsolated<[Notification.Name]>([])
+            let names = [WMFNSNotification.yearInReviewEntryPointNeedsUpdate, WMFNSNotification.yearInReviewActivityTabBadgeNeedsUpdate]
+            let observers = names.map { name in
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { notification in
+                    receivedNames.withLock { $0.append(notification.name) }
+                }
+            }
+            defer { observers.forEach { NotificationCenter.default.removeObserver($0) } }
+
+            controller.developerSettingsEnableDeveloperMode = true
+            let afterTurningOn = receivedNames.value
+            receivedNames.withLock { $0 = [] }
+            controller.developerSettingsEnableDeveloperMode = false
+            let afterTurningOff = receivedNames.value
+
+            for name in names {
+                #expect(afterTurningOn.contains(name), "\(name.rawValue)")
+                #expect(afterTurningOff.contains(name), "\(name.rawValue)")
+            }
         }
     }
 
