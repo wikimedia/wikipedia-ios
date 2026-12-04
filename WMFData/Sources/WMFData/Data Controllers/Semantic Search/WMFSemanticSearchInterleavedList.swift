@@ -42,11 +42,12 @@ public enum WMFSemanticSearchInterleavedList {
     ///   - fullText: The page IDs of the full text results, or nil if the request was not made or failed.
     ///   - semantic: What the semantic request came back with.
     ///   - seed: The seed of the merge.
-    public static func build(prefix: [Int], fullText: [Int]?, semantic: SemanticResponse, seed: UInt64) -> Result {
+    ///   - configuration: The numbers of the list.
+    public static func build(prefix: [Int], fullText: [Int]?, semantic: SemanticResponse, seed: UInt64, configuration: WMFSemanticSearchInterleavedConfiguration = .default) -> Result {
         let lexical = WMFLexicalListBuilder.build(
             prefix: prefix.map { Item(pageID: $0, source: .lexicalPrefix) },
             fullText: fullText?.map { Item(pageID: $0, source: .lexicalFullText) },
-            fullTextThreshold: WMFSemanticSearchInterleavedConfiguration.fullTextThreshold,
+            fullTextThreshold: configuration.fullTextThreshold,
             pageID: { $0.pageID }
         )
 
@@ -55,25 +56,25 @@ public enum WMFSemanticSearchInterleavedList {
         case .results(let pageIDs):
             semanticPageIDs = pageIDs
         case .timedOut:
-            return lexicalOnly(lexical, state: .lexicalOnlyTimeout)
+            return lexicalOnly(lexical, state: .lexicalOnlyTimeout, listLength: configuration.listLength)
         case .failed:
-            return lexicalOnly(lexical, state: .lexicalOnlyError)
+            return lexicalOnly(lexical, state: .lexicalOnlyError, listLength: configuration.listLength)
         case .rateLimited:
-            return lexicalOnly(lexical, state: .lexicalOnlyRateLimited)
+            return lexicalOnly(lexical, state: .lexicalOnlyRateLimited, listLength: configuration.listLength)
         }
 
         let merge = WMFSearchResultsInterleaver.merge(
             lexical: lexical,
             semantic: semanticPageIDs.map { Item(pageID: $0, source: .semantic) },
-            listLength: WMFSemanticSearchInterleavedConfiguration.listLength,
+            listLength: configuration.listLength,
             seed: seed,
             pageID: { $0.pageID }
         )
         return Result(items: merge.slots.map(\.item), state: state(lexicalIsEmpty: lexical.isEmpty, semanticIsEmpty: semanticPageIDs.isEmpty), merge: merge)
     }
 
-    private static func lexicalOnly(_ lexical: [Item], state: WMFSemanticSearchInterleaveState) -> Result {
-        Result(items: Array(lexical.prefix(WMFSemanticSearchInterleavedConfiguration.listLength)), state: state, merge: nil)
+    private static func lexicalOnly(_ lexical: [Item], state: WMFSemanticSearchInterleaveState, listLength: Int) -> Result {
+        Result(items: Array(lexical.prefix(listLength)), state: state, merge: nil)
     }
 
     /// The state of a list when the semantic request answered.

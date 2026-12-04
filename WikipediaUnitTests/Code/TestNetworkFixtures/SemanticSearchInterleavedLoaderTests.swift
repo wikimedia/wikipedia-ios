@@ -23,13 +23,29 @@ struct SemanticSearchInterleavedLoaderTests {
         defer { harness.fetcher.cancelAllFetches() }
         harness.service.responseData = try fixtureData(named: "ArticleSearchPrefixMany")
 
-        let outcome = try await harness.loader.fetchResults(for: "foo", siteURL: siteURL, project: project, forcedScenario: scenario)
+        let outcome = try await harness.loader.fetchResults(for: "foo", siteURL: siteURL, project: project, forcedScenario: scenario, configuration: .default)
 
         #expect(outcome.state == expectedState)
-        #expect(outcome.items.count == WMFSemanticSearchInterleavedConfiguration.listLength)
+        #expect(outcome.items.count == WMFSemanticSearchInterleavedConfiguration.default.listLength)
         #expect(outcome.items.allSatisfy { $0.source == .lexicalPrefix })
         #expect(outcome.items.allSatisfy { outcome.lexicalResultsByPageID[$0.pageID] != nil })
         #expect(outcome.semanticResultsByPageID.isEmpty)
+    }
+
+    /// The list length of the remote feature config is the length of the list and the limit of the lexical request.
+    @Test
+    func theConfigurationSetsTheListLengthAndTheLexicalRequestLimit() async throws {
+        let harness = makeHarness()
+        defer { harness.fetcher.cancelAllFetches() }
+        harness.service.responseData = try fixtureData(named: "ArticleSearchPrefixMany")
+        let configuration = WMFSemanticSearchInterleavedConfiguration(listLength: 3, debounceMilliseconds: 500, semanticTimeoutMilliseconds: 5000, generation: 1)
+
+        let outcome = try await harness.loader.fetchResults(for: "foo", siteURL: siteURL, project: project, forcedScenario: .semanticFails, configuration: configuration)
+
+        #expect(outcome.items.count == 3)
+        #expect(outcome.configuration == configuration)
+        let limits = harness.service.capturedRequests.compactMap { $0["gpslimit"] as? String }
+        #expect(limits == ["3"])
     }
 
     /// The lexical request fails and the semantic request fails. There is no list: the existing error state shows.

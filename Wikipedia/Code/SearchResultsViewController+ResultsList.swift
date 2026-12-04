@@ -179,7 +179,8 @@ extension SearchResultsViewController {
             state: outcome.state,
             merge: outcome.merge,
             searchIDs: outcome.searchIDs,
-            listLength: WMFSemanticSearchInterleavedConfiguration.listLength)
+            listLength: outcome.configuration.listLength
+        )
     }
 
     /// With the developer setting on, each row shows the request that gave it and the state the list ended in.
