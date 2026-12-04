@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Testing
 @testable import WMFComponents
 
@@ -142,6 +143,16 @@ struct WMFImageCollageViewModelTests {
     func theTranslucentToneIsTheSameInEveryTheme() {
         let tone = WMFImageCollageTileViewModel.PlaceholderTone.translucent
         #expect(tone.color(for: .light) == tone.color(for: .black))
+    }
+
+    @Test
+    func bundledImagesShowAtOnceAndLoadNothing() throws {
+        let image = try #require(UIImage(systemName: "star"))
+        let viewModel = WMFImageCollageViewModel(bundledImages: [image, image], layout: .entryCard)
+
+        #expect(viewModel.hasImages)
+        #expect(viewModel.tiles.prefix(2).allSatisfy { $0.uiImage === image && $0.imageURL == nil })
+        #expect(viewModel.tiles.dropFirst(2).allSatisfy { $0.uiImage == nil })
     }
 
     @Test

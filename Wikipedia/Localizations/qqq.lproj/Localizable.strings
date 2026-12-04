@@ -755,9 +755,9 @@
 "for-you-error-title" = "Title shown on the For You tab when content cannot be loaded due to a network error.";
 "for-you-header-because-you-read" = "Header on a For You feed card shown because the user recently read a related article. $1 is replaced with the article title.";
 "for-you-header-interest" = "Header on a For You feed card explaining it was chosen from one of the user's interests. $1 is replaced with the interest name.";
+"for-you-header-places-of-interest" = "Header on a For You feed card showing an article about a place near the last location the reader viewed in the Places tab.";
 "for-you-header-saved-article" = "Header on a For You feed card showing an article from the user's reading list.";
 "for-you-menu-customize-interests" = "Menu action to open the interests customization screen from a For You feed card.";
-"for-you-places-of-interest-footer" = "Label on a Places of interest card in the For You feed. $1 is replaced with the distance from the reader's last location in the Places tab to the place, for example \"1.2 km\".";
 "for-you-places-prompt-button" = "Button on the For You feed card that opens the Places tab, where the reader can choose a location.";
 "for-you-places-prompt-subtitle" = "Text of the For You feed card that asks the reader to choose a location in the Places tab.";
 "for-you-places-prompt-title" = "Title of the For You feed card that asks the reader to choose a location in the Places tab, so the feed can show articles about places near it.";

@@ -755,9 +755,9 @@
 "for-you-error-title" = "No internet connection";
 "for-you-header-because-you-read" = "Because you read: $1";
 "for-you-header-interest" = "Because of your interest: $1";
+"for-you-header-places-of-interest" = "Places of interest";
 "for-you-header-saved-article" = "From your reading list";
 "for-you-menu-customize-interests" = "Customize interests";
-"for-you-places-of-interest-footer" = "$1 • Based on your location in Places";
 "for-you-places-prompt-button" = "Go to Places";
 "for-you-places-prompt-subtitle" = "Articles will appear based on your last viewed place. Visit the Places tab and select a location.";
 "for-you-places-prompt-title" = "Stories from places you love";

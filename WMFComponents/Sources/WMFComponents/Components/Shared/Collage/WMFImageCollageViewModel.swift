@@ -89,19 +89,29 @@ final class WMFImageCollageViewModel: ObservableObject {
     let layout: Layout
     let tiles: [WMFImageCollageTileViewModel]
 
-    init(imageURLs: [URL], layout: Layout = .header) {
+    /// Images that load from the network.
+    convenience init(imageURLs: [URL], layout: Layout = .header) {
+        self.init(images: imageURLs.map { .remote($0) }, layout: layout)
+    }
+
+    /// Images that ship with the app. They show at once, also offline.
+    convenience init(bundledImages: [UIImage], layout: Layout = .header) {
+        self.init(images: bundledImages.map { .bundled($0) }, layout: layout)
+    }
+
+    private init(images: [WMFImageCollageTileViewModel.Image], layout: Layout) {
         self.layout = layout
-        let visibleImageURLs = Array(imageURLs.prefix(layout.tileCount))
+        let visibleImages = Array(images.prefix(layout.tileCount))
         tiles = (0..<layout.tileCount).map { index in
-            let imageURL = index < visibleImageURLs.count ? visibleImageURLs[index] : nil
+            let image = index < visibleImages.count ? visibleImages[index] : nil
             let placeholderTone = layout.placeholderTone(row: index / layout.columnCount, column: index % layout.columnCount)
-            return WMFImageCollageTileViewModel(index: index, imageURL: imageURL, placeholderTone: placeholderTone)
+            return WMFImageCollageTileViewModel(index: index, image: image, placeholderTone: placeholderTone)
         }
     }
 
     /// True when at least one tile has an image to show.
     var hasImages: Bool {
-        tiles.contains { $0.imageURL != nil }
+        tiles.contains { $0.imageURL != nil || $0.uiImage != nil }
     }
 
     var rows: [[WMFImageCollageTileViewModel]] {
@@ -153,10 +163,23 @@ final class WMFImageCollageTileViewModel: ObservableObject, Identifiable {
 
     private var imageTask: Task<Void, Never>?
 
-    init(index: Int, imageURL: URL?, placeholderTone: PlaceholderTone) {
+    enum Image {
+        case remote(URL)
+        case bundled(UIImage)
+    }
+
+    init(index: Int, image: Image?, placeholderTone: PlaceholderTone) {
         self.id = index
-        self.imageURL = imageURL
         self.placeholderTone = placeholderTone
+        switch image {
+        case .remote(let url):
+            imageURL = url
+        case .bundled(let uiImage):
+            imageURL = nil
+            self.uiImage = uiImage
+        case nil:
+            imageURL = nil
+        }
     }
 
     func loadImageIfNeeded() {

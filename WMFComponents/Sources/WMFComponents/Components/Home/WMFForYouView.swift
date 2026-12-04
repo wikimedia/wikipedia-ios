@@ -87,12 +87,14 @@ extension WMFForYouViewModel {
     var visibleArticlesByPage: [(page: WMFForYouPageViewModel, articles: [WMFForYouArticleCardViewModel])] {
         pages.compactMap { page in
             guard moduleVisibility.isVisible(page.module) else { return nil }
-            if page.locationPrompt != nil {
+            switch page.content {
+            case .locationPrompt:
                 return (page, [])
+            case .articles(let articleViewModels):
+                let articles = articleViewModels.filter { !hiddenCardKeys.contains($0.cardUniqueKey) }
+                guard !articles.isEmpty else { return nil }
+                return (page, articles)
             }
-            let articles = page.articleViewModels.filter { !hiddenCardKeys.contains($0.cardUniqueKey) }
-            guard !articles.isEmpty else { return nil }
-            return (page, articles)
         }
     }
 
@@ -347,7 +349,7 @@ public struct WMFForYouView: View {
     /// module it hands over to does both.
     @ViewBuilder
     private func modulePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool = false) -> some View {
-        if let locationPrompt = visiblePage.page.locationPrompt {
+        if case .locationPrompt(let locationPrompt) = visiblePage.page.content {
             WMFForYouPlacesPromptView(
                 viewModel: locationPrompt,
                 theme: .forYou,
@@ -505,7 +507,7 @@ private struct WMFForYouHeaderLabelView: View {
 
     private var label: Text {
         let regularFont = Font(WMFFont.for(.caption1))
-        let boldFont = headerLabel.isHighlightBold ? Font(WMFFont.for(.boldCaption1)) : regularFont
+        let boldFont = Font(WMFFont.for(.boldCaption1))
 
         let placeholder = headerLabel.format.contains("%1$@") ? "%1$@" : "%@"
         let parts = headerLabel.format.components(separatedBy: placeholder)

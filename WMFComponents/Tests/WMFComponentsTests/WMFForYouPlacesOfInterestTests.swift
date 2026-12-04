@@ -8,7 +8,6 @@ import XCTest
 final class WMFForYouPlacesOfInterestTests: XCTestCase {
 
     private let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
-    private let canada = Locale(identifier: "en_CA")
 
     private func article(_ title: String) -> WMFForYouArticle {
         WMFForYouArticle(title: title, project: project)
@@ -38,7 +37,7 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
     }
 
     private func makeViewModel(response: WMFForYouResponse? = nil, places: WMFForYouPlacesOfInterest?) -> WMFForYouViewModel {
-        WMFForYouViewModel(response: response ?? fullResponse, placesOfInterest: places, summaryDataController: MockArticleSummaryDataController(), locale: canada)
+        WMFForYouViewModel(response: response ?? fullResponse, placesOfInterest: places, summaryDataController: MockArticleSummaryDataController())
     }
 
     // MARK: - Position
@@ -61,6 +60,18 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
     }
 
     // MARK: - Location prompt
+
+    func testAPageIsEitherCardsOrThePrompt() {
+        let prompt = WMFForYouPageViewModel(locationPrompt: WMFForYouPlacesPromptViewModel())
+        XCTAssertNotNil(prompt.locationPrompt)
+        XCTAssertTrue(prompt.articleViewModels.isEmpty)
+        XCTAssertEqual(prompt.module, .placesOfInterest)
+
+        let cards = WMFForYouPageViewModel(module: .continueReading, headerLabel: WMFForYouHeaderLabel(format: "%1$@", highlight: ""), articles: [article("C1")])
+        XCTAssertNil(cards.locationPrompt)
+        XCTAssertEqual(cards.articleViewModels.map { $0.title }, ["C1"])
+        XCTAssertEqual(cards.articleViewModels.first?.cardIndex, 0)
+    }
 
     func testWithoutALocationTheModuleIsTheLocationPrompt() throws {
         let viewModel = makeViewModel(places: .needsLocation)
@@ -99,20 +110,23 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
         let collage = WMFForYouPlacesPromptViewModel().collageViewModel
 
         XCTAssertEqual(collage.layout, .staggered)
-        XCTAssertEqual(collage.tiles.compactMap(\.imageURL).count, 4)
+        XCTAssertEqual(collage.tiles.compactMap(\.uiImage).count, 4, "The photos ship with the app")
+        XCTAssertTrue(collage.tiles.allSatisfy { $0.imageURL == nil }, "Nothing loads from the network")
     }
 
     // MARK: - Cards
 
-    func testPlaceCardsCarryTheDistanceAndTheModule() throws {
+    func testPlaceCardsCarryThePlacesOfInterestLabelAndTheModule() throws {
         let viewModel = makeViewModel(places: .places([place("Burnaby", meters: 1_000), place("Deer Lake", meters: 2_500)]))
 
         let page = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
         XCTAssertEqual(page.articleViewModels.map { $0.title }, ["Burnaby", "Deer Lake"])
-        XCTAssertEqual(page.articleViewModels.map { $0.headerLabel.highlight }, ["1 km", "2.5 km"])
-        XCTAssertEqual(page.articleViewModels.first?.headerLabel.symbol, .mappinAndEllipse)
-        XCTAssertEqual(page.articleViewModels.first?.headerLabel.accessibilityText, "1 km • Based on your location in Places")
-        XCTAssertEqual(page.articleViewModels.first?.module.loggingId, "PlacesOfInterestCard")
+        for card in page.articleViewModels {
+            XCTAssertEqual(card.headerLabel.symbol, .mappinAndEllipse)
+            XCTAssertEqual(card.headerLabel.format, WMFForYouViewModel.placesReasonLabel)
+            XCTAssertEqual(card.headerLabel.accessibilityText, WMFForYouViewModel.placesReasonLabel, "No distance in the label")
+            XCTAssertEqual(card.module.loggingId, "PlacesOfInterestCard")
+        }
     }
 
     func testAPlaceThatAnotherModuleShowsIsLeftOut() throws {
@@ -159,22 +173,6 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
 
         XCTAssertTrue(viewModel.pages.isEmpty)
         XCTAssertEqual(viewModel.endOfFeedViewModel.variant, .emptyFeed)
-    }
-
-    // MARK: - Distance
-
-    func testDistanceUsesKilometresOrMilesByRegion() {
-        XCTAssertEqual(MeasurementFormatter.wmfDistanceString(meters: 1_234, locale: Locale(identifier: "en_CA")), "1.2 km")
-        XCTAssertEqual(MeasurementFormatter.wmfDistanceString(meters: 1_609.344, locale: Locale(identifier: "en_US")), "1 mi")
-        XCTAssertEqual(MeasurementFormatter.wmfDistanceString(meters: 1_609.344, locale: Locale(identifier: "en_GB")), "1 mi")
-    }
-
-    func testShortDistancesUseMetresOrFeetAndNeverZero() {
-        XCTAssertEqual(MeasurementFormatter.wmfDistanceString(meters: 40, locale: canada), "40 m")
-        XCTAssertEqual(MeasurementFormatter.wmfDistanceString(meters: 0, locale: canada), "10 m")
-        XCTAssertEqual(MeasurementFormatter.wmfDistanceString(meters: 999, locale: canada), "1 km", "Rounding up to 1,000 m shows kilometres")
-        XCTAssertEqual(MeasurementFormatter.wmfDistanceString(meters: 40, locale: Locale(identifier: "en_US")), "130 ft")
-        XCTAssertEqual(MeasurementFormatter.wmfDistanceString(meters: 1_000, locale: Locale(identifier: "en_US")), "0.6 mi")
     }
 
     // MARK: - Settings

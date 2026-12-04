@@ -374,12 +374,17 @@ public final class WMFHomeViewModel: ObservableObject {
     // MARK: - For You
 
     public func refreshForYouModuleVisibility() {
+        let wasPlacesOfInterestOn = forYouViewModel?.moduleVisibility.placesOfInterest
         forYouViewModel?.moduleVisibility = WMFForYouModuleVisibility(
             basedOnInterests: dataController.forYouBasedOnInterestsIsOn(),
             becauseYouRead: dataController.forYouBecauseYouReadIsOn(),
             continueReading: dataController.forYouContinueReadingIsOn(),
             placesOfInterest: dataController.forYouPlacesOfInterestIsOn()
         )
+        // The module loads nothing while it is off, so it loads when it is turned back on.
+        if wasPlacesOfInterestOn == false, forYouViewModel?.moduleVisibility.placesOfInterest == true {
+            reloadPlacesOfInterest()
+        }
     }
 
 
@@ -538,10 +543,17 @@ public final class WMFHomeViewModel: ObservableObject {
     /// Loads the Places of interest module into the feed on screen: after each load of the feed,
     /// and when the location in Places changes. The rest of the feed stays.
     public func reloadPlacesOfInterest() {
-        guard forYouViewModel != nil, let language = selectedLanguage else { return }
-        let project = WMFProject.wikipedia(language)
-
+        guard let forYouViewModel, let language = selectedLanguage else { return }
         placesLoadTask?.cancel()
+        placesLoadTask = nil
+
+        // The reader turned the module off: no nearby search, and nothing of an old one stays.
+        guard dataController.forYouPlacesOfInterestIsOn() else {
+            forYouViewModel.setPlacesOfInterest(nil)
+            return
+        }
+
+        let project = WMFProject.wikipedia(language)
         placesLoadTask = Task { [weak self] in
             guard let self else { return }
             let places = await self.placesOfInterest(project: project)

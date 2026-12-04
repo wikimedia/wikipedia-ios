@@ -248,6 +248,30 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertTrue(promptShows)
     }
 
+    /// A module the reader turned off runs no nearby search. It loads again when it is turned back on.
+    func testPlacesOfInterestLoadsNothingWhileItIsOff() async {
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            placesLocationDataController: WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .needsLocation
+        )
+        dataController.setForYouPlacesOfInterestIsOn(false)
+
+        vm.reloadPlacesOfInterest()
+
+        XCTAssertFalse(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true, "The old module does not stay")
+
+        // Posts the visibility notification, which the view model follows.
+        dataController.setForYouPlacesOfInterestIsOn(true)
+
+        let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
+        XCTAssertTrue(promptShows)
+    }
+
     // MARK: - Selected Language Clears Feeds
 
     func testChangingLanguageResetsTheForYouFeed() {
