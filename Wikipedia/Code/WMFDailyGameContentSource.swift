@@ -29,10 +29,23 @@ public final class WMFDailyGameContentSource: NSObject, WMFContentSource {
             return
         }
 
+        let siteURL = self.siteURL
+
+        // The For You feed shows the game while the developer setting for the new For You modules
+        // is on, so Explore leaves its card out. The card comes back when the setting is off.
+        if WMFDeveloperSettingsDataController.shared.enableNewForYouModules {
+            moc.perform {
+                if let groupURL = WMFContentGroup.dailyGameURL(forSiteURL: siteURL), let group = moc.contentGroup(for: groupURL) {
+                    moc.remove(group)
+                }
+                completion?()
+            }
+            return
+        }
+
         let project = WMFProject.wikipedia(WMFLanguage(languageCode: languageCode, languageVariantCode: nil))
         let today = Self.todayDateString()
 
-        let siteURL = self.siteURL
         Task {
             do {
                 let gamesController = WMFGamesDataController()

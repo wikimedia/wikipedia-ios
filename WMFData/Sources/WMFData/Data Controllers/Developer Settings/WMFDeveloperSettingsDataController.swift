@@ -426,8 +426,9 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
 
     // MARK: - New For You modules
 
-    /// Turns on the For You modules that are not released yet (T446651). For now that is the
-    /// Random article module. This developer setting is the only thing that turns them on.
+    /// Turns on the For You modules that are not released yet (T446651): the Random article and
+    /// Games modules. This developer setting is the only thing that turns them on. While it is
+    /// on, the Explore feed leaves out its game card, which the Games module replaces.
     public var enableNewForYouModules: Bool {
         get { loadFlag(.developerSettingsEnableNewForYouModules) }
         set {
