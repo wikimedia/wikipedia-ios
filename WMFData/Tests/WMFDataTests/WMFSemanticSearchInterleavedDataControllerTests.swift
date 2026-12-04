@@ -330,6 +330,36 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
         }
     }
 
+    // MARK: - Remote config
+
+    private typealias RemoteSettings = WMFFeatureConfigResponse.IOS.SemanticSearchInterleaved
+
+    @Test
+    func featureConfigDecodesTheInterleavedSettings() throws {
+        let json = Data("""
+        {"commonv1": {"yir": []}, "iosv1": {"semanticSearchv3": {"enabled": true, "languages": ["ar", "fr", "ja"], "listLength": 12, "debounceMillis": 400, "timeoutMillis": 3000, "enrollmentPercentage": 0.2, "generation": 1}}}
+        """.utf8)
+
+        let settings = try #require(try JSONDecoder().decode(WMFFeatureConfigResponse.self, from: json).ios.semanticSearchInterleaved)
+
+        #expect(settings == RemoteSettings(enabled: true, languages: ["ar", "fr", "ja"], listLength: 12, debounceMillis: 400, timeoutMillis: 3000, enrollmentPercentage: 0.2, generation: 1))
+    }
+
+    @Test
+    func featureConfigWithoutTheInterleavedSettingsKeepsTheExperimentOff() async throws {
+        let json = Data("""
+        {"commonv1": {"yir": []}, "iosv1": {}}
+        """.utf8)
+        let config = try JSONDecoder().decode(WMFFeatureConfigResponse.self, from: json)
+        #expect(config.ios.semanticSearchInterleaved == nil)
+
+        let emptySettings = Data("""
+        {"commonv1": {"yir": []}, "iosv1": {"semanticSearchv3": {}}}
+        """.utf8)
+        let settings = try JSONDecoder().decode(WMFFeatureConfigResponse.self, from: emptySettings).ios.semanticSearchInterleaved
+        #expect(settings == RemoteSettings(enabled: false, languages: [], listLength: 10, debounceMillis: 500, timeoutMillis: 5000, enrollmentPercentage: 0, generation: 0))
+    }
+
     private func configureEnvironment() async {
         WMFDataEnvironment.current.userDefaultsStore = WMFMockKeyValueStore()
         WMFDataEnvironment.current.sharedCacheStore = WMFMockKeyValueStore()
