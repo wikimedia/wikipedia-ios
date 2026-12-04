@@ -70,6 +70,16 @@ public final class WMFWebGameViewModel: ObservableObject {
     /// Changes when the game should be loaded again, after a failure.
     @Published public private(set) var reloadToken = 0
 
+    /// The game's fixed page color, used behind the safe areas before and during loading.
+    var pageBackgroundColor: UIColor {
+        switch config.webGame {
+        case .wikiRun:
+            return isDarkMode ? UIColor(0x202122) : UIColor(0xF9F9F1)
+        case .worldOfWikipedia:
+            return isDarkMode ? UIColor(0x24221F) : UIColor(0xEEE5D7)
+        }
+    }
+
     public let config: WMFWebGameConfig
 
     private let dataController: WMFWebGameSnapshotDataController

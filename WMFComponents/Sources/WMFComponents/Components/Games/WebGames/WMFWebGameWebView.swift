@@ -28,6 +28,11 @@ struct WMFWebGameWebView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         // CSS cannot stop the scroll view itself from rubber-banding.
         webView.scrollView.bounces = false
+        // Let the page color behind the safe areas show through.
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        webView.underPageBackgroundColor = .clear
 #if DEBUG
         webView.isInspectable = true
 #endif

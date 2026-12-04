@@ -11,6 +11,9 @@ public struct WMFWebGameView: View {
 
     public var body: some View {
         ZStack {
+            Color(uiColor: viewModel.pageBackgroundColor)
+                .ignoresSafeArea()
+
             WMFWebGameWebView(viewModel: viewModel)
                 .ignoresSafeArea(edges: .bottom)
 
