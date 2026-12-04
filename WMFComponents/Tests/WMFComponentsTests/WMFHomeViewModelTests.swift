@@ -946,6 +946,90 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertFalse(vm.isRefreshingForYou)
     }
 
+    // MARK: - For You latency (T437479)
+
+    private func configureForYouEnvironment() async throws {
+        WMFDataEnvironment.current.coreDataStore = try await fixture.makeTemporaryCoreDataStore()
+        WMFDataEnvironment.current.sharedCacheStore = WMFMockKeyValueStore()
+    }
+
+    /// A data controller whose For You fetch answers from mocked services, never the network.
+    private func makeForYouDataController() -> WMFHomeDataController {
+        let controller = WMFHomeDataController(
+            feedDataController: WMFMockFeedDataController(response: emptyFeed),
+            basicService: WMFMockBasicService(jsonResourceName: "random-articles-get"),
+            userDefaultsStore: WMFMockKeyValueStore(),
+            relatedPagesDataController: WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-get"))
+        )
+        controller.setInterestTopics([.biology])
+        return controller
+    }
+
+    /// The first load of the day fetches the feed, and its latency is logged once the feed shows.
+    /// A second view model reads today's cache: that load never waited, so it logs nothing.
+    func testTheLatencyIsLoggedForANetworkLoadButNotForACachedOne() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            let controller = makeForYouDataController()
+            let english = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: controller, selectedLanguage: english)
+            vm.logForYouLatency = { logged.append($0) }
+            vm.selectedTab = .forYou
+            vm.loadForYouFeedIfNeeded()
+
+            let loaded = await waitUntil { vm.forYouViewModel != nil }
+            XCTAssertTrue(loaded)
+            XCTAssertEqual(logged.count, 1)
+            XCTAssertGreaterThanOrEqual(logged.first ?? -1, 0)
+
+            var loggedFromCache: [Int] = []
+            let cachedVM = WMFHomeViewModel(dataController: controller, selectedLanguage: english)
+            cachedVM.logForYouLatency = { loggedFromCache.append($0) }
+            cachedVM.selectedTab = .forYou
+            cachedVM.loadForYouFeedIfNeeded()
+
+            let cachedLoaded = await waitUntil { cachedVM.forYouViewModel != nil }
+            XCTAssertTrue(cachedLoaded)
+            XCTAssertTrue(loggedFromCache.isEmpty)
+        }
+    }
+
+    /// Pull to refresh always fetches, so each refresh logs its latency.
+    func testEachRefreshLogsItsLatency() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+            vm.logForYouLatency = { logged.append($0) }
+
+            await vm.refreshForYouFeed(minimumIndicatorDuration: 0)
+            await vm.refreshForYouFeed(minimumIndicatorDuration: 0)
+
+            XCTAssertEqual(logged.count, 2)
+        }
+    }
+
+    /// A failed fetch shows no feed, so there is no latency to log.
+    func testAFailedLoadLogsNoLatency() async {
+        await fixture.withConfiguredEnvironment(configure: removeCoreDataStore) {
+            var logged: [Int] = []
+            let (vm, _) = makeViewModel()
+            vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+            vm.logForYouLatency = { logged.append($0) }
+
+            await vm.refreshForYouFeed(minimumIndicatorDuration: 0)
+
+            XCTAssertNotNil(vm.forYouFeedError)
+            XCTAssertTrue(logged.isEmpty)
+        }
+    }
+
+    func testTheLatencyIsLoggedInWholeMilliseconds() {
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .milliseconds(2140)), 2140)
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .seconds(3) + .microseconds(999)), 3000)
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .zero), 0)
+    }
+
     func testDayChangeClearsAnEarlierError() {
         let (vm, _) = makeViewModel()
         vm.forYouViewModel = makeForYouViewModel()

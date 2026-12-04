@@ -513,18 +513,23 @@ import Foundation
             return cached
         }
 
+        // The feed shows only when every module is in, so the latency runs until the last one.
+        let clock = ContinuousClock()
+        let start = clock.now
+
         let excluded = await excludedSuggestionTitles(project: project)
 
         async let interestTopicRandomArticles = fetchForYouInterestTopicRandomArticles(project: project, excluding: excluded)
         async let interestPageRelatedArticles = fetchForYouInterestPageRelatedArticles(project: project, excluding: excluded)
         async let becauseYouReadArticles = fetchForYouBecauseYouReadArticles(project: project, excluding: excluded)
         async let continueReading = fetchForYouContinueReading(project: project)
-        let response = try await WMFForYouResponse(
+        var response = try await WMFForYouResponse(
             interestTopicRandomArticles: interestTopicRandomArticles,
             interestPageRelatedArticles: interestPageRelatedArticles,
             becauseYouReadArticles: becauseYouReadArticles,
             continueReadingArticles: continueReading
         )
+        response.networkLatency = clock.now - start
         cacheForYouResponse(response, for: project)
         return response
     }
@@ -932,6 +937,18 @@ public struct WMFForYouResponse: Codable, Sendable {
     public let interestPageRelatedArticles: [WMFForYouInterestPageRelatedArticles]
     public let becauseYouReadArticles: WMFForYouBecauseYouReadArticles?
     public let continueReadingArticles: WMFForYouContinueReading?
+
+    /// How long the network fetch of the feed took, from its start until every module was in.
+    /// Nil when the response came from today's cache: it is not encoded, so a cached response
+    /// never repeats the latency of the fetch that stored it.
+    public internal(set) var networkLatency: Duration? = nil
+
+    private enum CodingKeys: String, CodingKey {
+        case interestTopicRandomArticles
+        case interestPageRelatedArticles
+        case becauseYouReadArticles
+        case continueReadingArticles
+    }
 }
 
 // MARK: - Cache entry models

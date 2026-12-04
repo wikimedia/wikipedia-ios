@@ -30,6 +30,10 @@ public final class WMFHomeViewModel: ObservableObject {
     public var logCardDidTapArticle: (@MainActor @Sendable (String, String) -> Void)?
     public var logEndOfFeedImpression: (@MainActor @Sendable () -> Void)?
     public var logEndOfFeedDidTapCommunity: (@MainActor @Sendable () -> Void)?
+    /// Called with the milliseconds that a network fetch of the For You feed took, once the feed
+    /// it fetched is on screen. Not called for a feed from today's cache, nor for a failed or
+    /// cancelled fetch.
+    public var logForYouLatency: (@MainActor @Sendable (Int) -> Void)?
 
     public enum Tab: Int, CaseIterable {
         case forYou
@@ -420,6 +424,7 @@ public final class WMFHomeViewModel: ObservableObject {
             self.forYouViewModel = WMFForYouViewModel(response: response)
             self.forYouFeedError = nil
             self.refreshSavedStates()
+            self.logLatency(of: response)
         } catch {
             self.forYouFeedError = error
         }
@@ -497,12 +502,23 @@ public final class WMFHomeViewModel: ObservableObject {
                 guard !Task.isCancelled else { return }
                 self.forYouViewModel = WMFForYouViewModel(response: response)
                 self.refreshSavedStates()
+                self.logLatency(of: response)
             } catch {
                 guard !Task.isCancelled else { return }
                 self.forYouFeedError = error
             }
             self.isLoadingForYou = false
         }
+    }
+
+    private func logLatency(of response: WMFForYouResponse) {
+        guard let latency = response.networkLatency else { return }
+        logForYouLatency?(Self.milliseconds(of: latency))
+    }
+
+    nonisolated static func milliseconds(of duration: Duration) -> Int {
+        let (seconds, attoseconds) = duration.components
+        return Int(seconds) * 1000 + Int(attoseconds / 1_000_000_000_000_000)
     }
 
     // MARK: - Community
