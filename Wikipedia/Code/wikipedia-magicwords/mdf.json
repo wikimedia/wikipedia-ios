@@ -1,107 +1,6 @@
 [
   {
     "aliases" : [
-      "алкс",
-      "снизу",
-      "bottom"
-    ],
-    "name" : "img_bottom"
-  },
-  {
-    "aliases" : [
-      "куншкасо",
-      "центр",
-      "center",
-      "centre"
-    ],
-    "name" : "img_center"
-  },
-  {
-    "aliases" : [
-      "кундсо",
-      "обрамить",
-      "frame",
-      "framed",
-      "enframed"
-    ],
-    "name" : "img_framed"
-  },
-  {
-    "aliases" : [
-      "кундовтомо",
-      "безрамки",
-      "frameless"
-    ],
-    "name" : "img_frameless"
-  },
-  {
-    "aliases" : [
-      "керш_кедь",
-      "слева",
-      "left"
-    ],
-    "name" : "img_left"
-  },
-  {
-    "aliases" : [
-      "куншка",
-      "посередине",
-      "middle"
-    ],
-    "name" : "img_middle"
-  },
-  {
-    "aliases" : [
-      "вейкеяк_арась",
-      "без",
-      "none"
-    ],
-    "name" : "img_none"
-  },
-  {
-    "aliases" : [
-      "вить_кедь",
-      "справа",
-      "right"
-    ],
-    "name" : "img_right"
-  },
-  {
-    "aliases" : [
-      "текст-алкс",
-      "текст-снизу",
-      "text-bottom"
-    ],
-    "name" : "img_text_bottom"
-  },
-  {
-    "aliases" : [
-      "текст-верькс",
-      "текст-сверху",
-      "text-top"
-    ],
-    "name" : "img_text_top"
-  },
-  {
-    "aliases" : [
-      "кенжешка",
-      "мини",
-      "миниатюра",
-      "thumb",
-      "thumbnail"
-    ],
-    "name" : "img_thumbnail"
-  },
-  {
-    "aliases" : [
-      "верькс",
-      "сверху",
-      "top"
-    ],
-    "name" : "img_top"
-  },
-  {
-    "aliases" : [
       "альт=$1",
       "alt=$1"
     ],
@@ -123,6 +22,65 @@
   },
   {
     "aliases" : [
+      "снизу",
+      "bottom"
+    ],
+    "name" : "img_bottom"
+  },
+  {
+    "aliases" : [
+      "центр",
+      "center",
+      "centre"
+    ],
+    "name" : "img_center"
+  },
+  {
+    "aliases" : [
+      "обрамить",
+      "frame",
+      "framed",
+      "enframed"
+    ],
+    "name" : "img_framed"
+  },
+  {
+    "aliases" : [
+      "безрамки",
+      "frameless"
+    ],
+    "name" : "img_frameless"
+  },
+  {
+    "aliases" : [
+      "слева",
+      "left"
+    ],
+    "name" : "img_left"
+  },
+  {
+    "aliases" : [
+      "посередине",
+      "middle"
+    ],
+    "name" : "img_middle"
+  },
+  {
+    "aliases" : [
+      "без",
+      "none"
+    ],
+    "name" : "img_none"
+  },
+  {
+    "aliases" : [
+      "справа",
+      "right"
+    ],
+    "name" : "img_right"
+  },
+  {
+    "aliases" : [
       "под",
       "sub"
     ],
@@ -135,6 +93,36 @@
       "sup"
     ],
     "name" : "img_super"
+  },
+  {
+    "aliases" : [
+      "текст-снизу",
+      "text-bottom"
+    ],
+    "name" : "img_text_bottom"
+  },
+  {
+    "aliases" : [
+      "текст-сверху",
+      "text-top"
+    ],
+    "name" : "img_text_top"
+  },
+  {
+    "aliases" : [
+      "мини",
+      "миниатюра",
+      "thumb",
+      "thumbnail"
+    ],
+    "name" : "img_thumbnail"
+  },
+  {
+    "aliases" : [
+      "сверху",
+      "top"
+    ],
+    "name" : "img_top"
   },
   {
     "aliases" : [

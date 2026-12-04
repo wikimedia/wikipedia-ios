@@ -1,71 +1,6 @@
 [
   {
     "aliases" : [
-      "чек",
-      "граница",
-      "border"
-    ],
-    "name" : "img_border"
-  },
-  {
-    "aliases" : [
-      "ӱлычын",
-      "снизу",
-      "bottom"
-    ],
-    "name" : "img_bottom"
-  },
-  {
-    "aliases" : [
-      "шола",
-      "слева",
-      "left"
-    ],
-    "name" : "img_left"
-  },
-  {
-    "aliases" : [
-      "покшелне",
-      "посередине",
-      "middle"
-    ],
-    "name" : "img_middle"
-  },
-  {
-    "aliases" : [
-      "справа",
-      "пурла",
-      "right"
-    ],
-    "name" : "img_right"
-  },
-  {
-    "aliases" : [
-      "йымалне",
-      "под",
-      "sub"
-    ],
-    "name" : "img_sub"
-  },
-  {
-    "aliases" : [
-      "ӱмбалне",
-      "над",
-      "super",
-      "sup"
-    ],
-    "name" : "img_super"
-  },
-  {
-    "aliases" : [
-      "кӱшычын",
-      "сверху",
-      "top"
-    ],
-    "name" : "img_top"
-  },
-  {
-    "aliases" : [
       "альт=$1",
       "alt=$1"
     ],
@@ -77,6 +12,20 @@
       "baseline"
     ],
     "name" : "img_baseline"
+  },
+  {
+    "aliases" : [
+      "граница",
+      "border"
+    ],
+    "name" : "img_border"
+  },
+  {
+    "aliases" : [
+      "снизу",
+      "bottom"
+    ],
+    "name" : "img_bottom"
   },
   {
     "aliases" : [
@@ -104,10 +53,46 @@
   },
   {
     "aliases" : [
+      "слева",
+      "left"
+    ],
+    "name" : "img_left"
+  },
+  {
+    "aliases" : [
+      "посередине",
+      "middle"
+    ],
+    "name" : "img_middle"
+  },
+  {
+    "aliases" : [
       "без",
       "none"
     ],
     "name" : "img_none"
+  },
+  {
+    "aliases" : [
+      "справа",
+      "right"
+    ],
+    "name" : "img_right"
+  },
+  {
+    "aliases" : [
+      "под",
+      "sub"
+    ],
+    "name" : "img_sub"
+  },
+  {
+    "aliases" : [
+      "над",
+      "super",
+      "sup"
+    ],
+    "name" : "img_super"
   },
   {
     "aliases" : [
@@ -131,6 +116,13 @@
       "thumbnail"
     ],
     "name" : "img_thumbnail"
+  },
+  {
+    "aliases" : [
+      "сверху",
+      "top"
+    ],
+    "name" : "img_top"
   },
   {
     "aliases" : [
