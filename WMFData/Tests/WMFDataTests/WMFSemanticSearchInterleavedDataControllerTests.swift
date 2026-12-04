@@ -518,6 +518,24 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
         }
     }
 
+    @Test
+    func onlyASearchThatInterleavesUsesTheRemoteDebounce() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], debounceMillis: 400, enrollmentPercentage: 1))
+            #expect(controller.searchDebounceMilliseconds(languageCode: "fr") == nil, "No arm yet")
+
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .control
+            #expect(controller.searchDebounceMilliseconds(languageCode: "fr") == nil)
+
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .treatment
+            #expect(controller.searchDebounceMilliseconds(languageCode: "fr") == 400)
+            #expect(controller.searchDebounceMilliseconds(languageCode: "en") == nil, "Not a target language")
+
+            try controller.setTurnedOffInSettings(true)
+            #expect(controller.searchDebounceMilliseconds(languageCode: "fr") == nil)
+        }
+    }
+
     // MARK: - Helpers
 
     /// Replaces the remote feature config that the app has in its cache.

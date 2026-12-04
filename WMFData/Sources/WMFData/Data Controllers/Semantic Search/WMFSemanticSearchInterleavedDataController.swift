@@ -107,6 +107,13 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
         return WMFSemanticSearchInterleavedConfiguration(remote: remoteConfiguration)
     }
 
+    /// How long a search on this wiki waits after the last keystroke. Nil for a search that does not
+    /// interleave, which keeps the wait of the regular search.
+    public func searchDebounceMilliseconds(languageCode: String) -> Int? {
+        guard shouldInterleave(languageCode: languageCode) else { return nil }
+        return configuration.debounceMilliseconds
+    }
+
     public func isTargetLanguage(languageCode: String) -> Bool {
         targetLanguageCodes.contains(languageCode)
     }
