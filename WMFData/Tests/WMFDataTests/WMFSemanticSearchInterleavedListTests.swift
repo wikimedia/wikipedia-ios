@@ -41,10 +41,25 @@ struct WMFSemanticSearchInterleavedListTests {
     }
 
     @Test
+    func listLengthOfTheConfigurationSetsTheLengthAndTheFullTextThreshold() {
+        let configuration = WMFSemanticSearchInterleavedConfiguration(listLength: 4, debounceMilliseconds: 500, semanticTimeoutMilliseconds: 5000, generation: 1)
+
+        let merged = WMFSemanticSearchInterleavedList.build(prefix: Array(1...10), fullText: nil, semantic: .results(Array(101...110)), seed: seed, configuration: configuration)
+        #expect(merged.items.count == 4)
+
+        let full = WMFSemanticSearchInterleavedList.build(prefix: [1, 2, 3, 4], fullText: [5, 6], semantic: .failed, seed: seed, configuration: configuration)
+        #expect(full.items.map(\.pageID) == [1, 2, 3, 4], "A prefix list that fills the threshold is not topped up")
+
+        let short = WMFSemanticSearchInterleavedList.build(prefix: [1, 2, 3], fullText: [4, 5, 6], semantic: .failed, seed: seed, configuration: configuration)
+        #expect(short.items.map(\.pageID) == [1, 2, 3, 4])
+        #expect(short.items.last?.source == .lexicalFullText)
+    }
+
+    @Test
     func mergedListHasTheListLengthAndEachPageOnce() {
         let result = WMFSemanticSearchInterleavedList.build(prefix: Array(1...10), fullText: nil, semantic: .results(Array(101...110)), seed: seed)
 
-        #expect(result.items.count == WMFSemanticSearchInterleavedConfiguration.listLength)
+        #expect(result.items.count == WMFSemanticSearchInterleavedConfiguration.default.listLength)
         #expect(Set(result.items.map(\.pageID)).count == result.items.count)
         #expect(result.items.filter { $0.source == .semantic }.count == 5)
         #expect(result.items.filter { $0.source == .lexicalPrefix }.count == 5)

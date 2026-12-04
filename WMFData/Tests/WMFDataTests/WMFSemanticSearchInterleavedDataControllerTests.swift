@@ -487,6 +487,37 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
         }
     }
 
+    @Test
+    func configurationComesFromTheRemoteSettings() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            #expect(controller.configuration == .default)
+            #expect(controller.configuration.generation == 0, "The events report 0 for the app defaults")
+
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], listLength: 12, debounceMillis: 400, timeoutMillis: 3000, enrollmentPercentage: 1, generation: 3))
+            let configuration = controller.configuration
+            #expect(configuration.listLength == 12)
+            #expect(configuration.semanticResultsLimit == 12)
+            #expect(configuration.lexicalResultsLimit == 12)
+            #expect(configuration.fullTextThreshold == 12)
+            #expect(configuration.debounceMilliseconds == 400)
+            #expect(configuration.semanticTimeoutMilliseconds == 3000)
+            #expect(configuration.generation == 3)
+        }
+    }
+
+    @Test
+    func remoteNumbersThatCannotWorkGetTheDefaults() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], listLength: 0, debounceMillis: -1, timeoutMillis: 0, enrollmentPercentage: 1, generation: 2))
+
+            let configuration = controller.configuration
+            #expect(configuration.listLength == 10)
+            #expect(configuration.debounceMilliseconds == 500)
+            #expect(configuration.semanticTimeoutMilliseconds == 5000)
+            #expect(configuration.generation == 2)
+        }
+    }
+
     // MARK: - Helpers
 
     /// Replaces the remote feature config that the app has in its cache.

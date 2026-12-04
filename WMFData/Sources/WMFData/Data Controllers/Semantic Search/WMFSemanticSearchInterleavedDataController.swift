@@ -37,18 +37,22 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
 
     public static let shared = WMFSemanticSearchInterleavedDataController()
 
-    // MARK: - TODO
+    // MARK: - Remote config
     //
-    // Remote config. Today only the local developer flag turns the experiment on. The remote feature
-    // config still needs to carry:
-    // - an on/off switch (the kill switch). Off returns every reader to lexical search and keeps
+    // The remote feature config (`iosv1.semanticSearchv3`) gives:
+    // - the on/off switch (the kill switch). Off returns every reader to lexical search and keeps
     //   their arm, so turning it back on restores the same readers.
-    // - the target languages (today fr, ar, ja from developer settings).
-    // - the control percentage (today 50), if capacity limits the treatment share.
+    // - the target languages.
+    // - the enrollment percentage: the share of installs in the experiment.
+    // - the numbers of the treatment arm. See `configuration`.
     //
-    // Treatment share. 50/50 for now. If capacity limits it below 50%, the control arm stays the same
-    // size as treatment and the remaining readers are in neither arm. The roll only has control and
-    // treatment, so that needs a third outcome.
+    // Enrollment. Each install gets one random enrollment value, which stays. An install is in the
+    // experiment when its value is below the enrollment percentage. Then it gets an arm, 50/50. An install
+    // that has an arm keeps it. The percentage only goes up, so an install never leaves the experiment and
+    // the two arms stay the same size.
+    //
+    // Developer settings. The local flag also turns the experiment on, for every install. With no remote
+    // languages, the flag gives fr, ar and ja.
     //
     // Dive. This experiment stays off while Dive (`isSemanticSearchEnabled`) is on. The Dive remote flag
     // is already off, so this only matters if both flags get turned on.
@@ -94,6 +98,13 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
             languageCodes.append(added)
         }
         return languageCodes
+    }
+
+    /// The numbers of the treatment arm, from the remote feature config. The defaults apply when the config
+    /// has none.
+    public var configuration: WMFSemanticSearchInterleavedConfiguration {
+        guard let remoteConfiguration else { return .default }
+        return WMFSemanticSearchInterleavedConfiguration(remote: remoteConfiguration)
     }
 
     public func isTargetLanguage(languageCode: String) -> Bool {
