@@ -427,9 +427,11 @@ extension WMFGamesDataController {
                 thumbnailURL: thumbnail2
             )
 
-            // Randomize which slot each event lands in, then mark the earlier (oldest)
-            // event as correct — the game asks the user which event came first.
-            let flip = Bool.random()
+            // Put the events in their slots with the date-seeded generator, then mark the
+            // earlier (oldest) event as correct: the game asks which event came first. The seed
+            // makes the order the same for every call on the same day, so the preview in the
+            // feed (one question) shows the events in the same slots as the game (five questions).
+            let flip = rng.nextBool()
             let slotA = flip ? optionB : optionA
             let slotB = flip ? optionA : optionB
             questions.append(WMFWhichCameFirstQuestion(
@@ -532,6 +534,31 @@ extension WMFGamesDataController {
         let questions = Self.makeWhichCameFirstQuestions(from: response.events, month: month, day: day, year: year, count: 1)
         guard let first = questions.first else { return nil }
         return (first.optionA, first.optionB)
+    }
+
+    /// The first question of the day's game and the state of the reader's session, or nil when
+    /// there is no game for that day and wiki.
+    public func fetchWhichCameFirstDailyContentPreview(
+        date: String,
+        project: WMFProject,
+        onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared
+    ) async throws -> WMFDailyGameContentPreview? {
+        guard try await isWhichCameFirstDailySessionAvailable(date: date, project: project, onThisDayDataController: onThisDayDataController),
+              let preview = try await fetchWhichCameFirstDailyPreviewEvents(date: date, project: project, onThisDayDataController: onThisDayDataController) else {
+            return nil
+        }
+        let session = try await fetchWhichCameFirstDailySession(date: date, project: project)
+        return WMFDailyGameContentPreview(optionA: preview.optionA, optionB: preview.optionB, state: Self.contentPreviewState(for: session))
+    }
+
+    public static func contentPreviewState(for session: WMFGameSession?) -> WMFDailyGameContentPreview.GameState {
+        guard let session else { return .notStarted }
+        switch session.status {
+        case .completed:
+            return .completed(score: Int(session.score), totalQuestions: whichCameFirstQuestionCount)
+        case .inProgress:
+            return .inProgress(questionsAnswered: Int(session.currentQuestionIndex), score: Int(session.score))
+        }
     }
 
     public func fetchWhichCameFirstSessions(project: WMFProject) async throws -> [WMFGameSession] {

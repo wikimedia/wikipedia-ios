@@ -91,6 +91,7 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         XCTAssertTrue(vm.becauseYouReadIsOn)
         XCTAssertTrue(vm.continueReadingIsOn)
         XCTAssertTrue(vm.randomIsOn)
+        XCTAssertTrue(vm.gamesIsOn)
     }
 
     func testTogglingBindingPersistsThroughDataController() {
@@ -98,8 +99,8 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
 
         let bindings = toggleBindings(vm.sections)
-        // Four toggles (the "What's driving your feed" link row has no toggle).
-        XCTAssertEqual(bindings.count, 4)
+        // Five toggles (the "What's driving your feed" link row has no toggle).
+        XCTAssertEqual(bindings.count, 5)
 
         // First toggle is Based on your interests. Flipping it must persist via the data controller.
         bindings[0].wrappedValue = false
@@ -123,7 +124,7 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
     }
 
     /// Random comes after Continue reading, and its switch turns the module off for good.
-    func testTheRandomToggleIsLastAndPersists() {
+    func testTheRandomToggleFollowsContinueReadingAndPersists() {
         let controller = makeController()
         let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
 
@@ -134,8 +135,20 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         XCTAssertTrue(controller.forYouContinueReadingIsOn())
     }
 
-    /// Without the developer setting there is no Random module, so no switch for it.
-    func testTheControlGroupHasNoRandomToggle() {
+    /// Games is the last module, and its switch turns the module off.
+    func testTheGamesToggleIsLastAndPersists() {
+        let controller = makeController()
+        let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
+
+        let bindings = toggleBindings(vm.sections)
+        bindings[4].wrappedValue = false
+
+        XCTAssertFalse(controller.forYouGamesIsOn())
+        XCTAssertTrue(controller.forYouRandomIsOn())
+    }
+
+    /// Without the developer setting there are no Random and Games modules, so no switches for them.
+    func testTheControlGroupHasNoRandomOrGamesToggle() {
         let controller = makeController(newForYouModulesAreEnabled: false)
         let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
 
