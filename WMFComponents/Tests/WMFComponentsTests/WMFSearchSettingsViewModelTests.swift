@@ -19,6 +19,19 @@ final class WMFSearchSettingsViewModelTests: XCTestCase {
         return viewModel
     }
 
+    private func makeInterleavedViewModel(showInterleavedResults: Bool = true, onToggle: ((Bool) -> Void)? = nil) async -> WMFSearchSettingsViewModel {
+        let viewModel = WMFSearchSettingsViewModel(
+            showLanguageBar: true,
+            openAppOnSearchTab: false,
+            showsInterleavedResultsItem: true,
+            showInterleavedResults: showInterleavedResults,
+            userDefaultsStore: WMFMockKeyValueStore(),
+            onToggleShowInterleavedResults: onToggle
+        )
+        await viewModel.loadAndBuild()
+        return viewModel
+    }
+
     private func items(of viewModel: WMFSearchSettingsViewModel) -> [SettingsItem] {
         viewModel.sections.flatMap { $0.items }
     }
@@ -71,5 +84,38 @@ final class WMFSearchSettingsViewModelTests: XCTestCase {
 
         XCTAssertTrue(viewModel.showSemanticSearchEntryPoint)
         XCTAssertEqual(receivedValues, [true])
+    }
+
+    // MARK: - Interleaved results
+
+    func testInterleavedResultsRowIsAbsentByDefault() async {
+        let viewModel = await makeViewModel(showsSemanticSearchItem: false)
+
+        XCTAssertFalse(items(of: viewModel).contains { $0.subtitle == viewModel.interleavedResultsSubtitle })
+    }
+
+    func testInterleavedResultsRowSitsBetweenTheExistingToggles() async {
+        let viewModel = await makeInterleavedViewModel()
+
+        let items = items(of: viewModel)
+        XCTAssertEqual(items.map(\.title), [viewModel.showLanguagesTitle, viewModel.semanticSearchTitle, viewModel.openOnSearchTabTitle])
+        XCTAssertEqual(items[1].subtitle, viewModel.interleavedResultsSubtitle)
+        XCTAssertTrue(items[1].showsBetaBadge)
+    }
+
+    func testTogglingTheInterleavedResultsRowUpdatesTheStateAndNotifies() async {
+        var receivedValues: [Bool] = []
+        let viewModel = await makeInterleavedViewModel { receivedValues.append($0) }
+
+        guard case let .toggle(binding) = items(of: viewModel)[1].accessory else {
+            return XCTFail("The interleaved results row is a toggle")
+        }
+        XCTAssertTrue(binding.wrappedValue, "On by default")
+
+        binding.wrappedValue = false
+        binding.wrappedValue = true
+
+        XCTAssertTrue(viewModel.showInterleavedResults)
+        XCTAssertEqual(receivedValues, [false, true])
     }
 }

@@ -5,8 +5,9 @@ import WMFComponents
 import WMFData
 import CocoaLumberjackSwift
 
-/// Pushes the Search settings screen. Settings opens it from its Search row, and the search
-/// screen opens it from the toast shown after the reader hides the semantic search entry point.
+/// Pushes the Search settings screen. Settings opens it from its Search row. The search screen opens it from
+/// the toast shown after the reader hides the semantic search entry point, and from the sheet of the
+/// interleaved results.
 @MainActor
 final class SearchSettingsCoordinator: Coordinator {
 
@@ -18,17 +19,20 @@ final class SearchSettingsCoordinator: Coordinator {
 
     private let dataController: WMFSettingsDataController
     private let semanticSearchDataController: WMFSemanticSearchDataController
+    private let interleavedDataController: WMFSemanticSearchInterleavedDataController
 
     // MARK: Lifecycle
 
     init(
         navigationController: UINavigationController,
         dataController: WMFSettingsDataController = WMFSettingsDataController.shared,
-        semanticSearchDataController: WMFSemanticSearchDataController = WMFSemanticSearchDataController.shared
+        semanticSearchDataController: WMFSemanticSearchDataController = WMFSemanticSearchDataController.shared,
+        interleavedDataController: WMFSemanticSearchInterleavedDataController = WMFSemanticSearchInterleavedDataController.shared
     ) {
         self.navigationController = navigationController
         self.dataController = dataController
         self.semanticSearchDataController = semanticSearchDataController
+        self.interleavedDataController = interleavedDataController
     }
 
     // MARK: Coordinator Protocol Methods
@@ -37,12 +41,15 @@ final class SearchSettingsCoordinator: Coordinator {
     func start() -> Bool {
         let dataController = dataController
         let semanticSearchDataController = semanticSearchDataController
+        let interleavedDataController = interleavedDataController
 
         let viewModel = WMFSearchSettingsViewModel(
             showLanguageBar: dataController.showSearchLanguageBar(),
             openAppOnSearchTab: dataController.openAppOnSearchTab(),
             showsSemanticSearchItem: semanticSearchDataController.isSettingsEntryAvailable,
             showSemanticSearchEntryPoint: !semanticSearchDataController.isEntryPointHidden,
+            showsInterleavedResultsItem: interleavedDataController.isSettingsEntryAvailable,
+            showInterleavedResults: !interleavedDataController.isTurnedOffInSettings,
             userDefaultsStore: WMFDataEnvironment.current.userDefaultsStore,
             onToggleShowLanguageBar: { newValue in
                 dataController.setShowSearchLanguageBar(newValue)
@@ -56,6 +63,14 @@ final class SearchSettingsCoordinator: Coordinator {
                     try semanticSearchDataController.setEntryPointHidden(!newValue)
                 } catch {
                     DDLogError("Updating the semantic search entry point visibility from Settings failed: \(error)")
+                }
+            },
+            onToggleShowInterleavedResults: { newValue in
+                SearchInstrumentation.logInterleavedSettingsToggle(isOn: newValue)
+                do {
+                    try interleavedDataController.setTurnedOffInSettings(!newValue)
+                } catch {
+                    DDLogError("Turning the interleaved search results on or off from Settings failed: \(error)")
                 }
             }
         )

@@ -799,6 +799,8 @@
 "home-community-error-title" = "Не можав да ги вчитам содржините";
 "home-community-more-on-this-day" = "Повеќе на овој ден";
 "home-community-more-top-read" = "Повеќе најчитани";
+"home-community-news-story-carousel-hint" = "Ја отвора приказната со нејзините статии. Повлечете налево или надесно со три прста за да прејдете на другите приказни.";
+"home-community-news-story-hint" = "Ја отвора приказната со нејзините статии.";
 "home-community-picture-of-the-day-hint" = "ОТвора слика во полн екран со нејзиниот опис и лиценца.";
 "home-community-see-past-content" = "Минати содржини од заедницата";
 "home-community-tab-title" = "Заедница";

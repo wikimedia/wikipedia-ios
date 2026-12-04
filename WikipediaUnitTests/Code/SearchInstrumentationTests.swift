@@ -324,6 +324,20 @@ final class SearchInstrumentationTests: XCTestCase {
         XCTAssertEqual(sender.events.compactMap(\.funnelName), [])
     }
 
+    func testInterleavedSettingsToggleCarriesTheInterleavedExperiment() throws {
+        WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .treatment
+        defer { WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = nil }
+
+        SearchInstrumentation.logInterleavedSettingsToggle(isOn: false, instrument: client.getInstrument(name: SearchInstrumentation.instrumentName))
+        SearchInstrumentation.logInterleavedSettingsToggle(isOn: true, instrument: client.getInstrument(name: SearchInstrumentation.instrumentName))
+
+        XCTAssertEqual(sender.events.map(\.action), ["disable", "enable"])
+        XCTAssertEqual(sender.events.map(\.actionSource), ["settings", "settings"])
+        XCTAssertEqual(sender.events.map(\.actionSubtype), ["semantic_search", "semantic_search"])
+        XCTAssertEqual(sender.events.map(\.experimentData?.enrolled), [WMFSemanticSearchInterleavedDataController.experimentName, WMFSemanticSearchInterleavedDataController.experimentName])
+        XCTAssertEqual(sender.events.map(\.experimentData?.assigned), ["treatment", "treatment"])
+    }
+
     // MARK: - Semantic search interleaved
 
     private func makeInterleavedMerge() -> WMFInterleaveResult<WMFSemanticSearchInterleavedList.Item> {

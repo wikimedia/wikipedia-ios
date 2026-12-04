@@ -12,4 +12,8 @@ extension WMFFeedPromptsContentSource {
         dataController.fetchMediaWikiBannerOptIn(project: wmfProject)
         
     }
+
+    @objc func clearWebDonorStatus() {
+        WMFFundraisingCampaignDataController.shared.clearWebDonorStatus()
+    }
 }
