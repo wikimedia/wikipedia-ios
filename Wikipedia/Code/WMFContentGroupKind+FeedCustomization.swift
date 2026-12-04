@@ -1,12 +1,38 @@
+import WMFData
+
 extension WMFContentGroupKind {
 
     /// The card kinds that the Community feed settings screen can turn on and off, in the screen order.
     ///
     /// The Home tab's Community segment reads the same list to find if all the cards are hidden. The
     /// list does not include continue reading, related pages and suggested edits. That screen does not
-    /// show those kinds, and they stay on. Places is not in it either: the Community segment does not
-    /// show Places cards, which moved to the For You feed's Places of interest module (T430744).
-    static let communityFeedCardKinds: [WMFContentGroupKind] = [.news, .onThisDay, .featuredArticle, .dailyGame, .topRead, .random, .pictureOfTheDay]
+    /// show those kinds, and they stay on. When the developer setting for the new For You modules is
+    /// on, the list leaves out the kinds that For You modules replace: random (Random article module)
+    /// and Places (Places of interest module, T430744).
+    static var communityFeedCardKinds: [WMFContentGroupKind] {
+        let kinds: [WMFContentGroupKind] = [.news, .onThisDay, .featuredArticle, .dailyGame, .topRead, .location, .random, .pictureOfTheDay]
+        let replaced = kindsReplacedByForYouModules
+        return kinds.filter { !replaced.contains($0) }
+    }
+
+    /// The kinds that the Community segment of the Home tab never shows: For You has its own
+    /// Because you read module and, when its developer setting is on, the modules that replace
+    /// other cards.
+    static var kindsExcludedFromCommunityFeed: [WMFContentGroupKind] {
+        [.relatedPages] + kindsReplacedByForYouModules
+    }
+
+    private static var kindsReplacedByForYouModules: [WMFContentGroupKind] {
+        let homeDataController = WMFHomeDataController.shared
+        var kinds: [WMFContentGroupKind] = []
+        if homeDataController.isForYouRandomAvailable() {
+            kinds.append(.random)
+        }
+        if homeDataController.isForYouPlacesOfInterestAvailable() {
+            kinds += [.location, .locationPlaceholder]
+        }
+        return kinds
+    }
 
     var isInFeed: Bool {
         guard isGlobal else {

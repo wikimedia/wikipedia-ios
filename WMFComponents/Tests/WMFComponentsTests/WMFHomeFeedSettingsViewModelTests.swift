@@ -81,8 +81,8 @@ final class WMFHomeFeedCommunitySettingsViewModelTests: XCTestCase {
 @MainActor
 final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
 
-    private func makeController() -> WMFHomeDataController {
-        WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore())
+    private func makeController(newForYouModulesAreEnabled: Bool = true) -> WMFHomeDataController {
+        WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { newForYouModulesAreEnabled })
     }
 
     func testTogglesDefaultToOn() {
@@ -91,6 +91,7 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         XCTAssertTrue(vm.becauseYouReadIsOn)
         XCTAssertTrue(vm.continueReadingIsOn)
         XCTAssertTrue(vm.placesOfInterestIsOn)
+        XCTAssertTrue(vm.randomIsOn)
     }
 
     func testTogglingBindingPersistsThroughDataController() {
@@ -98,8 +99,8 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
 
         let bindings = toggleBindings(vm.sections)
-        // Four toggles (the "What's driving your feed" link row has no toggle).
-        XCTAssertEqual(bindings.count, 4)
+        // Five toggles (the "What's driving your feed" link row has no toggle).
+        XCTAssertEqual(bindings.count, 5)
 
         // First toggle is Based on your interests. Flipping it must persist via the data controller.
         bindings[0].wrappedValue = false
@@ -122,8 +123,8 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         XCTAssertTrue(vm.basedOnYourInterestsIsOn)
     }
 
-    /// Places of interest comes last, after Continue reading, as in the ticket's settings order.
-    func testPlacesOfInterestToggleIsLastAndPersists() {
+    /// Places of interest comes after Continue reading, as in the ticket's settings order.
+    func testPlacesOfInterestToggleFollowsContinueReadingAndPersists() {
         let controller = makeController()
         var logged: [(WMFHomeFeedForYouSettingsViewModel.Module, Bool)] = []
         let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { logged.append(($0, $1)) })
@@ -136,5 +137,26 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(logged.count, 1)
         XCTAssertEqual(logged.first?.0, .placesOfInterest)
         XCTAssertEqual(logged.first?.1, false)
+    }
+
+    /// Random comes after Places of interest, and its switch turns the module off for good.
+    func testTheRandomToggleIsLastAndPersists() {
+        let controller = makeController()
+        let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
+
+        let bindings = toggleBindings(vm.sections)
+        bindings[4].wrappedValue = false
+
+        XCTAssertFalse(controller.forYouRandomIsOn())
+        XCTAssertTrue(controller.forYouPlacesOfInterestIsOn())
+    }
+
+    /// Without the developer setting there are no Places of interest and Random modules, so no
+    /// switches for them.
+    func testTheControlGroupHasNoNewModuleToggles() {
+        let controller = makeController(newForYouModulesAreEnabled: false)
+        let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
+
+        XCTAssertEqual(toggleBindings(vm.sections).count, 3)
     }
 }

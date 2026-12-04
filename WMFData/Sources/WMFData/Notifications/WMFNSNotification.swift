@@ -14,6 +14,8 @@ public enum WMFNSNotification {
     public static let forYouInterestsDidChange = Notification.Name(WMFNotificationName.forYouInterestsDidChange.rawValue)
     /// Posted when Places saves a new map location. The object is the new `WMFLocationCoordinate`.
     public static let placesLastLocationDidChange = Notification.Name(WMFNotificationName.placesLastLocationDidChange.rawValue)
+    /// The article of the Random article module is cached, after a load of the cached For You feed went on without it. Posted on the main actor.
+    public static let forYouRandomArticleDidLoad = Notification.Name(WMFNotificationName.forYouRandomArticleDidLoad.rawValue)
     public static let pageViewHistoryDidChange = Notification.Name(WMFNotificationName.pageViwHistoryDidChange.rawValue)
     public static let yearInReviewActivityTabBadgeNeedsUpdate = Notification.Name(WMFNotificationName.yirActivity2026.rawValue)
     /// Posted when a developer setting changes which Year in Review entry point shows.
@@ -45,6 +47,7 @@ private enum WMFNotificationName: String {
     case forYouModuleVisibilityDidChange = "WMFDataForYouModuleVisibilityDidChange"
     case forYouInterestsDidChange = "WMFDataForYouInterestsDidChange"
     case placesLastLocationDidChange = "WMFDataPlacesLastLocationDidChange"
+    case forYouRandomArticleDidLoad = "WMFDataForYouRandomArticleDidLoad"
     case pageViwHistoryDidChange = "WMFPageViewHistoryDidChange"
     case yirActivity2026 = "WMFYearInReviewActivityTabBadgeNeedsUpdate"
     case yirEntryPointNeedsUpdate = "WMFYearInReviewEntryPointNeedsUpdate"

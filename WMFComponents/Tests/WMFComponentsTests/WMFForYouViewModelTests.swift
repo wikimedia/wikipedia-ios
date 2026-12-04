@@ -52,6 +52,139 @@ final class WMFForYouViewModelTests: XCTestCase {
         ])
     }
 
+    // MARK: - Random article module
+
+    /// The random module follows Continue reading and comes before the trailing interest pages.
+    @MainActor
+    func testTheRandomModuleFollowsContinueReading() {
+        let response = WMFForYouResponse(
+            interestTopicRandomArticles: [
+                interestPage(.architecture, ["A1"]),
+                interestPage(.biography, ["A2"]),
+                interestPage(.biology, ["A3"]),
+                interestPage(.history, ["A4"])
+            ],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: WMFForYouBecauseYouReadArticles(recentlyRead: article("Read"), articles: [article("B1")]),
+            continueReadingArticles: WMFForYouContinueReading(continueReadingArticle: article("C1"), fromReadingListArticles: []),
+            randomArticle: article("R1")
+        )
+
+        let viewModel = WMFForYouViewModel(response: response, summaryDataController: MockArticleSummaryDataController())
+
+        XCTAssertEqual(viewModel.pages.map { $0.module }, [
+            .basedOnInterests, .basedOnInterests, .basedOnInterests,
+            .becauseYouRead,
+            .continueReading,
+            .random,
+            .basedOnInterests
+        ])
+        let randomPage = viewModel.pages.first { $0.module == .random }
+        XCTAssertEqual(randomPage.map { titles(of: $0) }, ["R1"])
+        XCTAssertEqual(randomPage?.articleViewModels.first?.headerLabel.format, WMFHomeLocalizedStrings.randomArticle)
+    }
+
+    /// A new reader has no interests and no history. The random article still gives them a feed.
+    @MainActor
+    func testTheRandomArticleAloneIsAFeed() {
+        let response = WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil,
+            randomArticle: article("R1")
+        )
+
+        let viewModel = WMFForYouViewModel(response: response, summaryDataController: MockArticleSummaryDataController())
+
+        XCTAssertEqual(viewModel.pages.map { $0.module }, [.random])
+        XCTAssertFalse(viewModel.isFeedEmpty)
+        XCTAssertEqual(viewModel.endOfFeedViewModel.variant, .endOfFeed)
+    }
+
+    /// The label is plain text, not a format: a "%" in a translation must stay as it is.
+    func testAPlainTextHeaderLabelIsNotUsedAsAFormat() {
+        let label = WMFForYouHeaderLabel(text: "100% random")
+        XCTAssertNil(label.highlight)
+        XCTAssertEqual(label.accessibilityText, "100% random")
+    }
+
+    @MainActor
+    func testTheFeedKnowsWhetherItHasARandomArticle() {
+        let withRandom = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil, randomArticle: article("R1")),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+        let withoutRandom = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+        XCTAssertTrue(withRandom.hasRandomArticle)
+        XCTAssertFalse(withoutRandom.hasRandomArticle)
+    }
+
+    @MainActor
+    func testTheRandomArticleKeepsItsCardWhenAnotherModuleHasTheSameArticle() {
+        let response = WMFForYouResponse(
+            interestTopicRandomArticles: [interestPage(.architecture, ["Same", "Other"])],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil,
+            randomArticle: article("Same")
+        )
+
+        let viewModel = WMFForYouViewModel(response: response, summaryDataController: MockArticleSummaryDataController())
+
+        XCTAssertEqual(viewModel.pages.map { $0.module }, [.basedOnInterests, .random])
+        XCTAssertEqual(viewModel.pages.map { titles(of: $0) }, [["Other"], ["Same"]])
+    }
+
+    /// The feed is built again when the random article arrives late. The reader stays on the
+    /// module and the card they were on, though the new feed has new page identifiers.
+    @MainActor
+    func testAFeedTakesThePositionOfTheFeedItReplaces() throws {
+        func response(randomArticle: WMFForYouArticle?) -> WMFForYouResponse {
+            WMFForYouResponse(
+                interestTopicRandomArticles: [interestPage(.architecture, ["A1", "A2"]), interestPage(.biology, ["B1", "B2"])],
+                interestPageRelatedArticles: [],
+                becauseYouReadArticles: nil,
+                continueReadingArticles: nil,
+                randomArticle: randomArticle
+            )
+        }
+        let previous = WMFForYouViewModel(response: response(randomArticle: nil), summaryDataController: MockArticleSummaryDataController())
+        let previousPage = try XCTUnwrap(previous.pages.last)
+        previous.rememberViewedModule(previousPage.id)
+        previous.rememberViewedCard(previousPage.articleViewModels.last?.cardUniqueKey)
+
+        let updated = WMFForYouViewModel(response: response(randomArticle: article("R1")), summaryDataController: MockArticleSummaryDataController())
+        updated.restorePosition(from: previous)
+
+        let restoredPage = try XCTUnwrap(updated.pages.first { $0.id == updated.lastViewedModuleID })
+        XCTAssertEqual(titles(of: restoredPage), titles(of: previousPage))
+        XCTAssertNotEqual(restoredPage.id, previousPage.id)
+        XCTAssertEqual(updated.lastViewedCardKey, previous.lastViewedCardKey)
+    }
+
+    @MainActor
+    func testHidingTheRandomModuleKeepsTheOthers() {
+        let response = WMFForYouResponse(
+            interestTopicRandomArticles: [interestPage(.architecture, ["A1"])],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil,
+            randomArticle: article("R1")
+        )
+
+        let viewModel = WMFForYouViewModel(
+            response: response,
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, random: false),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+
+        XCTAssertEqual(viewModel.visibleArticlesByPage.map { $0.page.module }, [.basedOnInterests])
+    }
+
     /// The pages at the start of the feed can come from an article interest, and not only a topic.
     @MainActor
     func testTheStartOfTheFeedMixesTopicInterestsAndArticleInterests() {
@@ -347,7 +480,7 @@ final class WMFForYouViewModelTests: XCTestCase {
 
         let viewModel = WMFForYouViewModel(
             response: response,
-            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: false, continueReading: false),
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: false, continueReading: false, random: true),
             summaryDataController: MockArticleSummaryDataController()
         )
 
@@ -374,7 +507,7 @@ final class WMFForYouViewModelTests: XCTestCase {
 
         let viewModel = WMFForYouViewModel(
             response: response,
-            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: true, continueReading: true),
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: true, continueReading: true, random: true),
             summaryDataController: MockArticleSummaryDataController()
         )
 

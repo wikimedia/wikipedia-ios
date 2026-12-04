@@ -114,6 +114,11 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: module, actionSubtype: "feed_overflow", elementId: "module_hide", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
         }
 
+        viewModel.logCardDidTapShuffle = { [weak self, weak viewModel] module in
+            guard let self, let viewModel else { return }
+            self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: module, elementId: "random_shuffle", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
+        }
+
         viewModel.logDidTapCustomizeInterests = { [weak self, weak viewModel] module, elementId in
             guard let self, let viewModel else { return }
             self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: module, actionSubtype: "feed_overflow", elementId: elementId, mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
@@ -196,6 +201,9 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
 #if !TEST
             (UIApplication.shared.delegate as? AppDelegate)?.appViewController.switchToPlacesTab(animated: true)
 #endif
+        }
+        viewModel.didTapForYouShuffle = { [weak self] article in
+            self?.openRandomizer(for: article)
         }
         viewModel.didInteractWithForYouFeed = {
             // The reading list toast sits over the bottom of a card, so get it out of the way as
@@ -292,6 +300,8 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             source = .homeFeedForYouContinueReadingCard
         case .placesOfInterest:
             source = .homeFeedForYouPlacesOfInterestCard
+        case .random:
+            source = .homeFeedForYouRandomCard
         }
         let coordinator = ArticleCoordinator(
             navigationController: tabNavigationController,
@@ -300,6 +310,24 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             theme: theme,
             source: source,
             tabConfig: .appendArticleAndAssignCurrentTab
+        )
+        coordinator.start()
+    }
+
+    /// The Shuffle button of the Random article card opens the existing randomizer, on the wiki of
+    /// the card. The card keeps its article: the feed is not rebuilt, so coming back shows the
+    /// article the reader left.
+    private func openRandomizer(for article: WMFForYouArticleCardViewModel) {
+        guard let tabNavigationController, var siteURL = article.project.siteURL else { return }
+        siteURL.wmf_languageVariantCode = article.project.languageVariantCode
+        let coordinator = RandomArticleCoordinator(
+            navigationController: tabNavigationController,
+            articleURL: nil,
+            siteURL: siteURL,
+            dataStore: dataStore,
+            theme: theme,
+            source: .homeFeedForYouRandomCard,
+            animated: true
         )
         coordinator.start()
     }

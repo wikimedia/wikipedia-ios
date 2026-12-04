@@ -13,6 +13,10 @@ public final class WMFHomeViewModel: ObservableObject {
     public var didShareForYouCard: ((WMFForYouArticleCardViewModel) -> Void)?
     public var isArticleSaved: ((WMFForYouArticleCardViewModel) -> Bool)?
 
+    /// The Shuffle button of the Random article card. The coordinator opens the randomizer for the
+    /// card's wiki.
+    public var didTapForYouShuffle: (@MainActor @Sendable (WMFForYouArticleCardViewModel) -> Void)?
+
     public var didInteractWithForYouFeed: (() -> Void)?
 
     public var didChangeTab: (@MainActor @Sendable (Tab) -> Void)?
@@ -25,6 +29,7 @@ public final class WMFHomeViewModel: ObservableObject {
     public var logCardDidUnsave: (@MainActor @Sendable (WMFForYouArticleCardViewModel) -> Void)?
     public var logCardDidTapHideCard: (@MainActor @Sendable (String) -> Void)?
     public var logCardDidTapHideModule: (@MainActor @Sendable (String) -> Void)?
+    public var logCardDidTapShuffle: (@MainActor @Sendable (String) -> Void)?
     public var logDidTapCustomizeInterests: (@MainActor @Sendable (String, String) -> Void)?
     public var logEmptyViewImpression: (@MainActor @Sendable () -> Void)?
     public var logCardDidTapArticle: (@MainActor @Sendable (String, String) -> Void)?
@@ -113,6 +118,7 @@ public final class WMFHomeViewModel: ObservableObject {
         }
     }
     @Published public var forYouFeedError: Error?
+    private var randomArticleReloadTask: Task<Void, Never>?
     @Published public var isLoadingForYou: Bool = false
     @Published public private(set) var isRefreshingForYou: Bool = false
     /// The days of the feed, newest first. Only `setCommunityFirstPage` replaces the first day and
@@ -299,7 +305,7 @@ public final class WMFHomeViewModel: ObservableObject {
 
         refreshForYouModuleVisibility()
         forYouViewModel.hiddenCardKeys = hiddenCardKeys
-        forYouViewModel.onRefresh = { [weak self] in await self?.refreshForYouFeed() }
+        forYouViewModel.onRefresh = { [weak self] in await self?.refreshForYouFeed(policy: .hardRefresh) }
         forYouViewModel.onHideModule = { [weak self] in
             self?.logCardDidTapHideModule?($0.module.loggingId)
             self?.hideForYouModule($0.module)
@@ -334,6 +340,10 @@ public final class WMFHomeViewModel: ObservableObject {
         forYouViewModel.onUnsaveCard = { [weak self] in
             self?.logCardDidUnsave?($0)
             self?.didTapUnsaveForYouCard?($0)
+        }
+        forYouViewModel.onShuffle = { [weak self] in
+            self?.logCardDidTapShuffle?($0.module.loggingId)
+            self?.didTapForYouShuffle?($0)
         }
         
         forYouViewModel.onEmptyViewAppearance = { [weak self] in
@@ -379,7 +389,8 @@ public final class WMFHomeViewModel: ObservableObject {
             basedOnInterests: dataController.forYouBasedOnInterestsIsOn(),
             becauseYouRead: dataController.forYouBecauseYouReadIsOn(),
             continueReading: dataController.forYouContinueReadingIsOn(),
-            placesOfInterest: dataController.forYouPlacesOfInterestIsOn()
+            placesOfInterest: dataController.isForYouPlacesOfInterestVisible(),
+            random: dataController.isForYouRandomVisible()
         )
         // The module loads nothing while it is off, so it loads when it is turned back on.
         if wasPlacesOfInterestOn == false, forYouViewModel?.moduleVisibility.placesOfInterest == true {
@@ -416,6 +427,10 @@ public final class WMFHomeViewModel: ObservableObject {
             dataController.setForYouContinueReadingIsOn(false)
         case .placesOfInterest:
             dataController.setForYouPlacesOfInterestIsOn(false)
+        case .random:
+            // Only for today: the module comes back with tomorrow's article. The settings switch
+            // turns it off for good.
+            dataController.hideForYouRandomForToday()
         }
         withAnimation {
             refreshForYouModuleVisibility()
@@ -426,7 +441,9 @@ public final class WMFHomeViewModel: ObservableObject {
         hideCard(key: card.cardUniqueKey)
     }
 
-    public func refreshForYouFeed(minimumIndicatorDuration: TimeInterval = 1) async {
+    /// - Parameter policy: `.hardRefresh` for pull to refresh, which gives the Random article module
+    ///   a new article. `.rebuild` for a rebuild the reader did not ask for, which keeps it.
+    public func refreshForYouFeed(policy: WMFForYouFetchPolicy, minimumIndicatorDuration: TimeInterval = 1) async {
         guard let language = selectedLanguage else { return }
         let project = WMFProject.wikipedia(language)
 
@@ -435,7 +452,7 @@ public final class WMFHomeViewModel: ObservableObject {
         let start = Date()
 
         do {
-            let response = try await dataController.fetchForYou(project: project, forceFetch: true)
+            let response = try await dataController.fetchForYou(project: project, policy: policy)
             self.forYouViewModel = WMFForYouViewModel(response: response)
             self.forYouFeedError = nil
             self.refreshSavedStates()
@@ -548,7 +565,7 @@ public final class WMFHomeViewModel: ObservableObject {
         placesLoadTask = nil
 
         // The reader turned the module off: no nearby search, and nothing of an old one stays.
-        guard dataController.forYouPlacesOfInterestIsOn() else {
+        guard dataController.isForYouPlacesOfInterestVisible() else {
             forYouViewModel.setPlacesOfInterest(nil)
             return
         }
@@ -805,6 +822,7 @@ public final class WMFHomeViewModel: ObservableObject {
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouVisibilityChange), name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouInterestsDidChange), name: WMFNSNotification.forYouInterestsDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handlePlacesLastLocationDidChange), name: WMFNSNotification.placesLastLocationDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleForYouRandomArticleDidLoad), name: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
     }
 
     // MARK: - Notification handlers
@@ -818,7 +836,39 @@ public final class WMFHomeViewModel: ObservableObject {
     }
 
     @objc private func handleForYouVisibilityChange() {
+        let randomWasVisible = forYouViewModel?.moduleVisibility.random ?? false
         refreshForYouModuleVisibility()
+
+        // The data controller does not fetch a random article while the module is off. When the
+        // reader turns it on, the feed on screen has none, so load it again: the other modules
+        // come from today's cache. Only that change reloads: hiding another module must not
+        // reload a feed whose random fetch failed.
+        if let forYouViewModel, !randomWasVisible, forYouViewModel.moduleVisibility.random, !forYouViewModel.hasRandomArticle {
+            self.forYouViewModel = nil
+            loadForYouFeedIfNeeded()
+        }
+    }
+
+    /// The feed on screen came from today's cache before the random article was there. Now the
+    /// article is cached, so the feed is built again with it: the other modules come from the
+    /// same cache, and the reader stays on the card they are on.
+    @objc private func handleForYouRandomArticleDidLoad() {
+        guard let language = selectedLanguage,
+              let current = forYouViewModel, current.moduleVisibility.random, !current.hasRandomArticle else { return }
+        let project = WMFProject.wikipedia(language)
+
+        randomArticleReloadTask?.cancel()
+        randomArticleReloadTask = Task { [weak self] in
+            guard let self, let response = try? await self.dataController.fetchForYou(project: project) else { return }
+            // The reader may have changed the language or refreshed the feed during the wait.
+            guard !Task.isCancelled, response.randomArticle != nil,
+                  self.forYouViewModel === current, self.selectedLanguage == language else { return }
+            // The Places of interest module is not in the response: it keeps the one on screen.
+            let updated = WMFForYouViewModel(response: response, placesOfInterest: current.placesOfInterest)
+            updated.restorePosition(from: current)
+            self.forYouViewModel = updated
+            self.refreshSavedStates()
+        }
     }
 
     @objc private func handlePlacesLastLocationDidChange() {
@@ -827,7 +877,8 @@ public final class WMFHomeViewModel: ObservableObject {
 
     @objc private func handleForYouInterestsDidChange() {
         forYouViewModel = nil
-        Task { await refreshForYouFeed() }
+        // New interests change the personalized modules, not the article of the day.
+        Task { await refreshForYouFeed(policy: .rebuild) }
     }
 
     // MARK: - Helpers

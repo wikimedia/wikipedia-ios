@@ -84,7 +84,7 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
 
     func testTheLocationPromptHidesWithItsModule() {
         let viewModel = makeViewModel(places: .needsLocation)
-        viewModel.moduleVisibility = WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, placesOfInterest: false)
+        viewModel.moduleVisibility = WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, placesOfInterest: false, random: true)
 
         XCTAssertFalse(viewModel.visibleArticlesByPage.contains { $0.page.module == .placesOfInterest })
     }

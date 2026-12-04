@@ -98,7 +98,7 @@ final class WMFForYouEndOfFeedCardViewModelTests: XCTestCase {
     func testTurningModulesOffKeepsPagesBuilt() {
         let viewModel = WMFForYouViewModel(
             response: responseWithContent(),
-            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: false, continueReading: false)
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: false, continueReading: false, random: true)
         )
         
         XCTAssertFalse(viewModel.pages.isEmpty)

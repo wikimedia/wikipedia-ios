@@ -807,6 +807,7 @@
 "home-feed-for-you-continue-reading-subtitle" = "Jump back into articles you didn't finish";
 "home-feed-for-you-places-of-interest-subtitle" = "Articles nearby your last location in Places";
 "home-feed-for-you-places-of-interest-title" = "Places of interest";
+"home-feed-for-you-random-subtitle" = "A new random article every day";
 "home-feed-for-you-settings-header" = "Turning off a module hides it from your \"For you\" feed. You can re-enable it here at any time.";
 "home-feed-for-you-settings-title" = "Modules";
 "home-feed-interests-deselect-all" = "Deselect all";
@@ -849,6 +850,8 @@
 "home-for-you-card-position-accessibility-value" = "$1 of $2";
 "home-for-you-next-module-accessibility-action" = "Next module";
 "home-for-you-previous-module-accessibility-action" = "Previous module";
+"home-for-you-random-article" = "Random article";
+"home-for-you-random-shuffle" = "Shuffle";
 "home-for-you-tab-title" = "For You";
 "home-manage-languages-title" = "Manage languages";
 "home-menu-hide-module" = "Hide module";

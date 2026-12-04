@@ -6,8 +6,8 @@ import Testing
 @Suite
 struct WMFHomeDataControllerSettingsTests {
 
-    private func makeController() -> WMFHomeDataController {
-        return WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore())
+    private func makeController(newForYouModulesAreEnabled: Bool = true) -> WMFHomeDataController {
+        return WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { newForYouModulesAreEnabled })
     }
 
     // MARK: - Defaults
@@ -82,6 +82,78 @@ struct WMFHomeDataControllerSettingsTests {
 
         controller.setForYouContinueReadingIsOn(true)
         #expect(controller.forYouContinueReadingIsOn() == true)
+    }
+
+    // MARK: - Random article module
+
+    @Test
+    func forYouRandomDefaultsToOnAndPersistsChanges() {
+        let controller = makeController()
+        #expect(controller.forYouRandomIsOn() == true)
+
+        controller.setForYouRandomIsOn(false)
+        #expect(controller.forYouRandomIsOn() == false)
+
+        controller.setForYouRandomIsOn(true)
+        #expect(controller.forYouRandomIsOn() == true)
+    }
+
+    /// "Hide module" on the random card hides it for the day only, without turning the setting off.
+    @Test
+    func hidingTheRandomModuleLastsForTheRestOfTheDay() throws {
+        let controller = makeController()
+        let calendar = Calendar.current
+        let morning = try #require(calendar.date(bySettingHour: 9, minute: 0, second: 0, of: Date()))
+        let evening = try #require(calendar.date(bySettingHour: 21, minute: 0, second: 0, of: morning))
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: morning))
+
+        #expect(controller.isForYouRandomVisible(now: morning) == true)
+
+        controller.hideForYouRandomForToday(now: morning)
+
+        #expect(controller.isForYouRandomVisible(now: evening) == false)
+        #expect(controller.isForYouRandomVisible(now: tomorrow) == true)
+        #expect(controller.forYouRandomIsOn() == true)
+    }
+
+    @Test
+    func turningTheRandomModuleOnInSettingsUndoesTodaysHide() {
+        let controller = makeController()
+        controller.hideForYouRandomForToday()
+
+        controller.setForYouRandomIsOn(true)
+
+        #expect(controller.isForYouRandomVisible() == true)
+    }
+
+    @Test
+    func theRandomModuleIsNotVisibleWhileItIsOffInSettings() {
+        let controller = makeController()
+        controller.setForYouRandomIsOn(false)
+        #expect(controller.isForYouRandomVisible() == false)
+    }
+
+    @Test
+    func theRandomModuleIsNotAvailableToTheControlGroup() {
+        let controller = makeController(newForYouModulesAreEnabled: false)
+
+        #expect(controller.isForYouRandomAvailable() == false)
+        #expect(controller.forYouRandomIsOn() == true)
+        #expect(controller.isForYouRandomVisible() == false)
+    }
+
+    @Test
+    func thePlacesOfInterestModuleIsVisibleOnlyWithTheDeveloperSettingAndItsSwitchOn() {
+        let controller = makeController()
+        #expect(controller.isForYouPlacesOfInterestVisible() == true)
+
+        controller.setForYouPlacesOfInterestIsOn(false)
+        #expect(controller.isForYouPlacesOfInterestVisible() == false)
+
+        let controlGroup = makeController(newForYouModulesAreEnabled: false)
+        #expect(controlGroup.isForYouPlacesOfInterestAvailable() == false)
+        #expect(controlGroup.forYouPlacesOfInterestIsOn() == true)
+        #expect(controlGroup.isForYouPlacesOfInterestVisible() == false)
     }
 
     // MARK: - Selected Language
