@@ -19,6 +19,16 @@ struct WMFDeveloperSettingsView: View {
             .listRowBackground(rowBackground)
 
             Section {
+                Toggle("Enable Community Feed", isOn: $viewModel.enableCommunityFeed)
+                captionedRow(caption: "Turns on the For You modules that are not released yet (T446651). Includes: Random article module (T431051)") {
+                    Toggle("Enable New For You Modules", isOn: $viewModel.enableNewForYouModules)
+                }
+            } header: {
+                sectionHeader("For You")
+            }
+            .listRowBackground(rowBackground)
+
+            Section {
                 Button {
                     viewModel.copyAppInstallID()
                 } label: {
@@ -273,15 +283,6 @@ struct WMFDeveloperSettingsView: View {
                 }
             } header: {
                 sectionHeader("Discover")
-            }
-            .listRowBackground(rowBackground)
-
-            Section {
-                captionedRow(caption: "Turns on the For You modules that are not released yet (T446651). Includes: Random article module (T431051)") {
-                    Toggle("Enable New For You Modules", isOn: $viewModel.enableNewForYouModules)
-                }
-            } header: {
-                sectionHeader("New For You Modules")
             }
             .listRowBackground(rowBackground)
 
