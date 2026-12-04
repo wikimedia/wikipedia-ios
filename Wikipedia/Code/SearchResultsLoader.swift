@@ -239,10 +239,8 @@ struct SemanticSearchInterleavedLoader {
                 prefix: rawLexical?.prefix.prefixSearchID,
                 fullText: rawLexical?.fullText?.fullTextSearchID,
                 semantic: semanticAnswered?.searchID),
-            // A page in both lists keeps the full text result, because only that one has a snippet.
-            lexicalResultsByPageID: Dictionary(lexicalResults.map { ($0.articleID, $0) }, uniquingKeysWith: { first, second in
-                (first.snippet?.isEmpty == false || second.snippet == nil) ? first : second
-            }),
+            // A page in both lists keeps the prefix result, as the list does. It has no snippet, so its card loads the summary extract.
+            lexicalResultsByPageID: Dictionary(lexicalResults.map { ($0.articleID, $0) }, uniquingKeysWith: { first, _ in first }),
             semanticResultsByPageID: Dictionary(semanticResults.map { ($0.pageID, $0) }, uniquingKeysWith: { first, _ in first }),
             redirectMappings: redirectMappings)
     }
