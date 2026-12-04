@@ -7,4 +7,5 @@ enum WMFSharedCacheDirectoryNames: String {
     case developerSettings = "Developer Settings"
     case localNotifications = "Local Notifications"
     case wikiRun = "WikiRun"
+    case worldOfWikipedia = "World of Wikipedia"
 }

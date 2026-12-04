@@ -67,7 +67,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
     
     
     private var whichCameFirstCoordinator: WhichCameFirstCoordinator?
-    private var wikiRunCoordinator: WikiRunCoordinator?
+    private var gameCoordinator: WebGameCoordinator?
 
     private lazy var tabsCoordinator: TabsOverviewCoordinator? = { [weak self] in
         guard let self, let nav = self.navigationController else { return nil }
@@ -135,7 +135,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(coreDataStoreSetup), name: WMFNSNotification.coreDataStoreSetup, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(whichCameFirstSessionDidUpdate(_:)), name: WMFNSNotification.whichCameFirstSessionDidUpdate, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(wikiRunPrototypeDidChange), name: WMFNSNotification.wikiRunPrototypeDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(gamesConfigurationDidChange), name: WMFNSNotification.gamesConfigurationDidChange, object: nil)
 
         setupTopSafeAreaOverlay(scrollView: collectionView)
         
@@ -855,20 +855,24 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         }
     }
 
-    func exploreCardViewControllerDidTapWikiRun(_ exploreCardViewController: ExploreCardViewController) {
-        guard WMFWikiRunDataController.isWikiRunAvailable,
-              let navigationController,
-              let host = exploreCardViewController.contentGroup?.siteURL?.host,
-              let wikiRunURL = Configuration.current.wikiRunURLForHost(host) else {
+    func exploreCardViewControllerDidTapWebGame(_ exploreCardViewController: ExploreCardViewController) {
+        guard WMFWebGamesAvailability.isEnabled,
+              let game = WMFWebGamesAvailability.experimentGroup.webGame,
+              let baseURL = Configuration.current.webGameURL(for: game) else {
             return
         }
-        let coordinator = WikiRunCoordinator(
+        presentGame(config: WMFWebGameConfig(baseURL: baseURL, webGame: game))
+    }
+
+    private func presentGame(config: WMFWebGameConfig) {
+        guard let navigationController else { return }
+        let coordinator = WebGameCoordinator(
             navigationController: navigationController,
             dataStore: dataStore,
             theme: theme,
-            baseURL: wikiRunURL
+            config: config
         )
-        wikiRunCoordinator = coordinator
+        gameCoordinator = coordinator
         coordinator.start()
     }
 
@@ -1465,8 +1469,8 @@ extension ExploreViewController: ExploreCardCollectionViewCellDelegate {
         wantsDeleteInsertOnNextItemUpdate = true
     }
 
-    /// The WikiRun prototype entry point changes the Games card height, so remeasure it in place.
-    @objc private func wikiRunPrototypeDidChange() {
+    /// A game prototype entry point changes the Games card height, so remeasure it in place.
+    @objc private func gamesConfigurationDidChange() {
         layoutCache.reset()
         collectionView.collectionViewLayout.invalidateLayout()
         collectionView.reloadData()

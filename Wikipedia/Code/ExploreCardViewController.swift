@@ -11,7 +11,7 @@ protocol ExploreCardViewControllerDelegate: NestedCollectionViewContextMenuDeleg
     var saveButtonsController: SaveButtonsController { get }
     var layoutCache: ColumnarCollectionViewControllerLayoutCache { get }
     func exploreCardViewController(_ exploreCardViewController: ExploreCardViewController, didSelectItemAtIndexPath: IndexPath)
-    func exploreCardViewControllerDidTapWikiRun(_ exploreCardViewController: ExploreCardViewController)
+    func exploreCardViewControllerDidTapWebGame(_ exploreCardViewController: ExploreCardViewController)
     func exploreCardViewControllerDidTapReviewResults(_ exploreCardViewController: ExploreCardViewController)
     func exploreCardViewControllerDidTapArchive(_ exploreCardViewController: ExploreCardViewController)
 }
@@ -427,9 +427,9 @@ class ExploreCardViewController: UIViewController, UICollectionViewDataSource, U
             guard let self else { return }
             self.delegate?.exploreCardViewControllerDidTapArchive(self)
         }
-        cell.tappedPlayWikiRun = { [weak self] in
+        cell.tappedPlayWebGame = { [weak self] in
             guard let self else { return }
-            self.delegate?.exploreCardViewControllerDidTapWikiRun(self)
+            self.delegate?.exploreCardViewControllerDidTapWebGame(self)
         }
 
         let optionA = preview?.optionA

@@ -346,27 +346,60 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
 
     // MARK: - Games
 
-    /// Gates the WikiRun prototype entry point in the Games card until the game is ready to ship.
-    public var enableWikiRunPrototype: Bool {
-        get { loadFlag(.developerSettingsEnableWikiRunPrototype) }
+    /// The experiment arm forced in developer settings. Nil lets the app's own assignment decide.
+    public var webGamesExperimentGroup: WMFWebGamesExperimentGroup? {
+        get {
+            let rawValue: Int? = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsWebGamesExperimentGroup.rawValue)
+            return rawValue.flatMap(WMFWebGamesExperimentGroup.init(rawValue:))
+        }
         set {
-            let oldValue = enableWikiRunPrototype
-            saveFlag(.developerSettingsEnableWikiRunPrototype, newValue)
+            let oldValue = webGamesExperimentGroup
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsWebGamesExperimentGroup.rawValue, value: newValue.rawValue)
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsWebGamesExperimentGroup.rawValue)
+            }
             if oldValue != newValue {
-                NotificationCenter.default.post(name: WMFNSNotification.wikiRunPrototypeDidChange, object: nil)
+                NotificationCenter.default.post(name: WMFNSNotification.gamesConfigurationDidChange, object: nil)
             }
         }
     }
 
-    /// Debugging convenience: points the WikiRun game at another server, for example
-    /// http://localhost:5173 while developing the web game. Nil uses production.
-    public var wikiRunBaseURLOverride: String? {
-        get { try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsWikiRunBaseURL.rawValue) }
+    /// Forces the web games kill switch in developer settings: "1" forces the games on, "0" forces
+    /// them off, and anything else follows the remote flag, which is what shipping builds do.
+    public var webGamesEnabled: Bool? {
+        get {
+            guard let rawValue: String = try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsWebGamesEnabled.rawValue) else {
+                return nil
+            }
+            return switch rawValue {
+            case "1": true
+            case "0": false
+            default: nil
+            }
+        }
+        set {
+            let oldValue = webGamesEnabled
+            if let newValue {
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsWebGamesEnabled.rawValue, value: newValue ? "1" : "0")
+            } else {
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsWebGamesEnabled.rawValue)
+            }
+            if oldValue != newValue {
+                NotificationCenter.default.post(name: WMFNSNotification.gamesConfigurationDidChange, object: nil)
+            }
+        }
+    }
+
+    /// Points whichever web game is loaded at another server, for example http://localhost:5173
+    /// while developing a game. Nil uses each game's production URL.
+    public var webGamesBaseURL: String? {
+        get { try? userDefaultsStore?.load(key: WMFUserDefaultsKey.developerSettingsWebGamesBaseURL.rawValue) }
         set {
             if let newValue {
-                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsWikiRunBaseURL.rawValue, value: newValue)
+                try? userDefaultsStore?.save(key: WMFUserDefaultsKey.developerSettingsWebGamesBaseURL.rawValue, value: newValue)
             } else {
-                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsWikiRunBaseURL.rawValue)
+                try? userDefaultsStore?.remove(key: WMFUserDefaultsKey.developerSettingsWebGamesBaseURL.rawValue)
             }
         }
     }

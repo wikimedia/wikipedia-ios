@@ -339,14 +339,20 @@ public class Configuration: NSObject {
     
     // MARK: Games
 
-    public func wikiRunURLForHost(_ host: String? = nil) -> URL? {
-        if let override = WMFDeveloperSettingsDataController.shared.wikiRunBaseURLOverride,
+    /// The URL a web game is served from: the developer override when set, otherwise production.
+    public func webGameURL(for game: WMFWebGame) -> URL? {
+        if let override = WMFDeveloperSettingsDataController.shared.webGamesBaseURL,
            let url = URL(string: override),
            ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
            url.host != nil {
             return url
         }
-        return URL(string: "https://games-native-wikirun.toolforge.org")
+        switch game {
+        case .wikiRun:
+            return URL(string: "https://games-native-wikirun.toolforge.org")
+        case .worldOfWikipedia:
+            return URL(string: "https://games-native-gacha.toolforge.org")
+        }
     }
 
     // MARK: Article URLs

@@ -1616,6 +1616,11 @@
 "watchlist-user-button-user-talk-page" = "Title shown for user talk page action in user menu button in diff and watchlist views.";
 "watchlist-watch-subtitle" = "Watchlists onboarding modal watch articles section subtitle";
 "watchlist-watch-title" = "Watchlists onboarding modal watch articles section title";
+"web-game-error-close-button" = "Button that closes a web game from its error state.";
+"web-game-error-message" = "Message shown when a web game cannot load.";
+"web-game-error-title" = "Title shown when a web game cannot load.";
+"web-game-wikirun-game-title" = "Title for the WikiRun button in the Games card.";
+"web-game-world-of-wikipedia-game-title" = "Title for the World of Wikipedia button in the Games card.";
 "welcome-exploration-explore-feed-title" = "Title for Explore feed";
 "welcome-explore-continue-button" = "Text for button for dismissing welcome screens {{Identical|Get started}}";
 "welcome-explore-tell-me-more-done-button" = "Text for button dismissing detailed explanation of new features";
@@ -1705,10 +1710,6 @@
 "wikimedia-articletopics-topic-tv-and-film" = "Article topic label";
 "wikimedia-articletopics-topic-video-games" = "Article topic label";
 "wikimedia-articletopics-topic-women" = "Article topic label";
-"wikirun-error-close-button" = "Button that closes the WikiRun game from its error state.";
-"wikirun-error-message" = "Message shown when the WikiRun game cannot load.";
-"wikirun-error-title" = "Title shown when the WikiRun game cannot load.";
-"wikirun-feed-card-title" = "Title for the WikiRun button in the Games card.";
 "wikitext-preview-changes" = "Alert text shown when getting preview of user changes to wikitext";
 "wikitext-preview-link-external-preview-description" = "Description for external link preview popup. $1$@ is the external url.";
 "wikitext-preview-link-external-preview-title" = "Title for external link preview popup";
