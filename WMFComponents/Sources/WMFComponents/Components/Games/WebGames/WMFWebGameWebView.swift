@@ -183,13 +183,13 @@ struct WMFWebGameWebView: UIViewRepresentable {
         func pushDarkModeIfNeeded(_ isDarkMode: Bool) {
             guard let webView, lastPushedDarkMode != isDarkMode else { return }
             lastPushedDarkMode = isDarkMode
-            webView.evaluateJavaScript("window.__wikiGamesSetDarkMode?(\(isDarkMode))")
+            webView.evaluateJavaScript("window.__wikiGamesSetDarkMode?.(\(isDarkMode))")
         }
 
         func pushAuthIfNeeded(_ isLoggedIn: Bool) {
             guard let webView, lastPushedAuth != isLoggedIn else { return }
             lastPushedAuth = isLoggedIn
-            webView.evaluateJavaScript("window.__wikiGamesSetAuth?(\(isLoggedIn))")
+            webView.evaluateJavaScript("window.__wikiGamesSetAuth?.(\(isLoggedIn))")
         }
 
         private func reply(id: String, payload: Any? = nil, error: String? = nil) {
