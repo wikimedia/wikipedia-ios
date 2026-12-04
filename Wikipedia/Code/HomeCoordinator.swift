@@ -290,6 +290,9 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             source = .homeFeedForYouContinueReadingCard
         case .random:
             source = .homeFeedForYouRandomCard
+        case .games:
+            // The Games card has no article.
+            source = .undefined
         }
         let coordinator = ArticleCoordinator(
             navigationController: tabNavigationController,
