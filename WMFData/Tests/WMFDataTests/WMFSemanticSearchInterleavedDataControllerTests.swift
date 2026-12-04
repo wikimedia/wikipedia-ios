@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import WMFDataTestSupport
-@testable import WMFData
+@_spi(Testing) @testable import WMFData
 @testable import WMFDataMocks
 
 @Suite(.serialized)
@@ -358,6 +358,61 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
         """.utf8)
         let settings = try JSONDecoder().decode(WMFFeatureConfigResponse.self, from: emptySettings).ios.semanticSearchInterleaved
         #expect(settings == RemoteSettings(enabled: false, languages: [], listLength: 10, debounceMillis: 500, timeoutMillis: 5000, enrollmentPercentage: 0, generation: 0))
+    }
+
+    @Test
+    func remoteSwitchTurnsTheExperimentOnForTheRemoteLanguages() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr", "pt"], enrollmentPercentage: 1))
+
+            #expect(WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved == false)
+            #expect(controller.isEnabled)
+            #expect(controller.targetLanguageCodes == ["fr", "pt"])
+            #expect(controller.isEligible(languageCode: "pt"))
+            #expect(controller.isEligible(languageCode: "ar") == false, "The developer settings languages do not apply")
+        }
+    }
+
+    @Test
+    func remoteSwitchOffIsTheKillSwitchAndKeepsTheArm() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 1))
+            let arm = try #require(try controller.enrollIfNeeded(languageCode: "fr"))
+
+            try saveRemoteSettings(RemoteSettings(enabled: false, languages: ["fr"], enrollmentPercentage: 1))
+            #expect(controller.isEnabled == false)
+            #expect(controller.shouldInterleave(languageCode: "fr") == false)
+            #expect(controller.isSettingsEntryAvailable == false)
+            #expect(controller.experimentAssignment == arm)
+
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 1))
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") == arm)
+        }
+    }
+
+    @Test
+    func remoteLanguagesWinOverTheDeveloperSettingsLanguages() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            #expect(controller.targetLanguageCodes == ["fr", "ar", "ja"])
+
+            try saveRemoteSettings(RemoteSettings(enabled: false, languages: ["pt"]))
+            #expect(controller.targetLanguageCodes == ["pt"])
+
+            WMFDeveloperSettingsDataController.shared.addSemanticSearchInterleavedTargetLanguageCode = "en"
+            #expect(controller.targetLanguageCodes == ["pt", "en"])
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// Replaces the remote feature config that the app has in its cache.
+    private func saveRemoteSettings(_ settings: RemoteSettings) throws {
+        let sharedCacheStore = try #require(WMFDataEnvironment.current.sharedCacheStore)
+        let ios = WMFFeatureConfigResponse.IOS(hCaptcha: nil, semanticSearchInterleaved: settings)
+        let config = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: ios, cachedDate: Date())
+        try sharedCacheStore.save(key: "Developer Settings", "AppsFeatureConfig", value: config)
+        WMFDeveloperSettingsDataController.shared.reset()
     }
 
     private func configureEnvironment() async {

@@ -71,15 +71,29 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
 
     // MARK: - Availability
 
+    private var remoteConfiguration: WMFFeatureConfigResponse.IOS.SemanticSearchInterleaved? {
+        WMFDeveloperSettingsDataController.shared.loadFeatureConfig()?.ios.semanticSearchInterleaved
+    }
+
+    private var isEnabledInDeveloperSettings: Bool {
+        WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved
+    }
+
     public var isEnabled: Bool {
-        let developerSettingsDataController = WMFDeveloperSettingsDataController.shared
-        return !developerSettingsDataController.isSemanticSearchEnabled && developerSettingsDataController.enableSemanticSearchInterleaved
+        guard !WMFDeveloperSettingsDataController.shared.isSemanticSearchEnabled else { return false }
+        return isEnabledInDeveloperSettings || (remoteConfiguration?.enabled ?? false)
     }
 
     public var targetLanguageCodes: [String] {
         guard isEnabled else { return [] }
-        let added = WMFDeveloperSettingsDataController.shared.addSemanticSearchInterleavedTargetLanguageCode
-        return Self.developerSettingsTargetLanguageCodes + (added.map { [$0] } ?? [])
+        var languageCodes = remoteConfiguration?.languages ?? []
+        if languageCodes.isEmpty, isEnabledInDeveloperSettings {
+            languageCodes = Self.developerSettingsTargetLanguageCodes
+        }
+        if let added = WMFDeveloperSettingsDataController.shared.addSemanticSearchInterleavedTargetLanguageCode {
+            languageCodes.append(added)
+        }
+        return languageCodes
     }
 
     public func isTargetLanguage(languageCode: String) -> Bool {
