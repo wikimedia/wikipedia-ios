@@ -90,6 +90,7 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         XCTAssertTrue(vm.basedOnYourInterestsIsOn)
         XCTAssertTrue(vm.becauseYouReadIsOn)
         XCTAssertTrue(vm.continueReadingIsOn)
+        XCTAssertTrue(vm.placesOfInterestIsOn)
     }
 
     func testTogglingBindingPersistsThroughDataController() {
@@ -97,8 +98,8 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
 
         let bindings = toggleBindings(vm.sections)
-        // Three toggles (the "What's driving your feed" link row has no toggle).
-        XCTAssertEqual(bindings.count, 3)
+        // Four toggles (the "What's driving your feed" link row has no toggle).
+        XCTAssertEqual(bindings.count, 4)
 
         // First toggle is Based on your interests. Flipping it must persist via the data controller.
         bindings[0].wrappedValue = false
@@ -119,5 +120,21 @@ final class WMFHomeFeedForYouSettingsViewModelTests: XCTestCase {
         let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { _, _ in })
         XCTAssertFalse(vm.continueReadingIsOn)
         XCTAssertTrue(vm.basedOnYourInterestsIsOn)
+    }
+
+    /// Places of interest comes last, after Continue reading, as in the ticket's settings order.
+    func testPlacesOfInterestToggleIsLastAndPersists() {
+        let controller = makeController()
+        var logged: [(WMFHomeFeedForYouSettingsViewModel.Module, Bool)] = []
+        let vm = WMFHomeFeedForYouSettingsViewModel(homeDataController: controller, logToggleModule: { logged.append(($0, $1)) })
+
+        let bindings = toggleBindings(vm.sections)
+        bindings[3].wrappedValue = false
+
+        XCTAssertFalse(controller.forYouPlacesOfInterestIsOn())
+        XCTAssertTrue(controller.forYouContinueReadingIsOn())
+        XCTAssertEqual(logged.count, 1)
+        XCTAssertEqual(logged.first?.0, .placesOfInterest)
+        XCTAssertEqual(logged.first?.1, false)
     }
 }

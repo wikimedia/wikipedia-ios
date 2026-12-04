@@ -125,6 +125,8 @@ final class HomeFeedSettingsCoordinator: Coordinator {
     private func makeWhatsDrivingViewController(closeButtonHandler: (() -> Void)? = nil) -> WMFHomeFeedWhatsDrivingSettingsViewController {
         let viewModel = WMFHomeFeedWhatsDrivingSettingsViewModel(didTapYourInterests: { [weak self] in
             self?.showInterestsSettings()
+        }, didTapYourLocation: { [weak self] in
+            self?.switchToPlacesTab()
         }, didTapReadingHistory: { [weak self] in
             self?.switchToSearchTab()
         }, didTapLanguages: { [weak self] in
@@ -153,6 +155,7 @@ final class HomeFeedSettingsCoordinator: Coordinator {
                 case .basedOnYourInterests: elementId = "INTERESTS"
                 case .becauseYouRead: elementId = "BECAUSE_READ"
                 case .continueReading: elementId = "CONTINUE"
+                case .placesOfInterest: elementId = "PLACES_OF_INTEREST"
                 }
                 instrument.submitInteraction(action: action, actionSource: "settings", actionSubtype: "feed_for_you", elementId: elementId)
             }
@@ -205,6 +208,16 @@ final class HomeFeedSettingsCoordinator: Coordinator {
             return
         }
         appViewController.switchToSearchTab(focusSearchBar: false, animated: true)
+#endif
+    }
+
+    private func switchToPlacesTab() {
+        TestKitchenAdapter.shared.client.getInstrument(name: "apps-home-feed").submitInteraction(action: "click", actionSource: "settings", elementId: "update_location")
+#if !TEST
+        guard let appViewController = (UIApplication.shared.delegate as? AppDelegate)?.appViewController else {
+            return
+        }
+        appViewController.switchToPlacesTab(animated: true)
 #endif
     }
 

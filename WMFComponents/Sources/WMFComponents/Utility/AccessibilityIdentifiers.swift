@@ -109,6 +109,7 @@ public enum AccessibilityIdentifiers {
         public static let menuSaveItem = "For You Menu Save Item"
         public static let menuShareItem = "For You Menu Share Item"
         public static let menuUnsaveItem = "For You Menu Unsave Item"
+        public static let placesPromptButton = "For You Places Prompt Button"
     }
 
     public enum Community {
@@ -227,6 +228,7 @@ public enum AccessibilityIdentifiers {
     public enum HomeFeedSettings {
         public static let whatsDrivingRow = "Home Feed Settings Whats Driving Row"
         public static let yourInterestsRow = "Home Feed Settings Your Interests Row"
+        public static let yourLocationRow = "Home Feed Settings Your Location Row"
     }
 
     public enum Search {

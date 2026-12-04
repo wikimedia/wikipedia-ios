@@ -757,6 +757,10 @@
 "for-you-header-interest" = "Because of your interest: $1";
 "for-you-header-saved-article" = "From your reading list";
 "for-you-menu-customize-interests" = "Customize interests";
+"for-you-places-of-interest-footer" = "$1 • Based on your location in Places";
+"for-you-places-prompt-button" = "Go to Places";
+"for-you-places-prompt-subtitle" = "Articles will appear based on your last viewed place. Visit the Places tab and select a location.";
+"for-you-places-prompt-title" = "Stories from places you love";
 "for-you-refreshing-accessibility-label" = "Loading new content";
 "forgot-password-button-title" = "Reset";
 "forgot-password-email-sent" = "An email with password reset instructions was sent";
@@ -801,6 +805,8 @@
 "home-feed-for-you-because-you-read-subtitle" = "Suggestions based on a recent article from your history";
 "home-feed-for-you-because-you-read-title" = "Because you read";
 "home-feed-for-you-continue-reading-subtitle" = "Jump back into articles you didn't finish";
+"home-feed-for-you-places-of-interest-subtitle" = "Articles nearby your last location in Places";
+"home-feed-for-you-places-of-interest-title" = "Places of interest";
 "home-feed-for-you-settings-header" = "Turning off a module hides it from your \"For you\" feed. You can re-enable it here at any time.";
 "home-feed-for-you-settings-title" = "Modules";
 "home-feed-interests-deselect-all" = "Deselect all";
@@ -838,6 +844,8 @@
 "home-feed-whats-driving-settings-title" = "What's driving your feed";
 "home-feed-whats-driving-your-interests-subtitle" = "Edit your topics of interest";
 "home-feed-whats-driving-your-interests-title" = "Your interests";
+"home-feed-whats-driving-your-location-subtitle" = "Update your location in Places to see articles nearby";
+"home-feed-whats-driving-your-location-title" = "Your location";
 "home-for-you-card-position-accessibility-value" = "$1 of $2";
 "home-for-you-next-module-accessibility-action" = "Next module";
 "home-for-you-previous-module-accessibility-action" = "Previous module";

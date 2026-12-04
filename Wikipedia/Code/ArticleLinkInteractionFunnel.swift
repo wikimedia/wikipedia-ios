@@ -56,6 +56,7 @@ public enum ArticleSource: Int {
     case homeFeedCommunityFeaturedArticleCard = 15
     case homeFeedCommunityOnThisDayCard = 23
     case widget = 29
+    case homeFeedForYouPlacesOfInterestCard = 42 // Android's HistoryEntry.SOURCE_FEED_PLACES
     case game = 43
     case discover = 44
     case activity = 45

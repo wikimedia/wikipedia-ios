@@ -78,7 +78,8 @@ private enum WMFForYouSwipeOnboardingMetrics {
 extension WMFForYouViewModel {
 
     /// The modules the feed can show, each with the cards the user has not hidden. A module whose
-    /// cards are all hidden does not appear.
+    /// cards are all hidden does not appear. The Places of interest location prompt has no cards,
+    /// and appears while its module is on.
     ///
     /// This is the one definition of what the feed shows. `WMFForYouView` builds its pages from
     /// it, and `WMFHomeView` reads `isFeedHiddenBySettings` to decide between the feed chrome and
@@ -86,6 +87,9 @@ extension WMFForYouViewModel {
     var visibleArticlesByPage: [(page: WMFForYouPageViewModel, articles: [WMFForYouArticleCardViewModel])] {
         pages.compactMap { page in
             guard moduleVisibility.isVisible(page.module) else { return nil }
+            if page.locationPrompt != nil {
+                return (page, [])
+            }
             let articles = page.articleViewModels.filter { !hiddenCardKeys.contains($0.cardUniqueKey) }
             guard !articles.isEmpty else { return nil }
             return (page, articles)
@@ -341,7 +345,29 @@ public struct WMFForYouView: View {
     /// `isCopy` marks the duplicate of the first module that follows the end of feed card. It is on
     /// screen only for the length of one swipe, so it remembers nothing and logs nothing: the real
     /// module it hands over to does both.
+    @ViewBuilder
     private func modulePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool = false) -> some View {
+        if let locationPrompt = visiblePage.page.locationPrompt {
+            WMFForYouPlacesPromptView(
+                viewModel: locationPrompt,
+                theme: .forYou,
+                isOnScreen: isCopy ? false : visiblePage.id == moduleOnScreen?.id,
+                onTapGoToPlaces: { viewModel.onTapGoToPlaces?() },
+                onShow: { if !isCopy { viewModel.onShowPlacesPrompt?() } }
+            )
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .accessibilityActions {
+                Button(WMFHomeLocalizedStrings.nextModule) { moveModule(by: 1) }
+                if index > 0 {
+                    Button(WMFHomeLocalizedStrings.previousModule) { moveModule(by: -1) }
+                }
+            }
+        } else {
+            articlePage(visiblePage, index: index, geometry: geometry, isCopy: isCopy)
+        }
+    }
+
+    private func articlePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool) -> some View {
         WMFForYouPageView(
             articleViewModels: visiblePage.articles,
             theme: theme,
@@ -479,7 +505,7 @@ private struct WMFForYouHeaderLabelView: View {
 
     private var label: Text {
         let regularFont = Font(WMFFont.for(.caption1))
-        let boldFont = Font(WMFFont.for(.boldCaption1))
+        let boldFont = headerLabel.isHighlightBold ? Font(WMFFont.for(.boldCaption1)) : regularFont
 
         let placeholder = headerLabel.format.contains("%1$@") ? "%1$@" : "%@"
         let parts = headerLabel.format.components(separatedBy: placeholder)

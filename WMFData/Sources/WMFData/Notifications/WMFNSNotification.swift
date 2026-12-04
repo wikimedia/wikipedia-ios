@@ -12,6 +12,8 @@ public enum WMFNSNotification {
     public static let communityModuleVisibilityDidChange = Notification.Name(WMFNotificationName.communityModuleVisibilityDidChange.rawValue)
     public static let forYouModuleVisibilityDidChange = Notification.Name(WMFNotificationName.forYouModuleVisibilityDidChange.rawValue)
     public static let forYouInterestsDidChange = Notification.Name(WMFNotificationName.forYouInterestsDidChange.rawValue)
+    /// Posted when Places saves a new map location. The object is the new `WMFLocationCoordinate`.
+    public static let placesLastLocationDidChange = Notification.Name(WMFNotificationName.placesLastLocationDidChange.rawValue)
     public static let pageViewHistoryDidChange = Notification.Name(WMFNotificationName.pageViwHistoryDidChange.rawValue)
     public static let yearInReviewActivityTabBadgeNeedsUpdate = Notification.Name(WMFNotificationName.yirActivity2026.rawValue)
     /// Posted when a developer setting changes which Year in Review entry point shows.
@@ -42,6 +44,7 @@ private enum WMFNotificationName: String {
     case communityModuleVisibilityDidChange = "WMFDataCommunityModuleVisibilityDidChange"
     case forYouModuleVisibilityDidChange = "WMFDataForYouModuleVisibilityDidChange"
     case forYouInterestsDidChange = "WMFDataForYouInterestsDidChange"
+    case placesLastLocationDidChange = "WMFDataPlacesLastLocationDidChange"
     case pageViwHistoryDidChange = "WMFPageViewHistoryDidChange"
     case yirActivity2026 = "WMFYearInReviewActivityTabBadgeNeedsUpdate"
     case yirEntryPointNeedsUpdate = "WMFYearInReviewEntryPointNeedsUpdate"

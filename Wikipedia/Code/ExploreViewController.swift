@@ -406,8 +406,10 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         let oldestDate = Calendar.current.date(byAdding: .day, value: -WMFExploreFeedMaximumNumberOfDays, to: today) ?? today
         
         if isEmbeddedInHomeTab {
-            // Remove because you read / related articles
-            fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@ && contentGroupKindInteger != %@", "feed", oldestDate as NSDate, NSNumber(value: 3))
+            // Because you read and Places moved to the For You feed (T430744), so the Community
+            // segment leaves them out.
+            let excludedKinds: [WMFContentGroupKind] = [.relatedPages, .location, .locationPlaceholder]
+            fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@ && NOT (contentGroupKindInteger IN %@)", "feed", oldestDate as NSDate, excludedKinds.map { NSNumber(value: $0.rawValue) })
         } else {
             fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@", "feed", oldestDate as NSDate)
         }

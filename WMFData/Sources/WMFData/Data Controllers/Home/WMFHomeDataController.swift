@@ -7,6 +7,8 @@ import Foundation
     private let relatedPagesDataController: WMFRelatedPagesDataController
     private let savedArticlesDataController: WMFSavedArticlesDataController
     private let onThisDayDataController: WMFOnThisDayDataController
+    private let articleSearchDataController: WMFArticleSearchDataController
+    private let placesLocationDataController: WMFPlacesLocationDataController
 
     private var pageInterestDataController: WMFPageInterestDataController? {
         try? WMFPageInterestDataController()
@@ -56,7 +58,9 @@ import Foundation
         userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore,
         relatedPagesDataController: WMFRelatedPagesDataController = WMFRelatedPagesDataController.shared,
         savedArticlesDataController: WMFSavedArticlesDataController = WMFSavedArticlesDataController.shared,
-        onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared
+        onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared,
+        articleSearchDataController: WMFArticleSearchDataController = WMFArticleSearchDataController.shared,
+        placesLocationDataController: WMFPlacesLocationDataController = WMFPlacesLocationDataController.shared
     ) {
         self.feedDataController = feedDataController
         self.basicService = basicService
@@ -64,6 +68,8 @@ import Foundation
         self.relatedPagesDataController = relatedPagesDataController
         self.savedArticlesDataController = savedArticlesDataController
         self.onThisDayDataController = onThisDayDataController
+        self.articleSearchDataController = articleSearchDataController
+        self.placesLocationDataController = placesLocationDataController
         
         NotificationCenter.default.addObserver(
             forName: WMFNSNotification.pageViewHistoryDidChange,
@@ -220,6 +226,15 @@ import Foundation
         NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
     }
 
+    public nonisolated func forYouPlacesOfInterestIsOn() -> Bool {
+        return (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.homeFeedForYouPlacesOfInterestIsOn.rawValue)) ?? true
+    }
+
+    public nonisolated func setForYouPlacesOfInterestIsOn(_ newValue: Bool) {
+        try? userDefaultsStore?.save(key: WMFUserDefaultsKey.homeFeedForYouPlacesOfInterestIsOn.rawValue, value: newValue)
+        NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
+    }
+
     // MARK: - Seen Articles
 
     /// How long an article that the user saw stays out of the feed.
@@ -324,9 +339,13 @@ import Foundation
     /// new day gives a fresh selection. Swift's `Hasher` cannot do this: it has a new random
     /// seed on each launch.
     private nonisolated func dailySeedOrder<Item>(_ items: [Item], project: WMFProject, key: (Item) -> String) -> [Item] {
+        Self.dailySeedOrder(items, project: project, now: Date(), key: key)
+    }
+
+    nonisolated static func dailySeedOrder<Item>(_ items: [Item], project: WMFProject, now: Date, key: (Item) -> String) -> [Item] {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
-        let day = formatter.string(from: Date())
+        let day = formatter.string(from: now)
         return items.sorted {
             Self.stableHash("\(day).\(project.id).\(key($0))") < Self.stableHash("\(day).\(project.id).\(key($1))")
         }
@@ -682,6 +701,60 @@ import Foundation
         }
     }
 
+    // MARK: - Places of interest
+
+    /// How many nearby articles the module asks for. The daily selection picks from these.
+    static let placesOfInterestCandidateLimit = 10
+    /// Just under 10 km, the geosearch API's largest radius. From 10 km `searchNearby` switches to a
+    /// full text search ranked by relevance; the geosearch gives the nearest articles, as on Android.
+    static let placesOfInterestRadiusMeters: Double = 9_999
+    /// How many cards the module shows.
+    static let placesOfInterestCardCount = 4
+
+    /// The Places of interest module for the feed, or nil when it has nothing to show: there is a
+    /// location but no article near it.
+    ///
+    /// The module follows the last location in Places, not the device, so it needs no location
+    /// permission: a place the reader searched for is enough. Not part of `fetchForYou` and its
+    /// daily cache, because that location can change at any time.
+    public func fetchPlacesOfInterest(project: WMFProject, now: Date = Date()) async throws -> WMFForYouPlacesOfInterest? {
+        guard let location = placesLocationDataController.lastLocation() else {
+            return .needsLocation
+        }
+
+        let nearby = try await articleSearchDataController.searchNearby(
+            project: project,
+            latitude: location.latitude,
+            longitude: location.longitude,
+            radius: Self.placesOfInterestRadiusMeters,
+            limit: Self.placesOfInterestCandidateLimit
+        )
+
+        let places = Self.dailyPlaces(from: nearby, near: location, project: project, now: now)
+        guard !places.isEmpty else { return nil }
+        return .places(places)
+    }
+
+    /// Rotates the nearby articles once a day: the day picks `placesOfInterestCardCount` of them with
+    /// the same stable hash as the daily interest seeds, and the picked cards are shown nearest
+    /// first. A day keeps its selection however often the feed reloads. Internal for tests.
+    nonisolated static func dailyPlaces(from nearby: [WMFArticleSearchResult], near location: WMFLocationCoordinate, project: WMFProject, now: Date) -> [WMFForYouPlace] {
+        var seenTitles: Set<String> = []
+        let unique = nearby.filter { $0.coordinate != nil && seenTitles.insert($0.title).inserted }
+
+        return dailySeedOrder(unique, project: project, now: now, key: { $0.title })
+            .prefix(placesOfInterestCardCount)
+            .compactMap { result -> WMFForYouPlace? in
+                guard let coordinate = result.coordinate else { return nil }
+                let place = WMFLocationCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+                return WMFForYouPlace(
+                    article: WMFForYouArticle(title: result.title, project: project, description: result.description, thumbnailURL: result.thumbnail?.url),
+                    distanceMeters: location.distance(to: place)
+                )
+            }
+            .sorted { $0.distanceMeters < $1.distanceMeters }
+    }
+
     // MARK: - Fetching articles by topic
 
     /// Fetches random articles for display when no interest topics have been selected.
@@ -932,6 +1005,24 @@ public struct WMFForYouResponse: Codable, Sendable {
     public let interestPageRelatedArticles: [WMFForYouInterestPageRelatedArticles]
     public let becauseYouReadArticles: WMFForYouBecauseYouReadArticles?
     public let continueReadingArticles: WMFForYouContinueReading?
+}
+
+public struct WMFForYouPlace: Sendable {
+    public let article: WMFForYouArticle
+    /// From the last location in Places, not from the device.
+    public let distanceMeters: Double
+
+    public init(article: WMFForYouArticle, distanceMeters: Double) {
+        self.article = article
+        self.distanceMeters = distanceMeters
+    }
+}
+
+public enum WMFForYouPlacesOfInterest: Sendable {
+    /// Places has no saved location yet.
+    case needsLocation
+    /// Never empty.
+    case places([WMFForYouPlace])
 }
 
 // MARK: - Cache entry models

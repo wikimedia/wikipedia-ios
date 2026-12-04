@@ -144,6 +144,11 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouEndOfFeedCardViewModel.loggingId, elementId: "community_feed", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
         }
 
+        viewModel.logPlacesPromptDidTapGoToPlaces = { [weak self, weak viewModel] in
+            guard let self, let viewModel else { return }
+            self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouPlacesPromptViewModel.loggingId, elementId: "go_to_places", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
+        }
+
         // Before the view controller exists: its view loads the feed, which reads the saved state.
         configureFeedActions(for: viewModel)
 
@@ -186,6 +191,11 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
         viewModel.didShareForYouCard = { [weak self] article in
             guard let self, let articleURL = Self.articleURL(for: article) else { return }
             self.presentShareSheet(for: articleURL)
+        }
+        viewModel.didTapGoToPlaces = {
+#if !TEST
+            (UIApplication.shared.delegate as? AppDelegate)?.appViewController.switchToPlacesTab(animated: true)
+#endif
         }
         viewModel.didInteractWithForYouFeed = {
             // The reading list toast sits over the bottom of a card, so get it out of the way as
@@ -280,6 +290,8 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             source = .homeFeedForYouBecauseYouReadCard
         case .continueReading:
             source = .homeFeedForYouContinueReadingCard
+        case .placesOfInterest:
+            source = .homeFeedForYouPlacesOfInterestCard
         }
         let coordinator = ArticleCoordinator(
             navigationController: tabNavigationController,

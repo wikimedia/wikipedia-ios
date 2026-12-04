@@ -9,6 +9,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         case basedOnYourInterests
         case becauseYouRead
         case continueReading
+        case placesOfInterest
     }
 
     let title = WMFLocalizedString("home-feed-for-you-settings-title", value: "Modules", comment: "Navigation bar title for the For You modules settings screen.")
@@ -19,6 +20,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
     @Published public var basedOnYourInterestsIsOn: Bool
     @Published public var becauseYouReadIsOn: Bool
     @Published public var continueReadingIsOn: Bool
+    @Published public var placesOfInterestIsOn: Bool
 
     public var onToggleModule: ((Module, Bool) -> Void)?
     private let logToggleModule: ((Module, Bool) -> Void)
@@ -30,6 +32,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         self.basedOnYourInterestsIsOn = homeDataController.forYouBasedOnInterestsIsOn()
         self.becauseYouReadIsOn = homeDataController.forYouBecauseYouReadIsOn()
         self.continueReadingIsOn = homeDataController.forYouContinueReadingIsOn()
+        self.placesOfInterestIsOn = homeDataController.forYouPlacesOfInterestIsOn()
         self.logToggleModule = logToggleModule
         self.onToggleModule = { [weak self] module, isOn in
             guard let self else { return }
@@ -37,6 +40,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             case .basedOnYourInterests: self.homeDataController.setForYouBasedOnInterestsIsOn(isOn)
             case .becauseYouRead: self.homeDataController.setForYouBecauseYouReadIsOn(isOn)
             case .continueReading: self.homeDataController.setForYouContinueReadingIsOn(isOn)
+            case .placesOfInterest: self.homeDataController.setForYouPlacesOfInterestIsOn(isOn)
             }
             self.logToggleModule(module, isOn)
         }
@@ -71,8 +75,17 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             action: nil
         )
 
+        let placesOfInterest = SettingsItem(
+            image: nil,
+            color: nil,
+            title: WMFLocalizedString("home-feed-for-you-places-of-interest-title", value: "Places of interest", comment: "Title for the Places of interest module toggle."),
+            subtitle: WMFLocalizedString("home-feed-for-you-places-of-interest-subtitle", value: "Articles nearby your last location in Places", comment: "Subtitle describing the Places of interest module, which shows articles near the last location the reader viewed in the Places tab."),
+            accessory: .toggle(binding(for: .placesOfInterest)),
+            action: nil
+        )
+
         return [
-            SettingsSection(header: headerText, footer: nil, items: [basedOnYourInterests, becauseYouRead, continueReading])
+            SettingsSection(header: headerText, footer: nil, items: [basedOnYourInterests, becauseYouRead, continueReading, placesOfInterest])
         ]
     }
 
@@ -84,6 +97,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
                 case .basedOnYourInterests: return self.basedOnYourInterestsIsOn
                 case .becauseYouRead: return self.becauseYouReadIsOn
                 case .continueReading: return self.continueReadingIsOn
+                case .placesOfInterest: return self.placesOfInterestIsOn
                 }
             },
             set: { [weak self] newValue in
@@ -92,6 +106,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
                 case .basedOnYourInterests: self.basedOnYourInterestsIsOn = newValue
                 case .becauseYouRead: self.becauseYouReadIsOn = newValue
                 case .continueReading: self.continueReadingIsOn = newValue
+                case .placesOfInterest: self.placesOfInterestIsOn = newValue
                 }
                 self.onToggleModule?(module, newValue)
             }

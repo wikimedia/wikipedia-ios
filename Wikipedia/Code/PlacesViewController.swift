@@ -772,7 +772,18 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
                 }
 
                 self.updatePlaces(withSearchResults: locationResults)
+                self.saveLastLocationForHomeFeed(region: region)
             })
+        }
+    }
+
+    /// The For You feed's Places of interest module shows articles near the last place the reader
+    /// looked at here, so remember the center of each top-articles search that found articles.
+    private func saveLastLocationForHomeFeed(region: MKCoordinateRegion) {
+        let location = WMFLocationCoordinate(latitude: region.center.latitude, longitude: region.center.longitude)
+        // The notification it posts reaches the Home view model, which is main actor isolated.
+        Task { @MainActor in
+            WMFPlacesLocationDataController.shared.saveLastLocation(location)
         }
     }
 

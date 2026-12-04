@@ -15,27 +15,31 @@ public enum WMFForYouModule {
     case basedOnInterests
     case becauseYouRead
     case continueReading
+    case placesOfInterest
     
     public var loggingId: String {
         switch self {
         case .basedOnInterests: return "BasedOnInterestCard"
         case .becauseYouRead: return "BecauseYouReadCard"
         case .continueReading: return "ContinueReadingCard"
+        case .placesOfInterest: return "PlacesOfInterestCard"
         }
     }
 }
 
 /// A default argument runs in the context of the caller, which is not the main actor. This type
-/// only carries three flags, thus it needs no isolation.
+/// only carries flags, thus it needs no isolation.
 public nonisolated struct WMFForYouModuleVisibility {
     public var basedOnInterests: Bool
     public var becauseYouRead: Bool
     public var continueReading: Bool
+    public var placesOfInterest: Bool
 
-    public init(basedOnInterests: Bool, becauseYouRead: Bool, continueReading: Bool) {
+    public init(basedOnInterests: Bool, becauseYouRead: Bool, continueReading: Bool, placesOfInterest: Bool = true) {
         self.basedOnInterests = basedOnInterests
         self.becauseYouRead = becauseYouRead
         self.continueReading = continueReading
+        self.placesOfInterest = placesOfInterest
     }
 
     public func isVisible(_ module: WMFForYouModule) -> Bool {
@@ -43,6 +47,7 @@ public nonisolated struct WMFForYouModuleVisibility {
         case .basedOnInterests: return basedOnInterests
         case .becauseYouRead: return becauseYouRead
         case .continueReading: return continueReading
+        case .placesOfInterest: return placesOfInterest
         }
     }
 }
@@ -53,11 +58,14 @@ public struct WMFForYouHeaderLabel {
     public let symbol: WMFSFSymbolIcon?
     public let format: String
     public let highlight: String
+    /// The Places of interest label shows its distance in the regular weight.
+    public let isHighlightBold: Bool
 
-    public init(symbol: WMFSFSymbolIcon? = nil, format: String, highlight: String) {
+    public init(symbol: WMFSFSymbolIcon? = nil, format: String, highlight: String, isHighlightBold: Bool = true) {
         self.symbol = symbol
         self.format = format
         self.highlight = highlight
+        self.isHighlightBold = isHighlightBold
     }
 
     public var accessibilityText: String {
@@ -84,6 +92,10 @@ public final class WMFForYouViewModel: ObservableObject {
     public var onUnsaveCard: ((WMFForYouArticleCardViewModel) -> Void)?
     public var onUserInteraction: (() -> Void)?
     public var onEmptyViewAppearance: (() -> Void)?
+    /// The "Go to Places" button of the Places of interest location prompt.
+    public var onTapGoToPlaces: (() -> Void)?
+    /// The Places of interest location prompt is on the screen.
+    public var onShowPlacesPrompt: (() -> Void)?
     public let endOfFeedViewModel = WMFForYouEndOfFeedCardViewModel()
 
     /// Called with a card that the user really sees on the screen.
@@ -120,22 +132,88 @@ public final class WMFForYouViewModel: ObservableObject {
     /// `summaryDataController`.
     public init(
         response: WMFForYouResponse,
+        placesOfInterest: WMFForYouPlacesOfInterest? = nil,
         moduleVisibility: WMFForYouModuleVisibility = WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true),
         hiddenCardKeys: Set<String> = [],
-        summaryDataController: WMFArticleSummaryDataControlling & Sendable = WMFArticleSummaryDataController.shared
+        summaryDataController: WMFArticleSummaryDataControlling & Sendable = WMFArticleSummaryDataController.shared,
+        locale: Locale = .current
     ) {
         self.moduleVisibility = moduleVisibility
         self.hiddenCardKeys = hiddenCardKeys
         self.preloader = WMFForYouModulePreloader(summaryDataController: summaryDataController)
-        self.pages = Self.makePages(from: response)
+        self.locale = locale
+
+        let built = Self.makePages(from: response)
+        self.basePages = built.pages
+        self.placesInsertionIndex = built.placesInsertionIndex
+        self.placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: built.pages, locale: locale)
+        self.pages = Self.joined(basePages: built.pages, placesPage: placesPage, at: built.placesInsertionIndex)
 
         preloader.preloadInitialModules(in: preloadablePages, hiddenCardKeys: hiddenCardKeys)
         endOfFeedViewModel.variant = pages.isEmpty ? .emptyFeed : .endOfFeed
     }
 
+    // MARK: - Places of interest
+
+    /// The pages built from the For You response. The Places of interest page is not one of them:
+    /// it follows the location in Places and loads on its own, so `setPlacesOfInterest` swaps it
+    /// without rebuilding the rest of the feed.
+    private let basePages: [WMFForYouPageViewModel]
+    /// Where the Places of interest page goes in `basePages`: after Continue reading.
+    private let placesInsertionIndex: Int
+    private var placesPage: WMFForYouPageViewModel?
+    private let locale: Locale
+
+    /// Replaces the Places of interest module. Nil removes it: there is a location but no
+    /// article near it, or the request failed.
+    public func setPlacesOfInterest(_ placesOfInterest: WMFForYouPlacesOfInterest?) {
+        placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: basePages, locale: locale)
+        pages = Self.joined(basePages: basePages, placesPage: placesPage, at: placesInsertionIndex)
+        // The preloader skips the pages it already loaded, so only a new Places page loads here.
+        if lastViewedModuleID == nil {
+            preloader.preloadInitialModules(in: preloadablePages, hiddenCardKeys: hiddenCardKeys)
+        } else {
+            preloader.preloadModule(after: lastViewedModuleID, in: preloadablePages, hiddenCardKeys: hiddenCardKeys)
+        }
+        endOfFeedViewModel.variant = pages.isEmpty ? .emptyFeed : .endOfFeed
+    }
+
+    private static func joined(basePages: [WMFForYouPageViewModel], placesPage: WMFForYouPageViewModel?, at index: Int) -> [WMFForYouPageViewModel] {
+        guard let placesPage else { return basePages }
+        var pages = basePages
+        pages.insert(placesPage, at: min(index, pages.count))
+        return pages
+    }
+
+    static let placesFooterFormat = WMFLocalizedString("for-you-places-of-interest-footer", value: "%1$@ • Based on your location in Places", comment: "Label on a Places of interest card in the For You feed. %1$@ is replaced with the distance from the reader's last location in the Places tab to the place, for example \"1.2 km\".")
+
+    private static func makePlacesPage(from placesOfInterest: WMFForYouPlacesOfInterest?, excluding otherPages: [WMFForYouPageViewModel], locale: Locale) -> WMFForYouPageViewModel? {
+        switch placesOfInterest {
+        case nil:
+            return nil
+        case .needsLocation:
+            return WMFForYouPageViewModel(locationPrompt: WMFForYouPlacesPromptViewModel())
+        case .places(let places):
+            // An article that another module already shows is left out, as in the rest of the feed.
+            let usedKeys = Set(otherPages.flatMap { $0.articleViewModels.map(\.cardUniqueKey) })
+            let cards = places.compactMap { place -> WMFForYouArticleCardViewModel? in
+                let header = WMFForYouHeaderLabel(
+                    symbol: .mappinAndEllipse,
+                    format: placesFooterFormat,
+                    highlight: MeasurementFormatter.wmfDistanceString(meters: place.distanceMeters, locale: locale),
+                    isHighlightBold: false
+                )
+                let card = WMFForYouArticleCardViewModel(article: place.article, headerLabel: header, module: .placesOfInterest)
+                return usedKeys.contains(card.cardUniqueKey) ? nil : card
+            }
+            guard !cards.isEmpty else { return nil }
+            return WMFForYouPageViewModel(module: .placesOfInterest, articleViewModels: cards)
+        }
+    }
+
     // MARK: - Building the feed
 
-    private static func makePages(from response: WMFForYouResponse) -> [WMFForYouPageViewModel] {
+    private static func makePages(from response: WMFForYouResponse) -> (pages: [WMFForYouPageViewModel], placesInsertionIndex: Int) {
         var deduplicator = ArticleDeduplicator()
 
         let interestPages = makeInterestPages(from: response, deduplicator: &deduplicator)
@@ -146,7 +224,9 @@ public final class WMFForYouViewModel: ObservableObject {
         let leadingInterestPages = Array(interestPages.prefix(maxLeadingInterestPages))
         let trailingInterestPages = Array(interestPages.dropFirst(maxLeadingInterestPages))
 
-        return leadingInterestPages + becauseYouReadPages + continueReadingPages + trailingInterestPages
+        let modulePages = leadingInterestPages + becauseYouReadPages + continueReadingPages
+        // Places of interest comes after Continue reading, before the rest of the interests.
+        return (modulePages + trailingInterestPages, modulePages.count)
     }
 
     private static let maxLeadingInterestPages = 3
@@ -250,9 +330,19 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
     public let id = UUID()
     public let module: WMFForYouModule
     public let articleViewModels: [WMFForYouArticleCardViewModel]
+    /// Set on the Places of interest page when the feed has no location to use. The page then
+    /// shows this prompt instead of article cards.
+    public let locationPrompt: WMFForYouPlacesPromptViewModel?
+
+    public init(locationPrompt: WMFForYouPlacesPromptViewModel) {
+        self.module = .placesOfInterest
+        self.articleViewModels = []
+        self.locationPrompt = locationPrompt
+    }
 
     public init(module: WMFForYouModule, headerLabel: WMFForYouHeaderLabel, articles: [WMFForYouArticle]) {
         self.module = module
+        self.locationPrompt = nil
         self.articleViewModels = articles.map {
             WMFForYouArticleCardViewModel(article: $0, headerLabel: headerLabel, module: module)
         }
@@ -261,6 +351,7 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
 
     public init(module: WMFForYouModule, articleViewModels: [WMFForYouArticleCardViewModel]) {
         self.module = module
+        self.locationPrompt = nil
         self.articleViewModels = articleViewModels
         Self.assignCardIndexes(to: articleViewModels)
     }

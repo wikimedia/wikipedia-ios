@@ -30,6 +30,10 @@ public final class WMFHomeViewModel: ObservableObject {
     public var logCardDidTapArticle: (@MainActor @Sendable (String, String) -> Void)?
     public var logEndOfFeedImpression: (@MainActor @Sendable () -> Void)?
     public var logEndOfFeedDidTapCommunity: (@MainActor @Sendable () -> Void)?
+    public var logPlacesPromptDidTapGoToPlaces: (@MainActor @Sendable () -> Void)?
+
+    /// Opens the Places tab, from the Places of interest location prompt.
+    public var didTapGoToPlaces: (@MainActor @Sendable () -> Void)?
 
     public enum Tab: Int, CaseIterable {
         case forYou
@@ -346,6 +350,13 @@ public final class WMFHomeViewModel: ObservableObject {
         forYouViewModel.endOfFeedViewModel.onShow = { [weak self] in
             self?.logEndOfFeedImpression?()
         }
+        forYouViewModel.onTapGoToPlaces = { [weak self] in
+            self?.logPlacesPromptDidTapGoToPlaces?()
+            self?.didTapGoToPlaces?()
+        }
+        forYouViewModel.onShowPlacesPrompt = { [weak self] in
+            self?.logCardImpression?(WMFForYouPlacesPromptViewModel.loggingId, 0)
+        }
         
         forYouViewModel.onUserInteraction = { [weak self] in self?.didInteractWithForYouFeed?() }
         forYouViewModel.onShowCard = { [weak self] card in
@@ -366,7 +377,8 @@ public final class WMFHomeViewModel: ObservableObject {
         forYouViewModel?.moduleVisibility = WMFForYouModuleVisibility(
             basedOnInterests: dataController.forYouBasedOnInterestsIsOn(),
             becauseYouRead: dataController.forYouBecauseYouReadIsOn(),
-            continueReading: dataController.forYouContinueReadingIsOn()
+            continueReading: dataController.forYouContinueReadingIsOn(),
+            placesOfInterest: dataController.forYouPlacesOfInterestIsOn()
         )
     }
 
@@ -397,6 +409,8 @@ public final class WMFHomeViewModel: ObservableObject {
             dataController.setForYouBecauseYouReadIsOn(false)
         case .continueReading:
             dataController.setForYouContinueReadingIsOn(false)
+        case .placesOfInterest:
+            dataController.setForYouPlacesOfInterestIsOn(false)
         }
         withAnimation {
             refreshForYouModuleVisibility()
@@ -420,6 +434,7 @@ public final class WMFHomeViewModel: ObservableObject {
             self.forYouViewModel = WMFForYouViewModel(response: response)
             self.forYouFeedError = nil
             self.refreshSavedStates()
+            self.reloadPlacesOfInterest()
         } catch {
             self.forYouFeedError = error
         }
@@ -459,6 +474,8 @@ public final class WMFHomeViewModel: ObservableObject {
 
         forYouLoadTask?.cancel()
         forYouLoadTask = nil
+        placesLoadTask?.cancel()
+        placesLoadTask = nil
         isLoadingForYou = false
         forYouViewModel = nil
         forYouFeedError = nil
@@ -497,11 +514,41 @@ public final class WMFHomeViewModel: ObservableObject {
                 guard !Task.isCancelled else { return }
                 self.forYouViewModel = WMFForYouViewModel(response: response)
                 self.refreshSavedStates()
+                // The module needs the network on every load, while the rest of the feed is cached
+                // for the day, so the feed shows first and the module joins it when it arrives.
+                self.reloadPlacesOfInterest()
             } catch {
                 guard !Task.isCancelled else { return }
                 self.forYouFeedError = error
             }
             self.isLoadingForYou = false
+        }
+    }
+
+    // MARK: - Places of interest
+
+    private var placesLoadTask: Task<Void, Never>?
+
+    /// The Places of interest module for the feed. A failure hides the module, as on Android: the
+    /// rest of the feed still shows.
+    private func placesOfInterest(project: WMFProject) async -> WMFForYouPlacesOfInterest? {
+        try? await dataController.fetchPlacesOfInterest(project: project)
+    }
+
+    /// Loads the Places of interest module into the feed on screen: after each load of the feed,
+    /// and when the location in Places changes. The rest of the feed stays.
+    public func reloadPlacesOfInterest() {
+        guard forYouViewModel != nil, let language = selectedLanguage else { return }
+        let project = WMFProject.wikipedia(language)
+
+        placesLoadTask?.cancel()
+        placesLoadTask = Task { [weak self] in
+            guard let self else { return }
+            let places = await self.placesOfInterest(project: project)
+            // A feed of another language, or a newer load, replaced the feed in the meantime.
+            guard !Task.isCancelled, let forYouViewModel = self.forYouViewModel, self.selectedLanguage == language else { return }
+            forYouViewModel.setPlacesOfInterest(places)
+            self.refreshSavedStates(where: { $0.module == .placesOfInterest })
         }
     }
 
@@ -745,6 +792,7 @@ public final class WMFHomeViewModel: ObservableObject {
         NotificationCenter.default.addObserver(self, selector: #selector(handleCoreDataStoreSetup), name: WMFNSNotification.coreDataStoreSetup, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouVisibilityChange), name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouInterestsDidChange), name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handlePlacesLastLocationDidChange), name: WMFNSNotification.placesLastLocationDidChange, object: nil)
     }
 
     // MARK: - Notification handlers
@@ -759,6 +807,10 @@ public final class WMFHomeViewModel: ObservableObject {
 
     @objc private func handleForYouVisibilityChange() {
         refreshForYouModuleVisibility()
+    }
+
+    @objc private func handlePlacesLastLocationDidChange() {
+        reloadPlacesOfInterest()
     }
 
     @objc private func handleForYouInterestsDidChange() {

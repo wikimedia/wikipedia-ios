@@ -1689,6 +1689,16 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         }
     }
 
+    /// Switches to the Places tab at its root. Dismisses any presented flow first. Places asks for
+    /// the location permission itself when it appears.
+    func switchToPlacesTab(animated: Bool) {
+        dismissPresentedViewControllers()
+        if selectedIndex != WMFAppTabType.places.rawValue {
+            selectedIndex = WMFAppTabType.places.rawValue
+        }
+        currentTabNavigationController?.popToRootViewController(animated: animated)
+    }
+
     // MARK: - App Shortcuts
 
     private func showRandomArticleFromShortcut(animated: Bool) {

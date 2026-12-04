@@ -757,6 +757,10 @@
 "for-you-header-interest" = "Header on a For You feed card explaining it was chosen from one of the user's interests. $1 is replaced with the interest name.";
 "for-you-header-saved-article" = "Header on a For You feed card showing an article from the user's reading list.";
 "for-you-menu-customize-interests" = "Menu action to open the interests customization screen from a For You feed card.";
+"for-you-places-of-interest-footer" = "Label on a Places of interest card in the For You feed. $1 is replaced with the distance from the reader's last location in the Places tab to the place, for example \"1.2 km\".";
+"for-you-places-prompt-button" = "Button on the For You feed card that opens the Places tab, where the reader can choose a location.";
+"for-you-places-prompt-subtitle" = "Text of the For You feed card that asks the reader to choose a location in the Places tab.";
+"for-you-places-prompt-title" = "Title of the For You feed card that asks the reader to choose a location in the Places tab, so the feed can show articles about places near it.";
 "for-you-refreshing-accessibility-label" = "Accessibility label for the loading indicator shown while the For You feed refreshes after a pull to refresh.";
 "forgot-password-button-title" = "Title for reset password button {{Identical|Reset}}";
 "forgot-password-email-sent" = "Alert text shown when password reset email is sent";
@@ -801,6 +805,8 @@
 "home-feed-for-you-because-you-read-subtitle" = "Subtitle describing the Because you read module.";
 "home-feed-for-you-because-you-read-title" = "Title for the Because you read module toggle.";
 "home-feed-for-you-continue-reading-subtitle" = "Subtitle describing the Continue reading module.";
+"home-feed-for-you-places-of-interest-subtitle" = "Subtitle describing the Places of interest module, which shows articles near the last location the reader viewed in the Places tab.";
+"home-feed-for-you-places-of-interest-title" = "Title for the Places of interest module toggle.";
 "home-feed-for-you-settings-header" = "Header text describing what turning For You feed modules on or off does.";
 "home-feed-for-you-settings-title" = "Navigation bar title for the For You modules settings screen.";
 "home-feed-interests-deselect-all" = "Title of the button on the interests selection screen that clears all selected topics and articles.";
@@ -838,6 +844,8 @@
 "home-feed-whats-driving-settings-title" = "Navigation bar title for the What's driving your feed settings screen.";
 "home-feed-whats-driving-your-interests-subtitle" = "Subtitle for the Your interests row.";
 "home-feed-whats-driving-your-interests-title" = "Title for the Your interests row on the What's driving your feed screen.";
+"home-feed-whats-driving-your-location-subtitle" = "Subtitle for the Your location row on the What's driving your feed screen.";
+"home-feed-whats-driving-your-location-title" = "Title for the Your location row on the What's driving your feed screen. It opens the Places tab.";
 "home-for-you-card-position-accessibility-value" = "Accessibility value spoken for a For You card, giving its place in the module. $1 is replaced with the card's position and $2 with the number of cards in the module, e.g. \"2 of 4\".";
 "home-for-you-next-module-accessibility-action" = "Accessibility action on a For You card that moves to the next module in the feed. It is the VoiceOver equivalent of swiping up.";
 "home-for-you-previous-module-accessibility-action" = "Accessibility action on a For You card that moves to the previous module in the feed. It is the VoiceOver equivalent of swiping down.";

@@ -223,6 +223,31 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertTrue(vm.shouldShowLanguagePicker)
     }
 
+    // MARK: - Places of interest
+
+    /// A load of the feed shows it first, then adds the module, so a slow nearby search never
+    /// holds back the rest of the feed. With no saved location in Places no request is made.
+    func testPlacesOfInterestJoinsTheFeedOnScreen() async {
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            placesLocationDataController: WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
+        )
+        // Set in the initializer: a change of language afterwards would start a load of the feed.
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil
+        ))
+        XCTAssertFalse(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true)
+
+        vm.reloadPlacesOfInterest()
+
+        let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
+        XCTAssertTrue(promptShows)
+    }
+
     // MARK: - Selected Language Clears Feeds
 
     func testChangingLanguageResetsTheForYouFeed() {

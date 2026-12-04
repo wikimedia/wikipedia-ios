@@ -8,13 +8,15 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
     let headerText = WMFLocalizedString("home-feed-whats-driving-settings-header", value: "These topics and articles shape what appears in your \"For You\" feed. Remove any you no longer want or add new interests.", comment: "Header text describing what the topics and articles on the What's driving your feed screen control.")
 
     public var didTapYourInterests: (() -> Void)?
+    public var didTapYourLocation: (() -> Void)?
     public var didTapReadingHistory: (() -> Void)?
     public var didTapLanguages: (() -> Void)?
 
     public private(set) var sections: [SettingsSection] = []
 
-    public init(didTapYourInterests: (() -> Void)? = nil, didTapReadingHistory: (() -> Void)? = nil, didTapLanguages: (() -> Void)? = nil) {
+    public init(didTapYourInterests: (() -> Void)? = nil, didTapYourLocation: (() -> Void)? = nil, didTapReadingHistory: (() -> Void)? = nil, didTapLanguages: (() -> Void)? = nil) {
         self.didTapYourInterests = didTapYourInterests
+        self.didTapYourLocation = didTapYourLocation
         self.didTapReadingHistory = didTapReadingHistory
         self.didTapLanguages = didTapLanguages
         self.sections = buildSections()
@@ -31,6 +33,16 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
             action: didTapYourInterests
         )
 
+        let yourLocation = SettingsItem(
+            image: WMFSFSymbolIcon.for(symbol: .mappinAndEllipse),
+            color: WMFColor.green600,
+            title: WMFLocalizedString("home-feed-whats-driving-your-location-title", value: "Your location", comment: "Title for the Your location row on the What's driving your feed screen. It opens the Places tab."),
+            subtitle: WMFLocalizedString("home-feed-whats-driving-your-location-subtitle", value: "Update your location in Places to see articles nearby", comment: "Subtitle for the Your location row on the What's driving your feed screen."),
+            accessory: .chevron(label: nil),
+            accessibilityIdentifier: AccessibilityIdentifiers.HomeFeedSettings.yourLocationRow,
+            action: didTapYourLocation
+        )
+
         let readingHistory = SettingsItem(
             image: WMFSFSymbolIcon.for(symbol: .clockArrowCounterclockwise),
             color: WMFColor.purple600,
@@ -42,7 +54,7 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
 
         let languages = SettingsItem(
             image: WMFIcon.language,
-            color: WMFColor.green600,
+            color: WMFColor.yellow600,
             title: WMFLocalizedString("home-feed-whats-driving-languages-title", value: "Languages", comment: "Title for the Languages row on the What's driving your feed screen."),
             subtitle: WMFLocalizedString("home-feed-whats-driving-languages-subtitle", value: "Edit your preferred languages", comment: "Subtitle for the Languages row."),
             accessory: .chevron(label: nil),
@@ -50,7 +62,7 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
         )
 
         return [
-            SettingsSection(header: headerText, footer: nil, items: [yourInterests, readingHistory, languages])
+            SettingsSection(header: headerText, footer: nil, items: [yourInterests, yourLocation, readingHistory, languages])
         ]
     }
 }
