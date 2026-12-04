@@ -267,6 +267,59 @@ import Foundation
         return Calendar.current.isDate(hiddenDate, inSameDayAs: now)
     }
 
+    // MARK: - Settings: Games module
+
+    /// True when the Games module is part of the reader's feed: the developer setting for the new
+    /// For You modules is on.
+    public nonisolated func isForYouGamesAvailable() -> Bool {
+        newForYouModulesAreEnabled()
+    }
+
+    public nonisolated func forYouGamesIsOn() -> Bool {
+        return (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.homeFeedForYouGamesIsOn.rawValue)) ?? true
+    }
+
+    public nonisolated func setForYouGamesIsOn(_ newValue: Bool) {
+        try? userDefaultsStore?.save(key: WMFUserDefaultsKey.homeFeedForYouGamesIsOn.rawValue, value: newValue)
+        NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
+    }
+
+    public nonisolated func isForYouGamesVisible() -> Bool {
+        isForYouGamesAvailable() && forYouGamesIsOn()
+    }
+
+    /// The card of the Games module: the first question of the day's "Which came first?" game and
+    /// the state of the reader's session. Nil when the module is not visible, when the wiki has no
+    /// games, or when there is no game for the day.
+    ///
+    /// Not part of `fetchForYou`: the state of the game changes during the day, and the feed must
+    /// not wait for the On this day request that the first question needs.
+    public func fetchForYouGamesTeaser(project: WMFProject, date: Date = Date()) async -> WMFForYouGamesTeaser? {
+        guard isForYouGamesVisible(),
+              WMFGamesDataController.isWhichCameFirstSupported(project: project),
+              WMFDataEnvironment.current.coreDataStore != nil else { return nil }
+
+        let dailyGameDate = DateFormatter.onThisDayAPIDateFormatter.string(from: date)
+        let gamesDataController = WMFGamesDataController()
+        guard let preview = try? await gamesDataController.fetchWhichCameFirstDailyContentPreview(date: dailyGameDate, project: project, onThisDayDataController: onThisDayDataController),
+              let optionA = preview.optionA,
+              let optionB = preview.optionB else { return nil }
+
+        return WMFForYouGamesTeaser(project: project, dailyGameDate: dailyGameDate, optionA: optionA, optionB: optionB, state: preview.state)
+    }
+
+    /// The state of the reader's session of one day's game.
+    /// Nil when the state cannot be read.
+    public func fetchForYouGameState(project: WMFProject, dailyGameDate: String) async -> WMFDailyGameContentPreview.GameState? {
+        guard WMFDataEnvironment.current.coreDataStore != nil else { return nil }
+        do {
+            let session = try await WMFGamesDataController().fetchWhichCameFirstDailySession(date: dailyGameDate, project: project)
+            return WMFGamesDataController.contentPreviewState(for: session)
+        } catch {
+            return nil
+        }
+    }
+
     // MARK: - Seen Articles
 
     /// How long an article that the user saw stays out of the feed.
@@ -1147,6 +1200,24 @@ public struct WMFForYouResponse: Codable, Sendable {
             continueReadingArticles: continueReadingArticles,
             randomArticle: randomArticle
         )
+    }
+}
+
+/// The card of the For You Games module.
+public struct WMFForYouGamesTeaser: Sendable {
+    public let project: WMFProject
+    /// The day of the game, as `yyyy-MM-dd`.
+    public let dailyGameDate: String
+    public let optionA: WMFWhichCameFirstEvent
+    public let optionB: WMFWhichCameFirstEvent
+    public let state: WMFDailyGameContentPreview.GameState
+
+    public init(project: WMFProject, dailyGameDate: String, optionA: WMFWhichCameFirstEvent, optionB: WMFWhichCameFirstEvent, state: WMFDailyGameContentPreview.GameState) {
+        self.project = project
+        self.dailyGameDate = dailyGameDate
+        self.optionA = optionA
+        self.optionB = optionB
+        self.state = state
     }
 }
 
