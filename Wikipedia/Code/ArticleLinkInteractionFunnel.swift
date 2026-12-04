@@ -54,6 +54,8 @@ public enum ArticleSource: Int {
     // number Android's Community feed sends (46) is already the For You interests card here.
     case homeFeedCommunityTopReadCard = 14
     case homeFeedCommunityFeaturedArticleCard = 15
+    // Android's HistoryEntry.SOURCE_FEED_RANDOM.
+    case homeFeedForYouRandomCard = 17
     case homeFeedCommunityOnThisDayCard = 23
     case widget = 29
     case game = 43

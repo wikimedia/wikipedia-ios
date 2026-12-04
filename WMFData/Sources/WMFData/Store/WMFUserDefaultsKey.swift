@@ -101,6 +101,9 @@ public enum WMFUserDefaultsKey: String {
     case homeFeedForYouBasedOnInterestsIsOn = "home-feed-for-you-based-on-interests-is-on"
     case homeFeedForYouBecauseYouReadIsOn = "home-feed-for-you-because-you-read-is-on"
     case homeFeedForYouContinueReadingIsOn = "home-feed-for-you-continue-reading-is-on"
+    case homeFeedForYouRandomIsOn = "home-feed-for-you-random-is-on"
+    /// The day the reader hid the Random article module from its menu. It comes back the next day.
+    case homeFeedForYouRandomHiddenDate = "home-feed-for-you-random-hidden-date"
 
     // Home feed: selected language
     case homeSelectedLanguage = "home-selected-language-code"
@@ -172,6 +175,9 @@ public enum WMFUserDefaultsKey: String {
     case discoverOnboardingToastShown = "discover-onboarding-toast-shown"
     case discoverHasUnseenList = "discover-has-unseen-list"
     case discoverExposureSent = "discover-exposure-sent"
+
+    // New For You modules
+    case developerSettingsEnableNewForYouModules = "dev-settings-enable-new-for-you-modules"
 
     // Year in Review end screen cards experiment
     case developerSettingsForceYiREndCardsExperimentAssignment = "dev-settings-force-yir-end-cards-experiment-assignment"

@@ -26,6 +26,14 @@ struct WMFRandomDataControllerTests {
         #expect(summary.thumbnailURL == expectedThumbnailURL)
     }
 
+    /// The card opens the article by its title, and the display title can hold HTML.
+    @Test
+    func fetchRandomArticleSummaryParsesThePlainTitle() async throws {
+        let controller = makeController(mockJSONResource: "random-article-summary-get")
+        let summary = try await controller.fetchRandomArticleSummary(project: enProject)
+        #expect(summary.title == "17th Battalion (Australia)")
+    }
+
     @Test
     func fetchRandomArticleSummaryThrowsForUnsupportedProject() async throws {
         let controller = makeController(mockJSONResource: "random-article-summary-get")
