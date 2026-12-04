@@ -4,20 +4,27 @@ import Foundation
 /// and which experiment arm it represents.
 ///
 /// Developer settings may force availability; otherwise the remote kill switch and minimum version
-/// decide. Both remote conditions fail open, so a missing flag or a failed fetch can never quietly
-/// pause the experiment.
+/// decide. The kill switch fails closed: a missing, stale, or failed-to-fetch config, or a missing
+/// kill-switch value, leaves the games off.
 public enum WMFWebGamesAvailability {
 
     public static var isEnabled: Bool {
         let settings = WMFDeveloperSettingsDataController.shared
-        if let forced = settings.webGamesEnabled {
+        return isEnabled(
+            forced: settings.webGamesEnabled,
+            config: settings.loadFeatureConfig()?.ios,
+            currentVersion: currentVersion
+        )
+    }
+
+    static func isEnabled(forced: Bool?, config: WMFFeatureConfigResponse.IOS?, currentVersion: String) -> Bool {
+        if let forced {
             return forced
         }
-        let config = settings.loadFeatureConfig()?.ios
-        guard config?.webGamesEnabled != false else {
+        guard let config, config.webGamesEnabled == true else {
             return false
         }
-        guard let minimum = config?.webGamesMinVersion else {
+        guard let minimum = config.webGamesMinVersion else {
             return true
         }
         return isVersion(currentVersion, atLeast: minimum)

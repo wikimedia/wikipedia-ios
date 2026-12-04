@@ -222,7 +222,7 @@ struct WMFDeveloperSettingsView: View {
                         }
                     }
                 }
-                captionedRow(caption: "The web games kill switch. Remote flag follows the config; forced off hides the games without exposing anyone new, and keeps saved progress and experiment arms.") {
+                captionedRow(caption: "The web games kill switch. Remote flag follows the config; missing or stale config leaves the games off. Forced off hides the games without exposing anyone new, and keeps saved progress and experiment arms.") {
                     Picker("Games kill switch", selection: $viewModel.webGamesEnabled) {
                         Text("Remote flag").tag(Bool?.none)
                         Text("Forced on").tag(Bool?.some(true))

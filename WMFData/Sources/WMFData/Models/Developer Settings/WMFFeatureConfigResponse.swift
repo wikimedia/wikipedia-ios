@@ -140,7 +140,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
         /// The share of readers in the Discover experiment's control group, 0 to 100. Nil keeps
         /// the app default.
         public let discoverExperimentControlPercentage: Int?
-        /// Whether the web games are offered at all. Nil, or a failed fetch, leaves them on.
+        /// Whether the web games are offered at all. Nil, or a failed fetch, leaves them off.
         public let webGamesEnabled: Bool?
         /// The oldest app version offered the web games, as a dotted marketing version. Nil, or a
         /// failed fetch, applies no floor.
