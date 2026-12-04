@@ -501,7 +501,10 @@ internal class ReadingListsSyncOperation: ReadingListsOperation, @unchecked Send
         newReadingLists.append(readingList)
         if !newReadingLists.isEmpty {
             let userInfo = [ReadingListsController.readingListsWereSplitNotificationEntryLimitKey: size]
-            NotificationCenter.default.post(name: ReadingListsController.readingListsWereSplitNotification, object: nil, userInfo: userInfo)
+            // This function runs on the queue of the sync context. The observer shows a toast, and UI work must run on the main thread.
+            Task { @MainActor in
+                NotificationCenter.default.post(name: ReadingListsController.readingListsWereSplitNotification, object: nil, userInfo: userInfo)
+            }
             UserDefaults.standard.wmf_setDidSplitExistingReadingLists(true)
         }
         return newReadingLists
@@ -530,7 +533,7 @@ internal class ReadingListsSyncOperation: ReadingListsOperation, @unchecked Send
                         // if it has no id and is deleted locally, it can just be deleted
                         moc.delete(localReadingList)
                     } else if !localReadingList.isDefault {
-                        let entryLimit = moc.wmf_readingListsConfigMaxListsPerUser
+                        let entryLimit = moc.wmf_readingListsConfigMaxEntriesPerList.intValue
                         if localReadingList.countOfEntries > entryLimit && !UserDefaults.standard.wmf_didSplitExistingReadingLists() {
                             if let splitReadingLists = try? split(readingList: localReadingList, intoReadingListsOfSize: entryLimit, in: moc) {
                                 listsToCreate.append(contentsOf: splitReadingLists)
