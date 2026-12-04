@@ -120,7 +120,7 @@ struct UITestConfiguration {
         return argumentValues
     }
 
-    /// Which Community feed the Home tab shows. The "Enable Home Phase 2" developer setting picks it.
+    /// Which Community feed the Home tab shows. The "Enable Community Feed" developer setting picks it.
     enum HomePhase {
         /// The Community segment hosts the legacy Explore feed, the production default.
         case phase1
