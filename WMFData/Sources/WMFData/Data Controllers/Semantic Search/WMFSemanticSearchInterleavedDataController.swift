@@ -167,6 +167,12 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
         }
 
         let experimentsDataController = WMFExperimentsDataController(store: experimentStore)
+        if experimentsDataController.bucketForExperiment(.semanticSearchInterleaved) == nil {
+            guard try isInEnrollmentShare() else {
+                return nil
+            }
+        }
+
         let bucketValue = try experimentsDataController.determineBucketForExperiment(.semanticSearchInterleaved, withPercentage: Self.controlPercentage)
 
         guard let assignment = ExperimentAssignment(bucketValue: bucketValue) else {
@@ -174,6 +180,36 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
         }
 
         return developerSettingsForcedAssignment ?? assignment
+    }
+
+    /// True when this install can get an arm. The developer flag lets every install in.
+    private func isInEnrollmentShare() throws -> Bool {
+        if isEnabledInDeveloperSettings {
+            return true
+        }
+
+        let enrollmentPercentage = remoteConfiguration?.enrollmentPercentage ?? 0
+        guard (0...1).contains(enrollmentPercentage) else {
+            return false
+        }
+
+        return try enrollmentValue() < enrollmentPercentage
+    }
+
+    /// The random value of this install, from 0 up to but not including 1. The first call makes it.
+    private func enrollmentValue() throws -> Double {
+        guard let userDefaultsStore else {
+            throw ExperimentError.missingUserDefaultsStore
+        }
+
+        let key = WMFUserDefaultsKey.semanticSearchInterleavedEnrollmentValue.rawValue
+        if let value: Double = try? userDefaultsStore.load(key: key) {
+            return value
+        }
+
+        let value = Double.random(in: 0..<1)
+        try userDefaultsStore.save(key: key, value: value)
+        return value
     }
 
     public var experimentAssignment: ExperimentAssignment? {

@@ -404,6 +404,89 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
         }
     }
 
+    @Test
+    func onlyInstallsBelowTheEnrollmentPercentageGetAnArm() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 0.2))
+
+            try saveEnrollmentValue(0.2)
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") == nil)
+            #expect(controller.experimentAssignment == nil)
+            #expect(controller.shouldInterleave(languageCode: "fr") == false)
+            #expect(controller.isSettingsEntryAvailable == false)
+
+            try saveEnrollmentValue(0.19)
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") != nil)
+            #expect(controller.experimentAssignment != nil)
+        }
+    }
+
+    @Test
+    func aHigherEnrollmentPercentageLetsMoreInstallsIn() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveEnrollmentValue(0.5)
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 0.2))
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") == nil)
+
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 0.6))
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") != nil)
+        }
+    }
+
+    @Test
+    func anInstallWithAnArmKeepsItWhenTheEnrollmentPercentageGoesDown() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveEnrollmentValue(0.5)
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 0.6))
+            let arm = try #require(try controller.enrollIfNeeded(languageCode: "fr"))
+
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 0))
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") == arm)
+            #expect(controller.experimentAssignment == arm)
+        }
+    }
+
+    @Test(arguments: [-0.1, 1.5, 20])
+    func anEnrollmentPercentageOutOfRangeLetsNoInstallIn(enrollmentPercentage: Double) async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveEnrollmentValue(0)
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: enrollmentPercentage))
+
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") == nil)
+            #expect(controller.experimentAssignment == nil)
+        }
+    }
+
+    @Test
+    func theEnrollmentValueIsMadeOnceAndStays() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 0))
+            #expect(loadEnrollmentValue() == nil, "An install that does not search on a target wiki has no value")
+
+            try controller.enrollIfNeeded(languageCode: "en")
+            #expect(loadEnrollmentValue() == nil)
+
+            try controller.enrollIfNeeded(languageCode: "fr")
+            let value = try #require(loadEnrollmentValue())
+            #expect((0..<1).contains(value))
+
+            try controller.enrollIfNeeded(languageCode: "fr")
+            #expect(loadEnrollmentValue() == value)
+        }
+    }
+
+    @Test
+    func theDeveloperFlagLetsEveryInstallIn() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveEnrollmentValue(0.99)
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 0))
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") == nil)
+
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            #expect(try controller.enrollIfNeeded(languageCode: "fr") != nil)
+        }
+    }
+
     // MARK: - Helpers
 
     /// Replaces the remote feature config that the app has in its cache.
@@ -413,6 +496,15 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
         let config = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: ios, cachedDate: Date())
         try sharedCacheStore.save(key: "Developer Settings", "AppsFeatureConfig", value: config)
         WMFDeveloperSettingsDataController.shared.reset()
+    }
+
+    private func saveEnrollmentValue(_ value: Double) throws {
+        let userDefaultsStore = try #require(WMFDataEnvironment.current.userDefaultsStore)
+        try userDefaultsStore.save(key: WMFUserDefaultsKey.semanticSearchInterleavedEnrollmentValue.rawValue, value: value)
+    }
+
+    private func loadEnrollmentValue() -> Double? {
+        try? WMFDataEnvironment.current.userDefaultsStore?.load(key: WMFUserDefaultsKey.semanticSearchInterleavedEnrollmentValue.rawValue)
     }
 
     private func configureEnvironment() async {
