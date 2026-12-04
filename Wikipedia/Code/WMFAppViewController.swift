@@ -488,6 +488,7 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         savedArticlesFetcher?.start()
         assignMoreDynamicTabsV2ExperimentIfNeeded()
         AppIconUtility.shared.checkAndRevertIfExpired()
+        performDatabaseHousekeepingIfNeeded()
     }
 
     func performTasksThatShouldOccurAfterAnnouncementsUpdated() {
@@ -703,21 +704,135 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
 
     // MARK: - Background Processing
 
-    func performDatabaseHousekeeping(completion: @escaping (Error?) -> Void) {
-        let housekeeper = WMFDatabaseHousekeeper()
+    /// The task that prunes the WMFData database. Keep it, to let the caller stop it.
+    private var wmfDataHousekeepingTask: Task<Error?, Never>?
 
-        do {
-            try housekeeper.performHousekeepingOnManagedObjectContext(dataStore.viewContext, navigationStateController: navigationStateController, cleanupLevel: .low)
-        } catch {
-            DDLogError("Error on cleanup: \(error)")
+    /// The completions of the pass that runs now. Nil when no pass runs.
+    private var databaseHousekeepingCompletions: [(Error?) -> Void]?
+
+    /// True after the background task expired. The pass then starts no more stages.
+    private var isDatabaseHousekeepingCancelled = false
+
+    /// Does a housekeeping pass on a background context if sufficient time went by after the last pass.
+    func performDatabaseHousekeepingIfNeeded() {
+        guard isMigrationComplete else {
+            return
         }
 
-        SharedContainerCacheHousekeeping.deleteStaleCachedItems(in: SharedContainerCacheCommonNames.talkPageCache, cleanupLevel: .low)
-        SharedContainerCacheHousekeeping.deleteStaleCachedItems(in: SharedContainerCacheCommonNames.didYouKnowCache, cleanupLevel: .low)
+        guard databaseHousekeepingCompletions == nil,
+              UserDefaults.standard.wmf_shouldPerformDatabaseHousekeeping else {
+            return
+        }
 
-        performWMFDataHousekeeping()
+        // Let the first screen appear first. The pass uses the same SQLite store.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: Self.databaseHousekeepingLaunchDelay)
 
-        completion(nil)
+            // The app can become active again during the delay. Do the checks again, to start only one pass.
+            guard let self,
+                  self.databaseHousekeepingCompletions == nil,
+                  UserDefaults.standard.wmf_shouldPerformDatabaseHousekeeping else {
+                return
+            }
+            self.performDatabaseHousekeeping { _ in }
+        }
+    }
+
+    /// The time to wait after the app becomes active.
+    private static let databaseHousekeepingLaunchDelay: UInt64 = 5 * NSEC_PER_SEC
+
+    /// Stops the pass that runs now. The legacy Core Data work has no stop point, thus the
+    /// stage that runs continues to its end. The pass starts no stage after this call.
+    func cancelDatabaseHousekeeping() {
+        isDatabaseHousekeepingCancelled = true
+        wmfDataHousekeepingTask?.cancel()
+    }
+
+    func performDatabaseHousekeeping(completion: @escaping (Error?) -> Void) {
+        // Two passes at the same time delete the same objects on two contexts. Give a second caller the result of the pass that runs now.
+        if databaseHousekeepingCompletions != nil {
+            databaseHousekeepingCompletions?.append(completion)
+            return
+        }
+        // The background task calls this method directly. Each caller shares the interval,
+        // thus a background pass after a launch pass does no work.
+        guard UserDefaults.standard.wmf_shouldPerformDatabaseHousekeeping else {
+            completion(nil)
+            return
+        }
+
+        databaseHousekeepingCompletions = [completion]
+        isDatabaseHousekeepingCancelled = false
+
+        let housekeeper = WMFDatabaseHousekeeper()
+
+        // Read the view context on the main thread. A background context cannot find these articles.
+        let excludedArticleKeys = housekeeper.articleKeysToPreserve(in: dataStore, navigationStateController: navigationStateController)
+
+        dataStore.performBackgroundCoreDataOperation { moc in
+            var housekeepingError: Error?
+            var candidates: [WMFDatabaseHousekeeper.ArticleDeletionCandidate] = []
+
+            do {
+                candidates = try housekeeper.planHousekeeping(on: moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: .low)
+            } catch {
+                housekeepingError = error
+                DDLogError("Error on cleanup: \(error)")
+            }
+
+            // These functions read and delete files. Keep them off the main thread.
+            SharedContainerCacheHousekeeping.deleteStaleCachedItems(in: SharedContainerCacheCommonNames.talkPageCache, cleanupLevel: .low)
+            SharedContainerCacheHousekeeping.deleteStaleCachedItems(in: SharedContainerCacheCommonNames.didYouKnowCache, cleanupLevel: .low)
+
+            Task { @MainActor [weak self] in
+                guard let self else {
+                    completion(housekeepingError)
+                    return
+                }
+
+                // The user can bring an article on screen during the first phase. Read the keys
+                // of the articles in use again, so that the second phase keeps them.
+                if !candidates.isEmpty && !self.isDatabaseHousekeepingCancelled {
+                    let liveArticleKeys = housekeeper.articleKeysToPreserve(in: self.dataStore, navigationStateController: self.navigationStateController)
+
+                    await withCheckedContinuation { continuation in
+                        self.dataStore.performBackgroundCoreDataOperation { moc in
+                            do {
+                                try housekeeper.deleteArticles(candidates, excludedArticleKeys: liveArticleKeys, on: moc)
+                            } catch {
+                                DDLogError("Error deleting stale articles: \(error)")
+                            }
+                            continuation.resume()
+                        }
+                    }
+                }
+
+                housekeeper.postDidCompleteNotification()
+
+                var wmfDataError: Error?
+
+                // Start the WMFData prune only if the background task has time left. Wait for
+                // it, because the caller must not report completion before it ends.
+                if !self.isDatabaseHousekeepingCancelled {
+                    let wmfDataTask = Task { await self.performWMFDataHousekeeping() }
+                    self.wmfDataHousekeepingTask = wmfDataTask
+                    wmfDataError = await wmfDataTask.value
+                    self.wmfDataHousekeepingTask = nil
+                }
+
+                let error = housekeepingError ?? wmfDataError
+                // A pass that stopped early is not a complete pass. Keep the earlier date.
+                if error == nil && !self.isDatabaseHousekeepingCancelled {
+                    UserDefaults.standard.wmf_lastDatabaseHousekeepingDate = Date()
+                }
+
+                let completions = self.databaseHousekeepingCompletions ?? []
+                self.databaseHousekeepingCompletions = nil
+                for completion in completions {
+                    completion(error)
+                }
+            }
+        }
     }
 
     // MARK: - Background Tasks
@@ -2972,27 +3087,38 @@ extension WMFAppViewController {
         WMFDataEnvironment.current.appData = WMFAppData(appLanguages: languages)
     }
 
-    @objc func performWMFDataHousekeeping() {
+    /// Deletes the old WMFData records. Returns the first error, or nil after success.
+    func performWMFDataHousekeeping() async -> Error? {
+        var firstError: Error?
+
         WMFExperimentsDataController.pruneRetiredExperiments()
 
         let coreDataStore = WMFDataEnvironment.current.coreDataStore
-        Task {
-            do {
-                try await coreDataStore?.performDatabaseHousekeeping()
-            } catch {
-                DDLogError("Error pruning WMFData database: \(error)")
-            }
-
-            do {
-                let pageViewsDataController = try WMFPageViewsDataController()
-                let clampedCount = try await pageViewsDataController.clampInflatedPageViewSecondsIfNeeded()
-                if clampedCount > 0 {
-                    DDLogInfo("Clamped inflated reading time on \(clampedCount) page views.")
-                }
-            } catch {
-                DDLogError("Error clamping inflated page view seconds: \(error)")
-            }
+        do {
+            try await coreDataStore?.performDatabaseHousekeeping()
+        } catch {
+            firstError = error
+            DDLogError("Error pruning WMFData database: \(error)")
         }
+
+        guard !Task.isCancelled else {
+            return firstError
+        }
+
+        do {
+            let pageViewsDataController = try WMFPageViewsDataController()
+            let clampedCount = try await pageViewsDataController.clampInflatedPageViewSecondsIfNeeded()
+            if clampedCount > 0 {
+                DDLogInfo("Clamped inflated reading time on \(clampedCount) page views.")
+            }
+        } catch {
+            if firstError == nil {
+                firstError = error
+            }
+            DDLogError("Error clamping inflated page view seconds: \(error)")
+        }
+
+        return firstError
     }
 
     @objc func deleteYearInReviewPersonalizedNetworkData() {
