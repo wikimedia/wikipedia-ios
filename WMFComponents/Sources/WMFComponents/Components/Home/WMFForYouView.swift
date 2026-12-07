@@ -407,9 +407,10 @@ public struct WMFForYouView: View {
                 // before the reader's module would show them another module. Scroll back to their
                 // module. `scrollTo` does not change `currentModuleID`, so nothing logs again.
                 .onChange(of: scrollableIDs) { oldIDs, newIDs in
-                    // A new feed changes every ID: `restoreModulePosition` handles that.
+                    // A new feed changes every ID: `restoreModulePosition` handles that. A reader
+                    // who has not scrolled yet stays at the top, on the new first page.
                     guard !Set(oldIDs).isDisjoint(with: newIDs),
-                          let moduleID = currentModuleID ?? oldIDs.first,
+                          let moduleID = currentModuleID,
                           moduleID != Self.loopPageID,
                           let oldIndex = oldIDs.firstIndex(of: moduleID) else { return }
                     guard let newIndex = newIDs.firstIndex(of: moduleID) else {
@@ -758,9 +759,9 @@ private struct WMFForYouPageView: View {
         .onChange(of: isOnScreen) { _, _ in
             reportCardOnScreen()
         }
-        // The cards of this module changed. A new set (a Places of interest reload) starts again
-        // at the first card. A hidden card leaves the reader at the same position. The change of
-        // `currentPage` reports the new card.
+        // The cards of this module changed. When none of the old cards stays (a Places of interest
+        // reload), the reader starts again at the first card. Otherwise, such as when a card is
+        // hidden, they stay at the same position. The change of `currentPage` reports the new card.
         .onChange(of: articleViewModels.map(\.cardUniqueKey)) { oldKeys, cardKeys in
             guard let currentPage else {
                 reportCardOnScreen()
