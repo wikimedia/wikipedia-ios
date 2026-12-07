@@ -45,11 +45,11 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         public let title: String
         public let titleHTML: String
         public let description: String?
-        /// The text of the article the card of the semantic search interleaved treatment shows: the snippet of a semantic result. Nil for a lexical result, which loads the summary extract.
-        public let extract: String?
-        /// The section the extract comes from. Nil for the lead section.
+        /// The snippet of a semantic search result, as plain text. Nil for a lexical result, which has none and shows the extract of the page summary instead, and for a semantic result with no snippet.
+        public let snippet: String?
+        /// The section the snippet comes from. Nil when the snippet is from the lead section, and for a lexical result.
         public let sectionTitle: String?
-        /// The search gave no extract, so the card asks for the summary of the article and shows its extract, as the lead section.
+        /// True for a lexical result of the interleaved list: its search gives no snippet, so the card asks for the page summary and shows its extract, under the label Lead. A semantic result is false, and has no extract if it has no snippet.
         public let needsSummaryExtract: Bool
         public let thumbnailURL: URL?
         public let isArticle: Bool
@@ -73,7 +73,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             title: String,
             titleHTML: String,
             description: String?,
-            extract: String? = nil,
+            snippet: String? = nil,
             sectionTitle: String? = nil,
             needsSummaryExtract: Bool = false,
             thumbnailURL: URL?,
@@ -88,7 +88,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             self.title = title
             self.titleHTML = titleHTML
             self.description = description
-            self.extract = extract
+            self.snippet = snippet
             self.sectionTitle = sectionTitle
             self.needsSummaryExtract = needsSummaryExtract
             self.thumbnailURL = thumbnailURL

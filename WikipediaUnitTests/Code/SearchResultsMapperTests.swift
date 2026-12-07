@@ -136,7 +136,7 @@ struct SearchResultsMapperTests {
 
         #expect(!standard.needsSummaryExtract)
         #expect(interleaved.needsSummaryExtract)
-        #expect(interleaved.extract == nil)
+        #expect(interleaved.snippet == nil)
         #expect(interleaved.sectionTitle == nil)
     }
 

@@ -48,7 +48,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     let localizedStrings: LocalizedStrings
 
     @Published private(set) var attributionState: AttributionLoadState = .loading
-    /// The extract of the summary of the article, for a result whose search gave no extract. Nil until it loads, and when it fails or is empty.
+    /// The extract of the page summary, for a lexical result. Nil until it loads, and when it fails or is empty.
     @Published private(set) var summaryExtract: String?
     /// The answer of the reader. A card takes one answer, and it does not change.
     @Published private(set) var rating: WMFSemanticSearchFeedbackViewModel.Rating?
@@ -95,7 +95,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         attributionState = .loaded(attribution)
     }
 
-    /// Asks for the extract of the article once, for a result whose search gave none. It shows as the lead section.
+    /// Asks for the page summary once, for a lexical result, and keeps its extract. The card shows it under the label Lead. A semantic result never asks.
     /// A cancelled request is not kept, so the card asks again when it comes back. A failed or empty answer is kept, and the card shows no extract.
     func loadSummaryExtract() async {
         guard result.needsSummaryExtract, !hasLoadedSummaryExtract, let project else { return }
@@ -128,15 +128,15 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         return description
     }
 
-    /// The text of the card: the snippet of the search, or else the extract of the summary of the article.
+    /// The text of the card: the snippet of a semantic result, or else the extract of the page summary.
     var displayedExtract: String? {
-        guard let extract = result.extract?.trimmingCharacters(in: .whitespacesAndNewlines), !extract.isEmpty else {
+        guard let snippet = result.snippet?.trimmingCharacters(in: .whitespacesAndNewlines), !snippet.isEmpty else {
             return summaryExtract
         }
-        return extract
+        return snippet
     }
 
-    /// The card shows placeholder lines where the extract goes while the summary of the article loads.
+    /// The card shows placeholder lines where the text goes while the page summary loads.
     var isLoadingExtract: Bool {
         result.needsSummaryExtract && !hasLoadedSummaryExtract && project != nil
     }
@@ -145,19 +145,19 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         displayedExtract != nil
     }
 
-    /// The section line names the section the extract comes from, so a result with no extract, such as an article
+    /// The section line names the section the text comes from, so a result with no text, such as an article
     /// with an empty lead, has none. It shows its description under the title, as a result of the search without
     /// the interleaved treatment does, and nothing more if it has no description.
     var showsSectionRow: Bool {
         hasExtract
     }
 
-    /// "Read in article" invites the reader to continue the extract, so a result with no extract has none.
+    /// "Read in article" invites the reader to continue the text, so a result with no text has none.
     var showsReadInArticle: Bool {
         hasExtract
     }
 
-    /// The section the extract comes from. A result without one comes from the lead section.
+    /// The section the text comes from. A result without a section title shows Lead, as an extract is from the lead section.
     var displayedSectionTitle: String {
         guard let sectionTitle = result.sectionTitle, !sectionTitle.isEmpty else {
             return localizedStrings.leadSectionTitle

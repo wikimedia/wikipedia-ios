@@ -93,7 +93,7 @@ extension SearchResultsViewController {
             })
     }
 
-    /// A semantic row of the interleaved list opens the article at its passage. Any other row opens
+    /// A semantic row of the interleaved list opens the article at its snippet. Any other row opens
     /// the article at the top.
     func openArticle(for result: SearchResult, needsNewTab: NeedsNewTab) {
         if let semanticResultTappedAction,
@@ -127,7 +127,7 @@ extension SearchResultsViewController {
         updateSemanticSearchEntryPoint(query: searchResults.searchTerm, languageCode: siteURL.wmf_languageCode, project: mapper.project)
     }
 
-    /// The list of the treatment arm of the semantic search interleaved experiment. Semantic rows show the passage that matched and its section.
+    /// The list of the treatment arm of the semantic search interleaved experiment. Semantic rows show the snippet that matched and its section.
     func displayInterleavedSearchResults(_ outcome: SemanticSearchInterleavedLoader.Outcome, searchTerm: String, siteURL: URL) {
         displayedSearchTerm = searchTerm
         displayedSiteURL = siteURL
@@ -156,7 +156,7 @@ extension SearchResultsViewController {
                     title: semanticResult.title,
                     titleHTML: semanticResult.title,
                     description: mapper.capitalizedDescription(semanticResult.description),
-                    extract: WMFSemanticSearchSnippet.plainText(html: semanticResult.snippetHTML),
+                    snippet: WMFSemanticSearchSnippet.plainText(html: semanticResult.snippetHTML),
                     sectionTitle: semanticResult.sectionTitle,
                     thumbnailURL: semanticResult.thumbnailURL,
                     isArticle: SearchResultsMapper.isArticle(articleURL),

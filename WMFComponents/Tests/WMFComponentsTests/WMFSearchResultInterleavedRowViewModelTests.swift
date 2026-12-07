@@ -30,14 +30,14 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
     private let frenchProject = WMFProject.wikipedia(WMFLanguage(languageCode: "fr", languageVariantCode: nil))
     private let lastUpdated = Date(timeIntervalSince1970: 1_790_329_445)
 
-    private func makeResult(title: String = "Chat", description: String? = nil, extract: String? = nil, sectionTitle: String? = nil, needsSummaryExtract: Bool = false) -> SearchResult {
+    private func makeResult(title: String = "Chat", description: String? = nil, snippet: String? = nil, sectionTitle: String? = nil, needsSummaryExtract: Bool = false) -> SearchResult {
         SearchResult(
             articleURL: URL(string: "https://fr.wikipedia.org/wiki/\(title)")!,
             pageTitle: title,
             title: title,
             titleHTML: title,
             description: description,
-            extract: extract,
+            snippet: snippet,
             sectionTitle: sectionTitle,
             needsSummaryExtract: needsSummaryExtract,
             thumbnailURL: nil)
@@ -158,21 +158,21 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
     }
 
     func testTheSectionLineShowsOnlyWithAnExtract() {
-        XCTAssertTrue(makeViewModel(result: makeResult(extract: "Le chat est un félin.")).showsSectionRow)
-        XCTAssertTrue(makeViewModel(result: makeResult(extract: "Le chat est un félin.", sectionTitle: "Vision")).showsSectionRow)
+        XCTAssertTrue(makeViewModel(result: makeResult(snippet: "Le chat est un félin.")).showsSectionRow)
+        XCTAssertTrue(makeViewModel(result: makeResult(snippet: "Le chat est un félin.", sectionTitle: "Vision")).showsSectionRow)
     }
 
     func testAnEmptyLeadHasNoSectionLine() {
-        XCTAssertFalse(makeViewModel(result: makeResult(extract: nil)).showsSectionRow)
-        XCTAssertFalse(makeViewModel(result: makeResult(extract: "")).showsSectionRow)
-        XCTAssertFalse(makeViewModel(result: makeResult(extract: " \n ")).showsSectionRow)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: nil)).showsSectionRow)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: "")).showsSectionRow)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: " \n ")).showsSectionRow)
     }
 
     func testReadInArticleShowsOnlyWithAnExtract() {
-        XCTAssertTrue(makeViewModel(result: makeResult(extract: "Le chat est un félin.")).showsReadInArticle)
-        XCTAssertFalse(makeViewModel(result: makeResult(extract: nil)).showsReadInArticle)
-        XCTAssertFalse(makeViewModel(result: makeResult(extract: "")).showsReadInArticle)
-        XCTAssertFalse(makeViewModel(result: makeResult(extract: " \n ")).showsReadInArticle)
+        XCTAssertTrue(makeViewModel(result: makeResult(snippet: "Le chat est un félin.")).showsReadInArticle)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: nil)).showsReadInArticle)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: "")).showsReadInArticle)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: " \n ")).showsReadInArticle)
     }
 
     // MARK: - Summary extract
@@ -202,7 +202,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         await viewModel.loadSummaryExtract()
 
         XCTAssertFalse(viewModel.isLoadingExtract, "An empty answer ends the spinner")
-        XCTAssertFalse(makeViewModel(result: makeResult(extract: "Le chat.")).isLoadingExtract)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: "Le chat.")).isLoadingExtract)
     }
 
     func testEmptyOrFailedSummaryLeavesTheExtractOut() async {
@@ -221,8 +221,8 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
     }
 
     func testResultWithASnippetNeverAsksForTheSummary() async {
-        let viewModel = makeViewModel(result: makeResult(extract: "Le chat dort.", sectionTitle: "Vision"), summaryProvider: { _, _ in
-            XCTFail("The snippet is the extract")
+        let viewModel = makeViewModel(result: makeResult(snippet: "Le chat dort.", sectionTitle: "Vision"), summaryProvider: { _, _ in
+            XCTFail("The snippet is shown, so the page summary is not needed")
             throw URLError(.badURL)
         })
 
@@ -236,7 +236,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
 
     func testAccessibilityTextReadsTheWholeCardInTheLanguageOfTheWiki() async {
         let attribution = WMFSemanticSearchAttribution(contributorCount: 12, referenceCount: 3, lastUpdated: nil)
-        let result = makeResult(title: "Chat", description: "Petit mammifère", extract: "Le chat est un félin.", sectionTitle: "Vision")
+        let result = makeResult(title: "Chat", description: "Petit mammifère", snippet: "Le chat est un félin.", sectionTitle: "Vision")
         let viewModel = makeViewModel(result: result, attribution: attribution)
         await viewModel.loadAttribution()
 
