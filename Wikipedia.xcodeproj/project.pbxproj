@@ -2591,6 +2591,7 @@
 		FA71B2C400000009000000AA /* ArticleCacheDBWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA71B2C40000000A000000AA /* ArticleCacheDBWriterTests.swift */; };
 		FA71B2C40000000B000000AA /* PermanentlyPersistableURLCacheImageKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA71B2C40000000C000000AA /* PermanentlyPersistableURLCacheImageKeyTests.swift */; };
 		FA71B2C40000000D000000AA /* ReadingListsSyncServerBusyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA71B2C40000000E000000AA /* ReadingListsSyncServerBusyTests.swift */; };
+		FA71B2D90000000D000000AA /* ReadingListsSyncSplitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA71B2D90000000E000000AA /* ReadingListsSyncSplitTests.swift */; };
 		FA71B2C500000001000000AA /* CreateReadingListCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA71B2C500000002000000AA /* CreateReadingListCoordinatorTests.swift */; };
 		FA71B2C500000001000000AB /* ReadingListImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA71B2C500000002000000AB /* ReadingListImporterTests.swift */; };
 		FAC0D3AA00000001000000AA /* CollectionViewUpdaterCrashTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC0D3AA00000002000000AA /* CollectionViewUpdaterCrashTests.swift */; };
@@ -4280,6 +4281,7 @@
 		FA71B2C40000000A000000AA /* ArticleCacheDBWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleCacheDBWriterTests.swift; sourceTree = "<group>"; };
 		FA71B2C40000000C000000AA /* PermanentlyPersistableURLCacheImageKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermanentlyPersistableURLCacheImageKeyTests.swift; sourceTree = "<group>"; };
 		FA71B2C40000000E000000AA /* ReadingListsSyncServerBusyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingListsSyncServerBusyTests.swift; sourceTree = "<group>"; };
+		FA71B2D90000000E000000AA /* ReadingListsSyncSplitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingListsSyncSplitTests.swift; sourceTree = "<group>"; };
 		FA71B2C500000002000000AA /* CreateReadingListCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateReadingListCoordinatorTests.swift; sourceTree = "<group>"; };
 		FA71B2C500000002000000AB /* ReadingListImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingListImporterTests.swift; sourceTree = "<group>"; };
 		FAC0D3AA00000002000000AA /* CollectionViewUpdaterCrashTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViewUpdaterCrashTests.swift; sourceTree = "<group>"; };
@@ -7177,6 +7179,7 @@
 				FA71B2C400000004000000AA /* RequestErrorServerBusyTests.swift */,
 				FA71B2C400000006000000AA /* SessionServerBusyFallbackTests.swift */,
 				FA71B2C40000000E000000AA /* ReadingListsSyncServerBusyTests.swift */,
+				FA71B2D90000000E000000AA /* ReadingListsSyncSplitTests.swift */,
 				FA71B2C400000008000000AA /* RateLimitSummaryAccumulatorTests.swift */,
 				FAC0D3AA00000002000000AA /* CollectionViewUpdaterCrashTests.swift */,
 				38C505E00BA30A26DD3B43CB /* FeedBridgeModelCopyTests.swift */,
@@ -9311,6 +9314,7 @@
 				FA71B2C400000003000000AA /* RequestErrorServerBusyTests.swift in Sources */,
 				FA71B2C400000005000000AA /* SessionServerBusyFallbackTests.swift in Sources */,
 				FA71B2C40000000D000000AA /* ReadingListsSyncServerBusyTests.swift in Sources */,
+				FA71B2D90000000D000000AA /* ReadingListsSyncSplitTests.swift in Sources */,
 				FA71B2C400000007000000AA /* RateLimitSummaryAccumulatorTests.swift in Sources */,
 				FAC0D3AA00000001000000AA /* CollectionViewUpdaterCrashTests.swift in Sources */,
 				6B9D536936E73996DEF3C66F /* FeedBridgeModelCopyTests.swift in Sources */,
