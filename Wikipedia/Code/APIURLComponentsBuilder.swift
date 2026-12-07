@@ -1,4 +1,5 @@
 import CocoaLumberjackSwift
+import WMFData
 
 enum APIURLComponentsBuilderError: Error {
     case failureConvertingJsonDataToString
@@ -27,6 +28,8 @@ public struct APIURLComponentsBuilder {
             case localAnnouncements
             
             func builder(withWikiHost wikiHost: String? = nil) -> APIURLComponentsBuilder {
+                // The REST API does not redirect from an old Wikipedia subdomain, for example yue.wikipedia.org.
+                let wikiHost = wikiHost.map { WMFLanguage.currentWikipediaHost(for: $0) }
                 switch self {
                 case .production: return RESTBase.productionBuilder(withWikiHost: wikiHost)
                 case .stagingAppsLabsPCS: return RESTBase.stagingBuilderForAppsLabsPCS(withWikiHost: wikiHost)
