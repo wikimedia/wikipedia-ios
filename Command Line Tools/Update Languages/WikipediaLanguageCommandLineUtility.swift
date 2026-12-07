@@ -37,19 +37,28 @@ struct WikipediaLanguageCommandLineUtility {
     /// Generates all the necessary files. It writes no file if the data of a language is missing.
     func run() async throws {
         let sites = try await api.getSites().sorted { $0.languageCode < $1.languageCode }
-        let siteInfoLookups = try await getSiteInfoLookups(for: sites)
-        let languageCodes = Set(sites.map(\.languageCode))
+        var siteInfoLookups = try await getSiteInfoLookups(for: sites)
+        let openSites = sites.filter { $0.isClosed != true }
+        let closedSites = sites.filter { $0.isClosed == true }
+        let languageCodes = Set(openSites.map(\.languageCode))
         let previousLanguageCodes = readPreviousLanguageCodes()
+
+        // A subdomain that redirects to a Wikipedia in the list gets a copy of the files of that Wikipedia.
+        for (redirectedLanguageCode, currentLanguageCode) in WikipediaLanguageCommandLineUtilityAPI.currentLanguageCodesByRedirectedLanguageCode {
+            siteInfoLookups[redirectedLanguageCode] = siteInfoLookups[currentLanguageCode]
+        }
 
         try write(sites, to: languagesFileURL)
         for (languageCode, siteInfoLookup) in siteInfoLookups {
             try write(siteInfoLookup.namespaceInfo, to: namespacesDirectoryURL.appendingPathComponent("\(languageCode).json"))
             try write(siteInfoLookup.magicWordInfo, to: magicWordsDirectoryURL.appendingPathComponent("\(languageCode).json"))
         }
-        try removeFiles(in: namespacesDirectoryURL, keeping: languageCodes)
-        try removeFiles(in: magicWordsDirectoryURL, keeping: languageCodes)
+        let dataFileLanguageCodes = Set(siteInfoLookups.keys)
+        try removeFiles(in: namespacesDirectoryURL, keeping: dataFileLanguageCodes)
+        try removeFiles(in: magicWordsDirectoryURL, keeping: dataFileLanguageCodes)
 
-        print("Languages: \(sites.count)")
+        print("Languages: \(openSites.count)")
+        print("Closed: \(closedSites.map(\.languageCode).joined(separator: ", "))")
         print("Added: \(languageCodes.subtracting(previousLanguageCodes).sorted().joined(separator: ", "))")
         print("Removed: \(previousLanguageCodes.subtracting(languageCodes).sorted().joined(separator: ", "))")
     }
@@ -104,12 +113,13 @@ struct WikipediaLanguageCommandLineUtility {
         return WikipediaSiteInfoLookup(namespaceInfo: namespaceInfo, magicWordInfo: magicWords)
     }
 
+    /// The codes of the open Wikipedias in the file before this run. A language that changes from open to closed is in "Removed".
     private func readPreviousLanguageCodes() -> Set<String> {
         guard let data = try? Data(contentsOf: languagesFileURL),
               let wikipedias = try? JSONDecoder().decode([Wikipedia].self, from: data) else {
             return []
         }
-        return Set(wikipedias.map(\.languageCode))
+        return Set(wikipedias.filter { $0.isClosed != true }.map(\.languageCode))
     }
 
     private func write<T: Encodable>(_ value: T, to fileURL: URL) throws {

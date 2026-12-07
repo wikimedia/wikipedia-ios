@@ -10,16 +10,26 @@ struct WikipediaLanguageCommandLineUtilityAPI {
     // Alemannisch uses "als" in MediaWiki, but ISO 639-3 assigns "als" to Albanian (Tosk). The standard code is "gsw".
     // Locale.localizedString(forWikipediaLanguageCode:) in WMFData handles the display name of "als".
     // https://phabricator.wikimedia.org/T398296
-    private static let alternativeISOCodes = ["no": "nb", "als": "gsw"]
+    //
+    // Cantonese has the ISO code "yue", and its subdomain is "zh-yue". An iOS device in Cantonese gives "yue".
+    private static let alternativeISOCodes = ["no": "nb", "als": "gsw", "zh-yue": "yue"]
 
-    // These codes are old names of a Wikipedia that is in the list with its current subdomain. Their subdomains redirect to the current one.
-    // Users can have these codes in their saved languages, so the codes stay in the list while the current Wikipedia is open.
-    private static let legacyLanguageCodes = ["yue": "zh-yue", "be-x-old": "be-tarask"]
+    // Each key is a subdomain that redirects to the Wikipedia of the value. A link can have one of these subdomains.
+    // The keys are not in the language list. The tool writes the namespace file and the magic word file of the value for each key too.
+    // MWKDataStore.migrateLegacyLanguageCodes(in:) changes the saved languages of the user from "yue" and "be-x-old" to the current codes.
+    static let currentLanguageCodesByRedirectedLanguageCode = [
+        "be-x-old": "be-tarask",
+        "lzh": "zh-classical",
+        "nan": "zh-min-nan",
+        "sgs": "bat-smg",
+        "vro": "fiu-vro",
+        "yue": "zh-yue"
+    ]
 
     // The site matrix does not return testwiki and test2wiki.
     private static let testWikipedias = [
-        Wikipedia(languageCode: "test", languageName: "Test", localName: "Test", altISOCode: nil),
-        Wikipedia(languageCode: "test2", languageName: "Test 2", localName: "Test 2", altISOCode: nil)
+        Wikipedia(languageCode: "test", languageName: "Test", localName: "Test", altISOCode: nil, isClosed: nil),
+        Wikipedia(languageCode: "test2", languageName: "Test 2", localName: "Test 2", altISOCode: nil, isClosed: nil)
     ]
 
     private static let maximumAttempts = 5
@@ -55,8 +65,9 @@ struct WikipediaLanguageCommandLineUtilityAPI {
         return wikipedias + Self.testWikipedias
     }
 
-    /// A language is in the list only when it has an open site on wikipedia.org. The language code is the subdomain of that site.
-    /// This rule excludes closed Wikipedias, and languages that only have other projects or an Incubator wiki.
+    /// A language is in the list only when it has a site on wikipedia.org. The language code is the subdomain of that site.
+    /// This rule excludes the languages that only have other projects or an Incubator wiki.
+    /// A closed Wikipedia stays in the list with "closed" set. The app does not let the user add it, but a user who has it keeps it.
     static func wikipedias(from siteMatrix: [String: Any]) -> [Wikipedia] {
         var wikipediasByLanguageCode: [String: Wikipedia] = [:]
         let languages = siteMatrix.values.compactMap { $0 as? [String: Any] }
@@ -67,31 +78,24 @@ struct WikipediaLanguageCommandLineUtilityAPI {
                 continue
             }
             for site in sites {
-                guard let languageCode = openWikipediaLanguageCode(of: site) else {
+                guard let languageCode = wikipediaLanguageCode(of: site) else {
                     continue
                 }
-                wikipediasByLanguageCode[languageCode] = Wikipedia(languageCode: languageCode, languageName: name, localName: localName, altISOCode: alternativeISOCodes[languageCode])
+                // The API sets "closed" only on closed sites.
+                let isClosed = (site["closed"] as? Bool) ?? (site["closed"] != nil)
+                wikipediasByLanguageCode[languageCode] = Wikipedia(languageCode: languageCode, languageName: name, localName: localName, altISOCode: alternativeISOCodes[languageCode], isClosed: isClosed ? true : nil)
             }
-        }
-        for (legacyLanguageCode, currentLanguageCode) in legacyLanguageCodes {
-            guard let current = wikipediasByLanguageCode[currentLanguageCode] else {
-                continue
-            }
-            wikipediasByLanguageCode[legacyLanguageCode] = Wikipedia(languageCode: legacyLanguageCode, languageName: current.languageName, localName: current.localName, altISOCode: nil)
         }
         return Array(wikipediasByLanguageCode.values)
     }
 
-    private static func openWikipediaLanguageCode(of site: [String: Any]) -> String? {
+    private static func wikipediaLanguageCode(of site: [String: Any]) -> String? {
         guard let urlString = site["url"] as? String,
               let host = URLComponents(string: urlString)?.host,
-              host.hasSuffix(".wikipedia.org"),
-              let languageCode = host.components(separatedBy: ".").first else {
+              host.hasSuffix(".wikipedia.org") else {
             return nil
         }
-        // The API sets "closed" only on closed sites.
-        let isClosed = (site["closed"] as? Bool) ?? (site["closed"] != nil)
-        return isClosed ? nil : languageCode
+        return host.components(separatedBy: ".").first
     }
 
     func getSiteInfo(with languageCode: String) async throws -> SiteInfo {
