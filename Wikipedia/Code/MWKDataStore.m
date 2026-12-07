@@ -14,7 +14,7 @@ NSString *const WMFViewContextDidSave = @"WMFViewContextDidSave";
 NSString *const WMFViewContextDidResetNotification = @"WMFViewContextDidResetNotification";
 
 NSString *const WMFLibraryVersionKey = @"WMFLibraryVersion";
-static const NSInteger WMFCurrentLibraryVersion = 20;
+static const NSInteger WMFCurrentLibraryVersion = 21;
 
 NSString *const WMFCoreDataSynchronizerInfoFileName = @"Wikipedia.info";
 
@@ -540,6 +540,15 @@ NSString *const WMFCacheContextCrossProcessNotificiationChannelNamePrefix = @"or
         [self.feedContentController toggleContentGroupOfKind:WMFContentGroupKindDailyGame isOn:YES updateFeed:NO];
         [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"needs-daily-game-feed-refresh"];
         [moc wmf_setValue:@(20) forKey:WMFLibraryVersionKey];
+        if ([moc hasChanges] && ![moc save:&migrationError]) {
+            DDLogError(@"Error saving during migration: %@", migrationError);
+            return;
+        }
+    }
+
+    if (currentLibraryVersion < 21) {
+        [self migrateLegacyLanguageCodesInManagedObjectContext:moc];
+        [moc wmf_setValue:@(21) forKey:WMFLibraryVersionKey];
         if ([moc hasChanges] && ![moc save:&migrationError]) {
             DDLogError(@"Error saving during migration: %@", migrationError);
             return;
