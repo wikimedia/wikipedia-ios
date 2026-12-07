@@ -128,14 +128,16 @@ struct SearchResultsMapperTests {
     }
 
     @Test
-    func resultsWithoutAnExtractAskForTheSummaryExtract() throws {
+    func theRowAsksForTheSummaryExtractOnlyWhenToldTo() throws {
         let mapper = SearchResultsMapper(siteURL: englishSiteURL, redirectMappings: [])
 
-        let result = try #require(mapper.searchResult(from: makeResult(title: "Cat")))
+        let standard = try #require(mapper.searchResult(from: makeResult(title: "Cat")))
+        let interleaved = try #require(mapper.searchResult(from: makeResult(title: "Cat"), needsSummaryExtract: true))
 
-        #expect(result.extract == nil)
-        #expect(result.sectionTitle == nil)
-        #expect(result.needsSummaryExtract)
+        #expect(!standard.needsSummaryExtract)
+        #expect(interleaved.needsSummaryExtract)
+        #expect(interleaved.extract == nil)
+        #expect(interleaved.sectionTitle == nil)
     }
 
     @Test
