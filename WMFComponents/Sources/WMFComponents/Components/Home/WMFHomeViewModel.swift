@@ -445,6 +445,9 @@ public final class WMFHomeViewModel: ObservableObject {
             updated.restorePosition(from: current)
             self.forYouViewModel = updated
             self.refreshSavedStates()
+            // This rebuild replaces the feed object, so a random article reload that was in
+            // progress drops its result. Check again for a cached random article.
+            self.handleForYouRandomArticleDidLoad()
         }
     }
 
