@@ -1053,6 +1053,22 @@
 			<string>%1$d bytes</string>
 		</dict>
 	</dict>
+	<key>year-in-review-2026-biggest-reading-day-subtitle</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Du brugte i alt  %1$#@v1@ på Wikipedia. Godt skuldret.</string>
+		<key>v1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d minut</string>
+			<key>other</key>
+			<string>%1$d minutter</string>
+		</dict>
+	</dict>
 	<key>year-in-review-2026-collective-hours-read-subtitle</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1065,6 +1081,38 @@
 			<string>d</string>
 			<key>other</key>
 			<string>år</string>
+		</dict>
+	</dict>
+	<key>year-in-review-2026-days-visited-subtitle</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Din aktivitet toppede i %1$@, hvor du læste i %2$#@v2@.</string>
+		<key>v2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$d dag</string>
+			<key>other</key>
+			<string>%2$d dage</string>
+		</dict>
+	</dict>
+	<key>year-in-review-2026-intro-subtitle</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Tak for at du brugte %1$#@v1@ på Wikipedia appen i 2026.</string>
+		<key>v1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d dag</string>
+			<key>other</key>
+			<string>%1$d dage</string>
 		</dict>
 	</dict>
 	<key>year-in-review-2026-minutes-read-comparison-days</key>
@@ -1097,6 +1145,38 @@
 			<string> %1$d minut</string>
 			<key>other</key>
 			<string> %1$d minutter</string>
+		</dict>
+	</dict>
+	<key>year-in-review-2026-most-viewed-edited-articles-view-count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@v1@</string>
+		<key>v1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d visning</string>
+			<key>other</key>
+			<string>%1$d visninger</string>
+		</dict>
+	</dict>
+	<key>year-in-review-2026-rabbit-hole-reveal-title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@v1@ dybt er imponerende.</string>
+		<key>v1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d link</string>
+			<key>other</key>
+			<string>%1$d links</string>
 		</dict>
 	</dict>
 	<key>year-in-review-2026-reread-articles-visit-count</key>

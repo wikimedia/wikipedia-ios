@@ -802,6 +802,7 @@
 "settings-notifications-header" = "Budite upozoreni na aktivnosti povezane s Vašim računom, kao što su poruke od kolega saradnika, upozorenja i obavještenja. Sve ovo je obezbijeđeno uz poštovanje privatnosti i najnovijih podataka.";
 "settings-primary-language" = "Glavni";
 "settings-primary-language-details" = "Prvi jezik na ovom spisku koristit će se kao glavni jezik aplikacije.";
+// Fuzzy
 "settings-search-footer-text" = "Postavite da se aplikacija otvara na karticu Pretraga umjesto na karticu Istraži";
 "settings-search-open-app-on-search" = "Otvori aplikaciju na karticu Pretraga";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Dozvolite Wikimediji da sačuva Vaše sačuvane članke i spiskove za čitanje u Vaša korisnička podešavanja kada se prijavite i sinhronizujete.";

@@ -1388,8 +1388,6 @@
 "search-clear-title" = "Limpar";
 "search-field-placeholder-text" = "Procurar Wikipédia";
 "search-interleaved-results-feedback-question" = "Esse resultado é relevante?";
-"search-interleaved-results-feedback-thumbs-down-accessibility" = "Não";
-"search-interleaved-results-feedback-thumbs-up-accessibility" = "Sim";
 "search-interleaved-results-lead-section" = "Lead";
 "search-recent-clear-confirmation-heading" = "Apagar todas as pesquisas recentes?";
 "search-recent-clear-confirmation-sub-heading" = "Esta ação não pode ser desfeita!";
@@ -1467,7 +1465,9 @@
 "settings-primary-language" = "Principal";
 "settings-primary-language-details" = "O primeiro idioma nessa lista é usado como o idioma principal do aplicativo.";
 "settings-recommendations-header" = "Recomendações";
+// Fuzzy
 "settings-search-footer-text" = "Definir o aplicativo para abrir a guia Pesquisar em vez da guia Explorar";
+// Fuzzy
 "settings-search-footer-text-home" = "Configure o aplicativo para abrir na guia “Pesquisar” em vez da guia inicial";
 "settings-search-open-app-on-search" = "Abrir aplicativo na guia \"Pesquisar\"";
 "settings-search-semantic-search-subtitle" = "Vá direto para a parte relevante";

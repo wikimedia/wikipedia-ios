@@ -1241,7 +1241,9 @@
 "settings-on" = "Ar";
 "settings-primary-language" = "Príomhtheanga";
 "settings-primary-language-details" = "Úsáidtear an chéad teanga sa liosta seo mar phríomhtheanga don aip.";
+// Fuzzy
 "settings-search-footer-text" = "Socraigh an aip go hosclófar é ar an táb Cuardaigh in ionad an táib Taiscéal";
+// Fuzzy
 "settings-search-footer-text-home" = "Socraigh an aip chun oscailt sa chluaisín Cuardaigh in ionad an chluaisín Baile";
 "settings-search-open-app-on-search" = "Oscail aip ar táb Cuardaigh";
 "settings-storage-and-syncing-disable-sync-alert-message" = "Scriosfar do liostaí léitheoireachta sioncronaithe ó do chuntas Vicipéide agus ó ghléasanna eile má mhúchtar sioncrónú. Fanfaidh do liostaí agus d’ailt ar an ngléas seo.";

@@ -1347,7 +1347,9 @@
 "settings-on" = "Aktiv";
 "settings-primary-language" = "Əsas";
 "settings-primary-language-details" = "Bu siyahıdakı birinci dil proqram üçün əsas dil kimi istifadə olunur.";
+// Fuzzy
 "settings-search-footer-text" = "Tətbiqi Araşdır vərəqəsi yerinə Axtarış vərəqəsini açacaq şəkildə təyin edin";
+// Fuzzy
 "settings-search-footer-text-home" = "Tətbiqi Əsas səhifə vərəqəsi yerinə Axtarış vərəqəsini açacaq şəkildə təyin edin";
 "settings-search-open-app-on-search" = "Tətbiqdə Axtarış səhifəsini aç";
 "settings-search-semantic-search-subtitle" = "Müvafiq hissəyə birbaşa keçid edin";

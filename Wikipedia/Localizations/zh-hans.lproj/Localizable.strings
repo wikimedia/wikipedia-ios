@@ -1365,7 +1365,9 @@
 "settings-on" = "开";
 "settings-primary-language" = "首选";
 "settings-primary-language-details" = "此列表中的第一种语言将作为应用程序的首选语言。";
+// Fuzzy
 "settings-search-footer-text" = "设置应用开启时打开搜索而非探索标签页";
+// Fuzzy
 "settings-search-footer-text-home" = "将应用设置为打开时默认显示“搜索”标签页，而不是“首页”标签页。";
 "settings-search-open-app-on-search" = "打开应用时显示搜索标签页";
 "settings-storage-and-syncing-disable-sync-alert-message" = "关闭同步功能将会删除您维基百科帐户和其他设备上已同步的阅读列表。您的列表和条目将保留在此设备上。";

@@ -151,6 +151,12 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         }
     }
 
+    /// The language of the wiki, for line breaks, truncation and spacing. Without it, the text follows the rules
+    /// of the device language.
+    var typesettingLanguage: TypesettingLanguage {
+        TypesettingLanguage.forLanguageCode(languageCode)
+    }
+
     /// What VoiceOver reads for the card, as one text tagged with the language of the wiki, so a voice for
     /// that language reads all of it. It is one label because the language of a label can be lost when
     /// VoiceOver merges the labels of the children.
