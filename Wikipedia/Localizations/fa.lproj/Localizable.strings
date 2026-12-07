@@ -1450,7 +1450,9 @@
 "settings-primary-language" = "ابتدایی";
 "settings-primary-language-details" = "اولین زبان موجود در این فهرست به‌عنوان زبان اصلی نرم‌افزار به کار می‌رود.";
 "settings-recommendations-header" = "پیشنهادها";
+// Fuzzy
 "settings-search-footer-text" = "تنظیم نرم‌افزار برای باز کردن زبانهٔ جستجو به‌جای زبانهٔ کاوش";
+// Fuzzy
 "settings-search-footer-text-home" = "برنامه را طوری تنظیم کنید که به‌جای زبانهٔ خانه، در زبانهٔ جست‌وجو باز شود";
 "settings-search-open-app-on-search" = "باز کردن نرم‌افزار در زبانهٔ جستجو";
 "settings-search-semantic-search-subtitle" = "مستقیماً به بخش مرتبط بروید";

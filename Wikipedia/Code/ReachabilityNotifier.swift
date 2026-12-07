@@ -1,94 +1,134 @@
 import Foundation
-import SystemConfiguration
+import Network
 
-@objc(WMFReachabilityNotifier) public class ReachabilityNotifier: NSObject {
-    private let host: String
+/// One monitoring session.
+///
+/// An instance is started at most once and is dead after `cancel()`, which is why
+/// `ReachabilityNotifier` builds a new one per session. `NWPathMonitor` conforms
+/// directly; tests substitute their own.
+///
+/// Deliberately not `Sendable`: instances are created, started and cancelled only on
+/// the main actor, and only `onUpdate` crosses threads.
+protocol PathMonitoring: AnyObject {
 
-    private let queue: DispatchQueue
-    private let semaphore: DispatchSemaphore = DispatchSemaphore(value: 1)
-    
-    private let callback: (Bool, SCNetworkReachabilityFlags) -> Void
+    /// Calls `onUpdate` with the current state shortly after this call, and again
+    /// whenever that state changes. `onUpdate` may be called on any thread.
+    func start(onUpdate: @escaping @Sendable (Bool) -> Void)
 
-    private var reachability: SCNetworkReachability?
-    private var _flags: SCNetworkReachabilityFlags = [.reachable]
-    private var _isReachable: Bool = true
-    
-    @objc(initWithHost:callback:) public required init(_ host: String, _ callback: @escaping (Bool, SCNetworkReachabilityFlags) -> Void) {
-        self.host = host
-        self.queue = DispatchQueue(label: "\(host).reachability.\(UUID().uuidString)")
+    func cancel()
+}
+
+extension NWPathMonitor: PathMonitoring {
+
+    private static let updateQueue = DispatchQueue(label: "org.wikimedia.reachability.path-monitor")
+
+    func start(onUpdate: @escaping @Sendable (Bool) -> Void) {
+        pathUpdateHandler = { path in
+            // Anything but `.unsatisfied` counts as reachable. `.requiresConnection` has
+            // no route yet, but attempting one brings it up — an on-demand VPN, say.
+            onUpdate(path.status != .unsatisfied)
+        }
+
+        // The handler is called with the current path on start, so it always fires once
+        // without waiting for a change.
+        start(queue: Self.updateQueue)
+    }
+}
+
+/// Observes whether the device has a usable route to the network and reports changes.
+@MainActor
+public final class ReachabilityNotifier {
+
+    private let makeMonitor: () -> any PathMonitoring
+    private let callback: (Bool) -> Void
+
+    private var monitor: (any PathMonitoring)?
+
+    /// Bumped by `start()` and `stop()`. Each session's update closure captures the
+    /// value it was registered with, so an update still in flight from a cancelled
+    /// monitor is never credited to the current session.
+    private var generation: UInt64 = 0
+
+    /// The last state the current session reported, or `nil` if it has not reported yet.
+    ///
+    /// `start()` resets it and `nil` counts as online, so each session starts optimistic
+    /// instead of reusing the state of the last one. `stop()` keeps it.
+    private var lastReachable: Bool?
+
+    /// Whether the device has a usable route to the network.
+    ///
+    /// A hint for user-facing state — offline toasts, offline empty states — and
+    /// nothing more. It must not gate a request: connectivity can change between the
+    /// check and the request, and the check can be wrong in both directions. Attempt
+    /// the request and handle its error instead.
+    public var isReachable: Bool {
+        lastReachable ?? true
+    }
+
+    /// - Parameter callback: Called with the new state when it changes. Each session is
+    ///   assumed to start online: if it does, there is no initial call, and if it starts
+    ///   offline, the callback gets `false` shortly after `start()`.
+    public convenience init(callback: @escaping (Bool) -> Void) {
+        self.init(makeMonitor: { NWPathMonitor() }, callback: callback)
+    }
+
+    /// - Parameter makeMonitor: Called once per `start()`, since a cancelled monitor
+    ///   cannot be restarted. Injectable for testing.
+    init(
+        makeMonitor: @escaping () -> any PathMonitoring,
+        callback: @escaping (Bool) -> Void
+    ) {
+        self.makeMonitor = makeMonitor
         self.callback = callback
     }
-    
-    deinit {
-        semaphore.wait()
-        defer {
-            semaphore.signal()
-        }
-        _stop()
+
+    isolated deinit {
+        monitor?.cancel()
     }
-    
-    @objc public var flags: SCNetworkReachabilityFlags {
-        semaphore.wait()
-        defer {
-            semaphore.signal()
-        }
-        return _flags
-    }
-    
-    @objc public var isReachable: Bool {
-        semaphore.wait()
-        defer {
-            semaphore.signal()
-        }
-        return _isReachable
-    }
-    
-    @objc public func start() {
-        semaphore.wait()
-        defer {
-            semaphore.signal()
-        }
-        _start()
-    }
-    
-    @objc public func stop() {
-        semaphore.wait()
-        defer {
-            semaphore.signal()
-        }
-        _stop()
-    }
-    
-    private func _start() {
-        guard self.reachability == nil else {
+
+    /// Begins monitoring. Does nothing if already monitoring.
+    public func start() {
+        guard monitor == nil else {
             return
         }
-        guard let reachability = SCNetworkReachabilityCreateWithName(nil, self.host) else {
-            return
-        }
-        SCNetworkReachabilitySetDispatchQueue(reachability, self.queue)
-        let info = Unmanaged.passUnretained(self).toOpaque()
-        var context = SCNetworkReachabilityContext(version: 0, info: info, retain: nil, release: nil, copyDescription: nil)
-        SCNetworkReachabilitySetCallback(reachability, { (reachability, flags, info) in
-            guard let info = info else {
-                return
+
+        generation &+= 1
+        lastReachable = nil
+
+        let generation = self.generation
+        let monitor = makeMonitor()
+        self.monitor = monitor
+
+        monitor.start { [weak self] reachable in
+            Task { @MainActor in
+                self?.handle(reachable, generation: generation)
             }
-            let reachabilityNotifier = Unmanaged<ReachabilityNotifier>.fromOpaque(info).takeUnretainedValue()
-            reachabilityNotifier.semaphore.wait()
-            reachabilityNotifier._flags = flags
-            let callback = reachabilityNotifier.callback
-            reachabilityNotifier.semaphore.signal()
-            callback(flags.contains(.reachable), flags)
-        }, &context)
-        self.reachability = reachability
+        }
     }
-    
-    private func _stop() {
-        guard let reachability = self.reachability else {
+
+    /// Stops monitoring. Does nothing if not monitoring.
+    public func stop() {
+        guard let monitor else {
             return
         }
-        SCNetworkReachabilitySetCallback(reachability, nil, nil)
-        SCNetworkReachabilitySetDispatchQueue(reachability, nil)
-        self.reachability = nil
+
+        self.monitor = nil
+        generation &+= 1
+        monitor.cancel()
+    }
+
+    private func handle(_ reachable: Bool, generation: UInt64) {
+        guard generation == self.generation else {
+            return
+        }
+
+        let previous = lastReachable ?? true
+        lastReachable = reachable
+
+        guard reachable != previous else {
+            return
+        }
+
+        callback(reachable)
     }
 }

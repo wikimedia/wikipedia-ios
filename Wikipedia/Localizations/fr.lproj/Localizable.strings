@@ -1347,7 +1347,9 @@
 "settings-on" = "Activé";
 "settings-primary-language" = "Principal";
 "settings-primary-language-details" = "La première langue dans cette liste est utilisée comme langue principale de votre application.";
+// Fuzzy
 "settings-search-footer-text" = "Configurez l’application pour qu’elle s’ouvre sur l’onglet Rechercher plutôt que sur l’onglet Découvrir";
+// Fuzzy
 "settings-search-footer-text-home" = "L’application s’ouvre sur l’onglet « Recherche » au lieu de l’onglet « Accueil »";
 "settings-search-interleaved-results-subtitle" = "Certains résultats contiennent des passages d’articles que des personnes ont rédigés et révisés après avoir fait des recherches.";
 "settings-search-open-app-on-search" = "Ouvrir l’application dans l’onglet Rechercher";

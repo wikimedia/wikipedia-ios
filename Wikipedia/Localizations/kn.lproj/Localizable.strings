@@ -122,8 +122,6 @@
 "places-accessibility-group" = "$1 ಲೇಖನಗಳು";
 "places-filter-top-articles-count" = "{{PLURAL:$1|$1 ಲೇಖನ|$1 ಲೇಖನಗಳು}}";
 "search-field-placeholder-text" = "ವಿಕಿಪೀಡಿಯ ಹುಡುಕು";
-"search-interleaved-results-feedback-thumbs-down-accessibility" = "ಇಲ್ಲ";
-"search-interleaved-results-feedback-thumbs-up-accessibility" = "ಹೌದು";
 "search-interleaved-results-info-accessibility-label" = "ಈ ಫಲಿತಾಂಶಗಳ ಬಗ್ಗೆ";
 "search-recent-clear-delete-all" = "ಎಲ್ಲವನ್ನೂ ಅಳಿಸಿ";
 "search-title" = "ಹುಡುಕಿ";

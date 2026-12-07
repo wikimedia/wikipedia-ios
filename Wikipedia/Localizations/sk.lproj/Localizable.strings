@@ -1372,7 +1372,9 @@
 "settings-on" = "Zapnuté";
 "settings-primary-language" = "Primárny";
 "settings-primary-language-details" = "Prvý jazyk v zozname bude použitý ako primárny jazyk pre aplikáciu.";
+// Fuzzy
 "settings-search-footer-text" = "Otvárať aplikáciu v karte Vyhľadávanie namiesto kanálu Objaviť";
+// Fuzzy
 "settings-search-footer-text-home" = "Nastaviť aplikáciu tak, aby sa otvárala na karte Hľadať namiesto karty Domov";
 "settings-search-open-app-on-search" = "Otvoriť aplikáciu v karte Vyhľadávanie";
 "settings-search-semantic-search-subtitle" = "Prejsť priamo na relevantnú pasáž";
