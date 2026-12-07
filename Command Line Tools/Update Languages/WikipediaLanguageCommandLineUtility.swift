@@ -5,6 +5,10 @@ struct WikipediaLanguageCommandLineUtility {
 
     enum UpdateError: Error {
         case missingSiteInfo([String])
+        /// A key of the redirect map is now the subdomain of a Wikipedia. The map is out of date.
+        case redirectIsASite(String)
+        /// A value of the redirect map is not the subdomain of a Wikipedia. The map is out of date.
+        case missingRedirectTarget(String)
     }
 
     private static let nanosecondsBetweenRequests: UInt64 = 350_000_000
@@ -45,7 +49,13 @@ struct WikipediaLanguageCommandLineUtility {
 
         // A subdomain that redirects to a Wikipedia in the list gets a copy of the files of that Wikipedia.
         for (redirectedLanguageCode, currentLanguageCode) in WikipediaLanguageCommandLineUtilityAPI.currentLanguageCodesByRedirectedLanguageCode {
-            siteInfoLookups[redirectedLanguageCode] = siteInfoLookups[currentLanguageCode]
+            guard siteInfoLookups[redirectedLanguageCode] == nil else {
+                throw UpdateError.redirectIsASite(redirectedLanguageCode)
+            }
+            guard let siteInfoLookup = siteInfoLookups[currentLanguageCode] else {
+                throw UpdateError.missingRedirectTarget(currentLanguageCode)
+            }
+            siteInfoLookups[redirectedLanguageCode] = siteInfoLookup
         }
 
         try write(sites, to: languagesFileURL)
