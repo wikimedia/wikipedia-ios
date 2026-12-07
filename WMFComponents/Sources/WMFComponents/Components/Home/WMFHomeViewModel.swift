@@ -30,9 +30,6 @@ public final class WMFHomeViewModel: ObservableObject {
     public var logCardDidTapArticle: (@MainActor @Sendable (String, String) -> Void)?
     public var logEndOfFeedImpression: (@MainActor @Sendable () -> Void)?
     public var logEndOfFeedDidTapCommunity: (@MainActor @Sendable () -> Void)?
-    /// Called with the milliseconds that a network fetch of the For You feed took, once the feed
-    /// it fetched is on screen. Not called for a feed from today's cache, nor for a failed or
-    /// cancelled fetch.
     public var logForYouLatency: (@MainActor @Sendable (Int) -> Void)?
 
     public enum Tab: Int, CaseIterable {

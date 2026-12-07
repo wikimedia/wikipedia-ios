@@ -513,7 +513,6 @@ import Foundation
             return cached
         }
 
-        // The feed shows only when every module is in, so the latency runs until the last one.
         let clock = ContinuousClock()
         let start = clock.now
 
