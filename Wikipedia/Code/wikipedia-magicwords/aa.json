@@ -116,9 +116,8 @@
   },
   {
     "aliases" : [
-      "Payìil",
-      "Image",
-      "Payiil"
+      "File",
+      "Image"
     ],
     "name" : "file_namespace"
   }

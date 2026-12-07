@@ -116,7 +116,7 @@
   },
   {
     "aliases" : [
-      "Fajl",
+      "File",
       "Image"
     ],
     "name" : "file_namespace"
