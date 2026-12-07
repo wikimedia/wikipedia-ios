@@ -19,8 +19,9 @@ public extension NumberFormatter {
 extension MeasurementFormatter {
 
     /// A short distance, such as from a place in Places to an article near it: "350 m" and
-    /// "1.2 km", or "500 ft" and "0.8 mi" where the locale uses miles. Under 1 km (0.1 mi) the
-    /// distance is in meters (feet), with no decimals. Above it, one decimal at most.
+    /// "1.2 km", or "500 ft" and "0.8 mi" where the locale uses miles. Below 1,000 m the distance
+    /// is in meters, and below 528 ft (a tenth of a mile) it is in feet, with no decimals. From
+    /// there on it is in kilometers or miles, with one decimal at most.
     static func wmfShortDistance(meters: Double, locale: Locale = .current) -> String {
         let formatter = MeasurementFormatter()
         formatter.locale = locale
@@ -31,19 +32,19 @@ extension MeasurementFormatter {
         let measurement = Measurement(value: max(0, meters), unit: UnitLength.meters)
         let small: Measurement<UnitLength>
         let large: Measurement<UnitLength>
-        let threshold: Double
+        let smallUnitLimit: Double
         if locale.measurementSystem == .metric {
             small = measurement.converted(to: .meters)
             large = measurement.converted(to: .kilometers)
-            threshold = 1
+            smallUnitLimit = 1_000
         } else {
             small = measurement.converted(to: .feet)
             large = measurement.converted(to: .miles)
-            threshold = 0.1
+            smallUnitLimit = 528
         }
 
-        // Compares the rounded value, so 999.7 m shows as "1 km", not "1,000 m".
-        if (large.value * 10).rounded() / 10 < threshold {
+        // Compares the value as it would show, so 999.7 m shows as "1 km", not "1,000 m".
+        if small.value.rounded() < smallUnitLimit {
             formatter.numberFormatter.maximumFractionDigits = 0
             return formatter.string(from: small)
         }

@@ -1,5 +1,6 @@
 import SwiftUI
 import WMFNativeLocalizations
+import WMFData
 
 @MainActor
 public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
@@ -14,7 +15,10 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
 
     public private(set) var sections: [SettingsSection] = []
 
-    public init(didTapYourInterests: (() -> Void)? = nil, didTapYourLocation: (() -> Void)? = nil, didTapReadingHistory: (() -> Void)? = nil, didTapLanguages: (() -> Void)? = nil) {
+    private let homeDataController: WMFHomeDataController
+
+    public init(homeDataController: WMFHomeDataController = .shared, didTapYourInterests: (() -> Void)? = nil, didTapYourLocation: (() -> Void)? = nil, didTapReadingHistory: (() -> Void)? = nil, didTapLanguages: (() -> Void)? = nil) {
+        self.homeDataController = homeDataController
         self.didTapYourInterests = didTapYourInterests
         self.didTapYourLocation = didTapYourLocation
         self.didTapReadingHistory = didTapReadingHistory
@@ -34,7 +38,7 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
         )
 
         let yourLocation = SettingsItem(
-            image: WMFSFSymbolIcon.for(symbol: .mappinAndEllipse),
+            image: WMFSFSymbolIcon.for(symbol: .mappin),
             color: WMFColor.green600,
             title: WMFLocalizedString("home-feed-whats-driving-your-location-title", value: "Your location", comment: "Title for the Your location row on the What's driving your feed screen. It opens the Places tab."),
             subtitle: WMFLocalizedString("home-feed-whats-driving-your-location-subtitle", value: "Update your location in Places to see articles nearby", comment: "Subtitle for the Your location row on the What's driving your feed screen."),
@@ -61,8 +65,15 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
             action: didTapLanguages
         )
 
+        // The location drives only the Places of interest module, which is behind a developer
+        // setting. Without it there is no row.
+        var items = [yourInterests]
+        if homeDataController.isForYouPlacesOfInterestAvailable() {
+            items.append(yourLocation)
+        }
+        items += [readingHistory, languages]
         return [
-            SettingsSection(header: headerText, footer: nil, items: [yourInterests, yourLocation, readingHistory, languages])
+            SettingsSection(header: headerText, footer: nil, items: items)
         ]
     }
 }

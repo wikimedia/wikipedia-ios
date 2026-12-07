@@ -254,6 +254,11 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         ArticleTabsFunnel.shared.logIconImpression(interface: .places, project: nil)
+
+        if promptsForLocationAccessOnNextAppearance {
+            promptsForLocationAccessOnNextAppearance = false
+            promptForLocationAccessIfNeeded()
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -781,10 +786,7 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     /// looked at here, so remember the center of each top-articles search that found articles.
     private func saveLastLocationForHomeFeed(region: MKCoordinateRegion) {
         let location = WMFLocationCoordinate(latitude: region.center.latitude, longitude: region.center.longitude)
-        // The notification it posts reaches the Home view model, which is main actor isolated.
-        Task { @MainActor in
-            WMFPlacesLocationDataController.shared.saveLastLocation(location)
-        }
+        WMFPlacesLocationDataController.shared.saveLastLocation(location)
     }
 
     func showDidYouMeanButton(search: PlaceSearch) {
@@ -1320,6 +1322,10 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     }
 
     // MARK: - Location Access
+
+    /// Set by the "Go to Places" button of the For You feed's Places of interest module. Places
+    /// then asks for location access in `viewDidAppear`, when no transition is running.
+    var promptsForLocationAccessOnNextAppearance = false
 
     /// Asks for location access when the reader does not allow it and nothing else is on screen
     /// over Places.

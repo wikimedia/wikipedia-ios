@@ -40,7 +40,7 @@ public nonisolated struct WMFForYouModuleVisibility {
     /// False when the module is off in settings, or when the reader hid it today.
     public var random: Bool
 
-    public init(basedOnInterests: Bool, becauseYouRead: Bool, continueReading: Bool, placesOfInterest: Bool = true, random: Bool) {
+    public init(basedOnInterests: Bool, becauseYouRead: Bool, continueReading: Bool, placesOfInterest: Bool, random: Bool) {
         self.basedOnInterests = basedOnInterests
         self.becauseYouRead = becauseYouRead
         self.continueReading = continueReading
@@ -174,7 +174,7 @@ public final class WMFForYouViewModel: ObservableObject {
     public init(
         response: WMFForYouResponse,
         placesOfInterest: WMFForYouPlacesOfInterest? = nil,
-        moduleVisibility: WMFForYouModuleVisibility = WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, random: true),
+        moduleVisibility: WMFForYouModuleVisibility = WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, placesOfInterest: true, random: true),
         hiddenCardKeys: Set<String> = [],
         summaryDataController: WMFArticleSummaryDataControlling & Sendable = WMFArticleSummaryDataController.shared
     ) {
@@ -185,7 +185,7 @@ public final class WMFForYouViewModel: ObservableObject {
         let built = Self.makePages(from: response)
         self.basePages = built.pages
         self.placesInsertionIndex = built.placesInsertionIndex
-        self.placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: built.pages)
+        self.placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: built.pages, id: placesPageID, reusing: nil)
         self.pages = Self.joined(basePages: built.pages, placesPage: placesPage, at: built.placesInsertionIndex)
         self.placesOfInterest = placesOfInterest
         self.hasRandomArticle = response.randomArticle != nil
@@ -203,6 +203,10 @@ public final class WMFForYouViewModel: ObservableObject {
     /// Where the Places of interest page goes in `basePages`: after Continue reading.
     private let placesInsertionIndex: Int
     private var placesPage: WMFForYouPageViewModel?
+    /// The id of the Places of interest page, whatever it shows. The feed view and
+    /// `lastViewedModuleID` find the reader's module by its page id, so a reload that swaps the
+    /// prompt for cards, or new cards for old ones, must not change it.
+    private let placesPageID = UUID()
     /// The module that `placesPage` shows, so a feed that replaces this one can keep it.
     private(set) var placesOfInterest: WMFForYouPlacesOfInterest?
 
@@ -210,7 +214,7 @@ public final class WMFForYouViewModel: ObservableObject {
     /// article near it, or the request failed.
     public func setPlacesOfInterest(_ placesOfInterest: WMFForYouPlacesOfInterest?) {
         self.placesOfInterest = placesOfInterest
-        placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: basePages)
+        placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: basePages, id: placesPageID, reusing: placesPage?.locationPrompt)
         pages = Self.joined(basePages: basePages, placesPage: placesPage, at: placesInsertionIndex)
         // The preloader skips the pages it already loaded, so only a new Places page loads here.
         if lastViewedModuleID == nil {
@@ -240,12 +244,14 @@ public final class WMFForYouViewModel: ObservableObject {
         )
     }
 
-    private static func makePlacesPage(from placesOfInterest: WMFForYouPlacesOfInterest?, excluding otherPages: [WMFForYouPageViewModel]) -> WMFForYouPageViewModel? {
+    /// - Parameter currentPrompt: The prompt on screen. A reload that still needs a location keeps
+    ///   it, so its impression is not logged again.
+    private static func makePlacesPage(from placesOfInterest: WMFForYouPlacesOfInterest?, excluding otherPages: [WMFForYouPageViewModel], id: UUID, reusing currentPrompt: WMFForYouPlacesPromptViewModel?) -> WMFForYouPageViewModel? {
         switch placesOfInterest {
         case nil:
             return nil
         case .needsLocation:
-            return WMFForYouPageViewModel(locationPrompt: WMFForYouPlacesPromptViewModel())
+            return WMFForYouPageViewModel(id: id, locationPrompt: currentPrompt ?? WMFForYouPlacesPromptViewModel())
         case .places(let places):
             // An article that another module already shows is left out, as in the rest of the feed.
             let usedKeys = Set(otherPages.flatMap { $0.articleViewModels.map(\.cardUniqueKey) })
@@ -254,7 +260,7 @@ public final class WMFForYouViewModel: ObservableObject {
                 return usedKeys.contains(card.cardUniqueKey) ? nil : card
             }
             guard !cards.isEmpty else { return nil }
-            return WMFForYouPageViewModel(module: .placesOfInterest, articleViewModels: cards)
+            return WMFForYouPageViewModel(id: id, module: .placesOfInterest, articleViewModels: cards)
         }
     }
 
@@ -397,7 +403,7 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
         case locationPrompt(WMFForYouPlacesPromptViewModel)
     }
 
-    public let id = UUID()
+    public let id: UUID
     public let module: WMFForYouModule
     public let content: Content
 
@@ -412,7 +418,10 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
         return locationPrompt
     }
 
-    public init(locationPrompt: WMFForYouPlacesPromptViewModel) {
+    /// - Parameter id: Pass the id of the page this one replaces, so the feed keeps its position
+    ///   on it.
+    public init(id: UUID = UUID(), locationPrompt: WMFForYouPlacesPromptViewModel) {
+        self.id = id
         self.module = .placesOfInterest
         self.content = .locationPrompt(locationPrompt)
     }
@@ -423,7 +432,10 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
         })
     }
 
-    public init(module: WMFForYouModule, articleViewModels: [WMFForYouArticleCardViewModel]) {
+    /// - Parameter id: Pass the id of the page this one replaces, so the feed keeps its position
+    ///   on it.
+    public init(id: UUID = UUID(), module: WMFForYouModule, articleViewModels: [WMFForYouArticleCardViewModel]) {
+        self.id = id
         self.module = module
         self.content = .articles(articleViewModels)
         Self.assignCardIndexes(to: articleViewModels)

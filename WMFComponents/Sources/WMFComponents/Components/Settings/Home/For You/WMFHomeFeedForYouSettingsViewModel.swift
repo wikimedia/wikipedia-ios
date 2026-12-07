@@ -83,7 +83,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             image: nil,
             color: nil,
             title: WMFLocalizedString("home-feed-for-you-places-of-interest-title", value: "Places of interest", comment: "Title for the Places of interest module toggle."),
-            subtitle: WMFLocalizedString("home-feed-for-you-places-of-interest-subtitle", value: "Articles nearby your last location in Places", comment: "Subtitle describing the Places of interest module, which shows articles near the last location the reader viewed in the Places tab."),
+            subtitle: WMFLocalizedString("home-feed-for-you-places-of-interest-subtitle", value: "Based on your location in Places", comment: "Subtitle describing the Places of interest module, which shows articles near the last location the reader viewed in the Places tab."),
             accessory: .toggle(binding(for: .placesOfInterest)),
             action: nil
         )

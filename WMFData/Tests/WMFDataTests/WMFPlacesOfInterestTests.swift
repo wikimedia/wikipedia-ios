@@ -204,6 +204,9 @@ struct WMFPlacesOfInterestTests {
 }
 
 /// Counts the posts of one notification while it is alive.
+///
+/// `@unchecked Sendable` because the observer block can run on any thread: `_count` is only read
+/// and written while `lock` is held, and `observer` is only set in `init` and read in `deinit`.
 private final class PostCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var _count = 0

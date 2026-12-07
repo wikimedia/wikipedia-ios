@@ -818,14 +818,15 @@ import Foundation
     /// first. A day keeps its selection however often the feed reloads. Internal for tests.
     nonisolated static func dailyPlaces(from nearby: [WMFArticleSearchResult], near location: WMFLocationCoordinate, project: WMFProject, now: Date) -> [WMFForYouPlace] {
         var seenTitles: Set<String> = []
-        let unique = nearby.filter { $0.coordinate != nil && seenTitles.insert($0.title).inserted }
+        let unique = nearby.compactMap { result -> (result: WMFArticleSearchResult, coordinate: WMFLocationCoordinate)? in
+            guard let coordinate = result.coordinate, seenTitles.insert(result.title).inserted else { return nil }
+            return (result, WMFLocationCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude))
+        }
 
-        return dailySeedOrder(unique, project: project, now: now, key: { $0.title })
+        return dailySeedOrder(unique, project: project, now: now, key: { $0.result.title })
             .prefix(placesOfInterestCardCount)
-            .compactMap { result -> WMFForYouPlace? in
-                guard let coordinate = result.coordinate else { return nil }
-                let place = WMFLocationCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
-                return WMFForYouPlace(
+            .map { result, place in
+                WMFForYouPlace(
                     article: WMFForYouArticle(title: result.title, project: project, description: result.description, thumbnailURL: result.thumbnail?.url),
                     distanceMeters: location.distance(to: place)
                 )

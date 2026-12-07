@@ -1,6 +1,7 @@
 import XCTest
 @testable import WMFComponents
 @testable import WMFData
+import WMFDataMocks
 
 /// Covers the Places of interest module of the For You feed: where it sits, the location prompt,
 /// and how it changes when the location in Places changes.
@@ -121,17 +122,25 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
 
         let page = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
         XCTAssertEqual(page.articleViewModels.map { $0.title }, ["Burnaby", "Deer Lake"])
-        for (card, meters) in zip(page.articleViewModels, [1_000.0, 2_500]) {
+        for card in page.articleViewModels {
             XCTAssertEqual(card.headerLabel.symbol, .mappinAndEllipse)
             XCTAssertEqual(card.headerLabel.format, WMFForYouViewModel.placesReasonFormat)
-            XCTAssertEqual(card.headerLabel.highlight, MeasurementFormatter.wmfShortDistance(meters: meters))
             XCTAssertEqual(card.module.loggingId, "PlacesOfInterestCard")
         }
+        // Each card shows its own distance. The formatting itself is tested below, with fixed locales.
+        let distances = page.articleViewModels.compactMap { $0.headerLabel.highlight }
+        XCTAssertEqual(distances.count, 2)
+        XCTAssertNotEqual(distances[0], distances[1])
     }
 
-    func testThePlacesHeaderReadsAsTheDesign() {
+    /// The distance goes into the reason, as in the design: "1 km • Based on your location in
+    /// Places". Built from the format, so the test passes in every simulator language.
+    func testThePlacesHeaderPutsTheDistanceInTheReason() {
         let label = WMFForYouViewModel.placesHeaderLabel(distanceMeters: 1_000, locale: Locale(identifier: "en_CA"))
-        XCTAssertEqual(label.accessibilityText, "1 km • Based on your location in Places")
+
+        XCTAssertEqual(label.highlight, "1 km")
+        XCTAssertTrue(WMFForYouViewModel.placesReasonFormat.contains("%1$@"))
+        XCTAssertTrue(label.accessibilityText.contains("1 km"))
     }
 
     // MARK: - Distance
@@ -140,6 +149,7 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
         let locale = Locale(identifier: "en_CA")
         XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 80, locale: locale), "80 m")
         XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 350.4, locale: locale), "350 m")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 950, locale: locale), "950 m", "Not 1 km")
         XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 999.7, locale: locale), "1 km", "Not 1,000 m")
         XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 1_234, locale: locale), "1.2 km")
         XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 9_999, locale: locale), "10 km")
@@ -148,6 +158,8 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
     func testDistancesUseMilesWhereTheLocaleDoes() {
         let locale = Locale(identifier: "en_US")
         XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 80, locale: locale), "262 ft")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 100, locale: locale), "328 ft", "Feet up to a tenth of a mile")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 161, locale: locale), "0.1 mi")
         XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 1_234, locale: locale), "0.8 mi")
         XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 4_567, locale: locale), "2.8 mi")
     }
@@ -183,6 +195,46 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
         XCTAssertEqual(viewModel.pages.firstIndex { $0.module == .placesOfInterest }, 5)
     }
 
+    /// The feed finds the reader's module by its page id. A reload that swaps the prompt for cards,
+    /// or gives new cards, must leave the reader on the module they were on.
+    func testThePlacesPageKeepsItsIdentityAcrossReloads() throws {
+        let viewModel = makeViewModel(places: .needsLocation)
+        let promptPage = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
+        viewModel.rememberViewedModule(promptPage.id)
+
+        viewModel.setPlacesOfInterest(.places([place("Burnaby")]))
+        let cardsPage = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
+        XCTAssertNotNil(cardsPage.articleViewModels.first)
+        XCTAssertEqual(cardsPage.id, promptPage.id)
+        XCTAssertEqual(viewModel.lastViewedModuleID, cardsPage.id)
+
+        viewModel.setPlacesOfInterest(.places([place("Deer Lake")]))
+        XCTAssertEqual(viewModel.pages.first { $0.module == .placesOfInterest }?.id, promptPage.id)
+    }
+
+    /// A feed that replaces this one, such as when the random article arrives, puts the reader back
+    /// on the prompt. The prompt has no card to find it by.
+    func testANewFeedPutsTheReaderBackOnThePrompt() throws {
+        let previous = makeViewModel(places: .needsLocation)
+        let previousPrompt = try XCTUnwrap(previous.pages.first { $0.locationPrompt != nil })
+        previous.rememberViewedModule(previousPrompt.id)
+
+        let next = makeViewModel(places: .needsLocation)
+        next.restorePosition(from: previous)
+
+        XCTAssertEqual(next.lastViewedModuleID, next.pages.first { $0.locationPrompt != nil }?.id)
+    }
+
+    /// A reload that still needs a location keeps the prompt, so its impression is not logged again.
+    func testAReloadThatStillNeedsALocationKeepsThePrompt() throws {
+        let viewModel = makeViewModel(places: .needsLocation)
+        let prompt = try XCTUnwrap(viewModel.pages.compactMap(\.locationPrompt).first)
+
+        viewModel.setPlacesOfInterest(.needsLocation)
+
+        XCTAssertTrue(viewModel.pages.compactMap(\.locationPrompt).first === prompt)
+    }
+
     func testALocationWithNothingNearRemovesTheModule() {
         let viewModel = makeViewModel(places: .places([place("Burnaby")]))
 
@@ -204,9 +256,13 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
 
     // MARK: - Settings
 
+    private func makeHomeDataController(newForYouModulesAreEnabled: Bool) -> WMFHomeDataController {
+        WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { newForYouModulesAreEnabled })
+    }
+
     func testWhatsDrivingYourFeedListsYourLocationSecond() {
         var tapped = false
-        let viewModel = WMFHomeFeedWhatsDrivingSettingsViewModel(didTapYourLocation: { tapped = true })
+        let viewModel = WMFHomeFeedWhatsDrivingSettingsViewModel(homeDataController: makeHomeDataController(newForYouModulesAreEnabled: true), didTapYourLocation: { tapped = true })
 
         let items = viewModel.sections.flatMap { $0.items }
         XCTAssertEqual(items.count, 4)
@@ -214,5 +270,14 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
 
         items[1].action?()
         XCTAssertTrue(tapped)
+    }
+
+    /// Without the developer setting there is no Places of interest module, so no location row.
+    func testWhatsDrivingYourFeedHasNoLocationRowWithoutTheModule() {
+        let viewModel = WMFHomeFeedWhatsDrivingSettingsViewModel(homeDataController: makeHomeDataController(newForYouModulesAreEnabled: false))
+
+        let identifiers = viewModel.sections.flatMap { $0.items }.map(\.accessibilityIdentifier)
+        XCTAssertEqual(identifiers.count, 3)
+        XCTAssertFalse(identifiers.contains(AccessibilityIdentifiers.HomeFeedSettings.yourLocationRow))
     }
 }

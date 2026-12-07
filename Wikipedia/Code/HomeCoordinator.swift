@@ -29,6 +29,8 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
     private var homeFeedInstrument: InstrumentImpl?
     private var homeFeedSettingsCoordinator: HomeFeedSettingsCoordinator?
     private var onThisDayLoadTask: Task<Void, Never>?
+    // Reads the location permission for the Places of interest module.
+    private lazy var locationManager = LocationManagerFactory.coarseLocationManager()
 
     init(theme: Theme, dataStore: MWKDataStore) {
         self.theme = theme
@@ -197,8 +199,8 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             guard let self, let articleURL = Self.articleURL(for: article) else { return }
             self.presentShareSheet(for: articleURL)
         }
-        viewModel.hasLocationPermission = {
-            LocationManagerFactory.coarseLocationManager().isAuthorized
+        viewModel.hasLocationPermission = { [weak self] in
+            self?.locationManager.isAuthorized ?? false
         }
         viewModel.didTapGoToPlaces = {
 #if !TEST

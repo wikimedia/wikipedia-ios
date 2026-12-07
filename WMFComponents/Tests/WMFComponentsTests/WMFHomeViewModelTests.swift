@@ -197,7 +197,7 @@ final class WMFHomeViewModelTests: XCTestCase {
         let vm = WMFHomeViewModel(dataController: controller)
         vm.forYouViewModel = WMFForYouViewModel(
             response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
-            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, random: true),
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, placesOfInterest: true, random: true),
             summaryDataController: MockArticleSummaryDataController()
         )
 
@@ -335,8 +335,10 @@ final class WMFHomeViewModelTests: XCTestCase {
     /// A load of the feed shows it first, then adds the module, so a slow nearby search never
     /// holds back the rest of the feed. With no saved location in Places no request is made.
     func testPlacesOfInterestJoinsTheFeedOnScreen() async {
+        let searchService = WMFMockJSONService(json: "{}")
         let dataController = WMFHomeDataController(
             userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
             placesLocationDataController: WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore()),
             newForYouModulesAreEnabled: { true }
         )
@@ -347,32 +349,44 @@ final class WMFHomeViewModelTests: XCTestCase {
             interestPageRelatedArticles: [],
             becauseYouReadArticles: nil,
             continueReadingArticles: nil
-        ))
+        ), summaryDataController: MockArticleSummaryDataController())
         XCTAssertFalse(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true)
 
         vm.reloadPlacesOfInterest()
 
         let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
         XCTAssertTrue(promptShows)
+        XCTAssertTrue(searchService.requestedURLs.isEmpty, "No nearby search without a saved location")
+
+        // A feed built after this, such as by a refresh, starts with the module.
+        guard case .needsLocation = vm.placesOfInterestForNewFeed() else {
+            return XCTFail("A new feed must start with the last module")
+        }
+        vm.selectedLanguage = WMFLanguage(languageCode: "es", languageVariantCode: nil)
+        XCTAssertNil(vm.placesOfInterestForNewFeed(), "Not in a feed of another language")
     }
 
     /// A module the reader turned off runs no nearby search. It loads again when it is turned back on.
     func testPlacesOfInterestLoadsNothingWhileItIsOff() async {
+        let searchService = WMFMockJSONService(json: "{}")
         let dataController = WMFHomeDataController(
             userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
             placesLocationDataController: WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore()),
             newForYouModulesAreEnabled: { true }
         )
         let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
         vm.forYouViewModel = WMFForYouViewModel(
             response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
-            placesOfInterest: .needsLocation
+            placesOfInterest: .needsLocation,
+            summaryDataController: MockArticleSummaryDataController()
         )
         dataController.setForYouPlacesOfInterestIsOn(false)
 
         vm.reloadPlacesOfInterest()
 
         XCTAssertFalse(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true, "The old module does not stay")
+        XCTAssertTrue(searchService.requestedURLs.isEmpty)
 
         // Posts the visibility notification, which the view model follows.
         dataController.setForYouPlacesOfInterestIsOn(true)
@@ -402,39 +416,79 @@ final class WMFHomeViewModelTests: XCTestCase {
             interestPageRelatedArticles: [],
             becauseYouReadArticles: nil,
             continueReadingArticles: nil
-        ))
+        ), summaryDataController: MockArticleSummaryDataController())
 
         vm.reloadPlacesOfInterest()
         let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
         XCTAssertTrue(promptShows, "A saved location is not enough without location access")
 
         // Nothing changed: the module stays as it is.
-        vm.reloadPlacesOfInterestIfLocationPermissionChanged()
+        vm.reloadPlacesOfInterestIfNeeded()
         XCTAssertNotNil(vm.forYouViewModel?.pages.first?.locationPrompt)
 
         permission.isAllowed = true
-        vm.reloadPlacesOfInterestIfLocationPermissionChanged()
+        vm.reloadPlacesOfInterestIfNeeded()
         let cardsShow = await waitUntil { vm.forYouViewModel?.pages.first?.articleViewModels.map(\.title) == ["Burnaby"] }
         XCTAssertTrue(cardsShow)
     }
 
-    /// Without the developer setting for the new modules there is no module and no nearby search.
-    func testPlacesOfInterestNeedsTheDeveloperSetting() async {
+    /// Places saves its location on most moves of its map. The module does not search for each
+    /// one: it loads the new location when the feed comes back on screen.
+    func testANewLocationInPlacesLoadsWhenTheFeedComesBack() async {
+        let locationController = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
+        let json = "{\"batchcomplete\": true, \"query\": {\"pages\": [{\"pageid\": 1, \"ns\": 0, \"title\": \"Burnaby\", \"coordinates\": [{\"lat\": 49.25, \"lon\": -122.98, \"dist\": 0}]}]}}"
+        let searchService = WMFMockJSONService(json: json)
         let dataController = WMFHomeDataController(
             userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
+            placesLocationDataController: locationController,
+            newForYouModulesAreEnabled: { true }
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.hasLocationPermission = { true }
+        vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil
+        ), summaryDataController: MockArticleSummaryDataController())
+        vm.reloadPlacesOfInterest()
+        let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
+        XCTAssertTrue(promptShows)
+
+        // Posts the location notification.
+        locationController.saveLastLocation(WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805))
+        await Task.yield()
+        XCTAssertNotNil(vm.forYouViewModel?.pages.first?.locationPrompt)
+        XCTAssertTrue(searchService.requestedURLs.isEmpty, "No search while the feed is away")
+
+        vm.reloadPlacesOfInterestIfNeeded()
+        let cardsShow = await waitUntil { vm.forYouViewModel?.pages.first?.articleViewModels.map(\.title) == ["Burnaby"] }
+        XCTAssertTrue(cardsShow)
+        XCTAssertEqual(searchService.requestedURLs.count, 1, "One search, when the feed came back")
+    }
+
+    /// Without the developer setting for the new modules there is no module and no nearby search.
+    func testPlacesOfInterestNeedsTheDeveloperSetting() async {
+        let searchService = WMFMockJSONService(json: "{}")
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
             placesLocationDataController: WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore()),
             newForYouModulesAreEnabled: { false }
         )
         let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
         vm.forYouViewModel = WMFForYouViewModel(
             response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
-            placesOfInterest: .needsLocation
+            placesOfInterest: .needsLocation,
+            summaryDataController: MockArticleSummaryDataController()
         )
 
         vm.reloadPlacesOfInterest()
 
         XCTAssertFalse(vm.forYouViewModel?.moduleVisibility.placesOfInterest ?? true)
         XCTAssertFalse(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true)
+        XCTAssertTrue(searchService.requestedURLs.isEmpty)
     }
 
     // MARK: - Selected Language Clears Feeds

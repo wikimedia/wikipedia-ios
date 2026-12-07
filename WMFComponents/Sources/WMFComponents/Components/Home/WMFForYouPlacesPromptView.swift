@@ -12,6 +12,12 @@ struct WMFForYouPlacesPromptView: View {
     let onTapGoToPlaces: () -> Void
     let onShow: () -> Void
 
+    /// Owned by the feed, so a module action can move VoiceOver onto this page.
+    @AccessibilityFocusState.Binding var focusedKey: String?
+
+    /// The `focusedKey` value of the prompt. A card key never takes this form.
+    static let accessibilityFocusKey = "places-of-interest-location-prompt"
+
     @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
     @Environment(\.dynamicTypeSize) private var systemDynamicTypeSize
 
@@ -38,6 +44,8 @@ struct WMFForYouPlacesPromptView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .minimumScaleFactor(0.5)
                 .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($focusedKey, equals: Self.accessibilityFocusKey)
                 .layoutPriority(1)
 
                 goToPlacesButton
@@ -70,7 +78,8 @@ struct WMFForYouPlacesPromptView: View {
     private var goToPlacesButton: some View {
         Button(action: onTapGoToPlaces) {
             HStack(spacing: 8) {
-                if let image = WMFSFSymbolIcon.for(symbol: .mappinAndEllipse, font: .body) {
+                // The same cap as the title beside it.
+                if let image = WMFSFSymbolIcon.for(symbol: .mappinAndEllipse, font: .body, compatibleWith: dynamicTypeSize.wmfTraitCollection) {
                     Image(uiImage: image)
                         .accessibilityHidden(true)
                 }

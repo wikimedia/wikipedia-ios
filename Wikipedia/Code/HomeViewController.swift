@@ -89,7 +89,7 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         // Home stays alive in the tab bar when another tab is on screen. Only run when Home is visible.
         guard viewIfLoaded?.window != nil else { return }
         // The reader may have changed location access in the Settings app.
-        viewModel.reloadPlacesOfInterestIfLocationPermissionChanged()
+        viewModel.reloadPlacesOfInterestIfNeeded()
         presentYearInReviewAnnouncementIfNeeded()
     }
     
@@ -176,8 +176,8 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         // The notification does not always arrive for changes made by a background sync, so also
         // reconcile whenever the feed comes back on screen.
         viewModel.refreshSavedStates()
-        // The reader may have allowed or denied location access in Places.
-        viewModel.reloadPlacesOfInterestIfLocationPermissionChanged()
+        // The reader may have picked a location in Places, or allowed or denied location access.
+        viewModel.reloadPlacesOfInterestIfNeeded()
 
         apply(theme: theme)
     }

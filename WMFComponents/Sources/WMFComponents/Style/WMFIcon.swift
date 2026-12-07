@@ -133,6 +133,7 @@ public enum WMFSFSymbolIcon {
     case book
     case bookPages
     case map
+    case mappin
     case mappinAndEllipse
     case squareAndArrowUp
     case diceFill
@@ -372,6 +373,8 @@ public enum WMFSFSymbolIcon {
             image = UIImage(systemName: "book.pages.fill", withConfiguration: configuration)
         case .map:
             image = UIImage(systemName: "map", withConfiguration: configuration)
+        case .mappin:
+            image = UIImage(systemName: "mappin", withConfiguration: configuration)
         case .mappinAndEllipse:
             image = UIImage(systemName: "mappin.and.ellipse", withConfiguration: configuration)
         case .squareAndArrowUp:

@@ -5,11 +5,9 @@ import WMFNativeLocalizations
 /// The Places of interest module when Places has no saved location yet. It asks the reader to
 /// pick a place in Places.
 @MainActor
-public final class WMFForYouPlacesPromptViewModel: ObservableObject, Identifiable {
+public final class WMFForYouPlacesPromptViewModel: ObservableObject {
 
     public static let loggingId = "PlacesOfInterestLocationPromptCard"
-
-    public let id = UUID()
 
     let title = WMFLocalizedString("for-you-places-prompt-title", value: "Stories from places you love", comment: "Title of the For You feed card that asks the reader to choose a location in the Places tab, so the feed can show articles about places near it.")
     let subtitle = WMFLocalizedString("for-you-places-prompt-subtitle", value: "Articles will appear based on your last viewed place. Visit the Places tab and select a location.", comment: "Text of the For You feed card that asks the reader to choose a location in the Places tab.")

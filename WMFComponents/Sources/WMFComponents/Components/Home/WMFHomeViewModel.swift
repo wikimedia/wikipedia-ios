@@ -365,7 +365,10 @@ public final class WMFHomeViewModel: ObservableObject {
             self?.didTapGoToPlaces?()
         }
         forYouViewModel.onShowPlacesPrompt = { [weak self] in
-            self?.logCardImpression?(WMFForYouPlacesPromptViewModel.loggingId, 0)
+            // A new feed builds a new prompt: the same check as the cards' keeps one impression.
+            guard let self, self.lastLoggedImpressionCardKey != WMFForYouPlacesPromptViewModel.loggingId else { return }
+            self.logCardImpression?(WMFForYouPlacesPromptViewModel.loggingId, 0)
+            self.lastLoggedImpressionCardKey = WMFForYouPlacesPromptViewModel.loggingId
         }
         
         forYouViewModel.onUserInteraction = { [weak self] in self?.didInteractWithForYouFeed?() }
@@ -453,7 +456,7 @@ public final class WMFHomeViewModel: ObservableObject {
 
         do {
             let response = try await dataController.fetchForYou(project: project, policy: policy)
-            self.forYouViewModel = WMFForYouViewModel(response: response)
+            self.forYouViewModel = WMFForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
             self.forYouFeedError = nil
             self.refreshSavedStates()
             self.reloadPlacesOfInterest()
@@ -534,7 +537,7 @@ public final class WMFHomeViewModel: ObservableObject {
             do {
                 let response = try await self.dataController.fetchForYou(project: project)
                 guard !Task.isCancelled else { return }
-                self.forYouViewModel = WMFForYouViewModel(response: response)
+                self.forYouViewModel = WMFForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
                 self.refreshSavedStates()
                 // The module needs the network on every load, while the rest of the feed is cached
                 // for the day, so the feed shows first and the module joins it when it arrives.
@@ -558,14 +561,24 @@ public final class WMFHomeViewModel: ObservableObject {
     /// The permission that the module on screen was loaded with. Nil while the module is off.
     private var placesLocationPermission: Bool?
 
-    /// The Places of interest module for the feed. A failure hides the module, as on Android: the
-    /// rest of the feed still shows.
-    private func placesOfInterest(project: WMFProject, hasLocationPermission: Bool) async -> WMFForYouPlacesOfInterest? {
-        try? await dataController.fetchPlacesOfInterest(project: project, hasLocationPermission: hasLocationPermission)
+    /// True when Places saved a new location after the module on screen loaded.
+    private var placesLocationDidChange = false
+
+    /// The last Places of interest module that loaded, and the language of its feed.
+    private var lastPlacesOfInterest: (language: WMFLanguage, placesOfInterest: WMFForYouPlacesOfInterest?)?
+
+    /// A new feed starts with the last Places of interest module of its language, and then
+    /// `reloadPlacesOfInterest` refreshes it. Without this the module would be gone until the
+    /// nearby search answers: the reader on it would be moved, and a feed of Places only would
+    /// look empty for a moment. Internal for tests.
+    func placesOfInterestForNewFeed() -> WMFForYouPlacesOfInterest? {
+        guard let lastPlacesOfInterest, lastPlacesOfInterest.language == selectedLanguage else { return nil }
+        return lastPlacesOfInterest.placesOfInterest
     }
 
     /// Loads the Places of interest module into the feed on screen: after each load of the feed,
-    /// and when the location in Places changes. The rest of the feed stays.
+    /// and when the feed comes back on screen after the location in Places or the location
+    /// permission changed. The rest of the feed stays.
     public func reloadPlacesOfInterest() {
         guard let forYouViewModel, let language = selectedLanguage else { return }
         placesLoadTask?.cancel()
@@ -574,28 +587,33 @@ public final class WMFHomeViewModel: ObservableObject {
         // The reader turned the module off: no nearby search, and nothing of an old one stays.
         guard dataController.isForYouPlacesOfInterestVisible() else {
             placesLocationPermission = nil
+            lastPlacesOfInterest = nil
             forYouViewModel.setPlacesOfInterest(nil)
             return
         }
 
+        placesLocationDidChange = false
         let project = WMFProject.wikipedia(language)
         let hasLocationPermission = hasLocationPermission()
         placesLocationPermission = hasLocationPermission
+        let dataController = dataController
         placesLoadTask = Task { [weak self] in
-            guard let self else { return }
-            let places = await self.placesOfInterest(project: project, hasLocationPermission: hasLocationPermission)
+            // A failure hides the module, as on Android: the rest of the feed still shows.
+            let places = try? await dataController.fetchPlacesOfInterest(project: project, hasLocationPermission: hasLocationPermission)
             // A feed of another language, or a newer load, replaced the feed in the meantime.
-            guard !Task.isCancelled, let forYouViewModel = self.forYouViewModel, self.selectedLanguage == language else { return }
+            guard let self, !Task.isCancelled, let forYouViewModel = self.forYouViewModel, self.selectedLanguage == language else { return }
             forYouViewModel.setPlacesOfInterest(places)
+            self.lastPlacesOfInterest = (language, places)
             self.refreshSavedStates(where: { $0.module == .placesOfInterest })
         }
     }
 
-    /// The reader can allow or deny location access in Places or in the Settings app while the
-    /// feed is loaded. Call this when the feed comes back on screen: the module loads again only
-    /// when the permission changed.
-    public func reloadPlacesOfInterestIfLocationPermissionChanged() {
-        guard let placesLocationPermission, hasLocationPermission() != placesLocationPermission else { return }
+    /// Call this when the feed comes back on screen. The module loads again only when the reader
+    /// picked a new location in Places, or allowed or denied location access there or in the
+    /// Settings app.
+    public func reloadPlacesOfInterestIfNeeded() {
+        guard let placesLocationPermission,
+              placesLocationDidChange || hasLocationPermission() != placesLocationPermission else { return }
         reloadPlacesOfInterest()
     }
 
@@ -889,8 +907,10 @@ public final class WMFHomeViewModel: ObservableObject {
         }
     }
 
+    /// Places saves its location on most moves of its map, while Home is off screen. A search for
+    /// each move would be wasted, so the module only waits for the feed to come back on screen.
     @objc private func handlePlacesLastLocationDidChange() {
-        reloadPlacesOfInterest()
+        placesLocationDidChange = true
     }
 
     @objc private func handleForYouInterestsDidChange() {
