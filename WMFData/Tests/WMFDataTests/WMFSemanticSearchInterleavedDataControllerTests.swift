@@ -360,6 +360,25 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
         #expect(settings == RemoteSettings(enabled: false, languages: [], listLength: 10, debounceMillis: 500, timeoutMillis: 5000, enrollmentPercentage: 0, generation: 0))
     }
 
+    @Test(arguments: [
+        #"{"enabled": "true"}"#,
+        #"{"enabled": true, "enrollmentPercentage": "0.5"}"#,
+        #"{"enabled": true, "generation": 1.5}"#,
+        #"{"enabled": true, "languages": "fr"}"#,
+        "true"
+    ])
+    func interleavedSettingsWithAWrongTypeKeepTheExperimentOffAndTheOtherSettings(settingsJSON: String) throws {
+        let json = Data("""
+        {"commonv1": {"yir": []}, "iosv1": {"yirMinAppVersion": 6200, "visualEditorEnabled": true, "semanticSearchv3": \(settingsJSON)}}
+        """.utf8)
+
+        let config = try JSONDecoder().decode(WMFFeatureConfigResponse.self, from: json)
+
+        #expect(config.ios.semanticSearchInterleaved == nil)
+        #expect(config.ios.yirMinAppVersion == 6200)
+        #expect(config.ios.visualEditorEnabled == true)
+    }
+
     @Test
     func remoteSwitchTurnsTheExperimentOnForTheRemoteLanguages() async throws {
         try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {

@@ -271,7 +271,8 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             discoverExperimentControlPercentage = try container.decodeIfPresent(Int.self, forKey: .discoverExperimentControlPercentage)
             donationReminderExperimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .donationReminderExperimentEnabled)
             yirMinAppVersion = try container.decodeIfPresent(Int.self, forKey: .yirMinAppVersion)
-            semanticSearchInterleaved = try container.decodeIfPresent(SemanticSearchInterleaved.self, forKey: .semanticSearchInterleaved)
+            // A wrong type in this object must not break the other settings. It only keeps the experiment off.
+            semanticSearchInterleaved = try? container.decodeIfPresent(SemanticSearchInterleaved.self, forKey: .semanticSearchInterleaved)
         }
     }
     
