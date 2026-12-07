@@ -242,6 +242,65 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
     }
 
     @Test
+    func turningOffInSettingsReturnsToLexicalAndKeepsTheArm() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .treatment
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedRetrievalScenario = .semanticFails
+            #expect(controller.isTurnedOffInSettings == false, "On by default")
+            #expect(controller.shouldInterleave(languageCode: "fr"))
+
+            try controller.setTurnedOffInSettings(true)
+            #expect(controller.isTurnedOffInSettings)
+            #expect(controller.shouldInterleave(languageCode: "fr") == false)
+            #expect(controller.forcedRetrievalScenario(languageCode: "fr") == nil, "Lexical search has no retrieval scenario")
+            #expect(controller.experimentAssignment == .treatment)
+            #expect(controller.experimentData?.assigned == "treatment")
+            #expect(controller.isSettingsEntryAvailable, "The reader can turn it back on")
+
+            try controller.setTurnedOffInSettings(false)
+            #expect(controller.shouldInterleave(languageCode: "fr"))
+        }
+    }
+
+    @Test
+    func turnedOffStaysAcrossLaunches() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .treatment
+            let userDefaultsStore = try #require(WMFDataEnvironment.current.userDefaultsStore)
+
+            try controller.setTurnedOffInSettings(true)
+
+            let saved: Bool? = try userDefaultsStore.load(key: WMFUserDefaultsKey.semanticSearchInterleavedTurnedOff.rawValue)
+            #expect(saved == true, "The value is in the store, not in memory")
+            #expect(controller.shouldInterleave(languageCode: "fr") == false)
+        }
+    }
+
+    @Test
+    func settingsEntryIsOnlyForTheTreatmentArmOfAnEnabledExperiment() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            #expect(controller.isSettingsEntryAvailable == false, "The experiment is off")
+
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            #expect(controller.isSettingsEntryAvailable == false, "No arm yet")
+
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .control
+            #expect(controller.isSettingsEntryAvailable == false)
+
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .treatment
+            #expect(controller.isSettingsEntryAvailable)
+
+            WMFDataEnvironment.current.appData = WMFAppData(appLanguages: [WMFLanguage(languageCode: "en", languageVariantCode: nil)])
+            #expect(controller.isSettingsEntryAvailable, "The app languages have no effect")
+
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearch = true
+            #expect(controller.isSettingsEntryAvailable == false, "Dive is on, so this experiment is off")
+        }
+    }
+
+    @Test
     func staysOffWhileDiveIsOn() async throws {
         try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
             WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true

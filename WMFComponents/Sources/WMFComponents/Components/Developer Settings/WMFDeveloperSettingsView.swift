@@ -74,6 +74,14 @@ struct WMFDeveloperSettingsView: View {
                             .foregroundStyle(Color(theme.link))
                     }
                 }
+                captionedRow(caption: "Forgets that the announcement, the intro slide, the swipe hint, the survey and the badges were seen. Keeps the report and the Settings toggle.") {
+                    Button {
+                        viewModel.resetYiRSeenState()
+                    } label: {
+                        Text("Reset Year in Review 2026")
+                            .foregroundStyle(Color(theme.link))
+                    }
+                }
                 if viewModel.regenerateYiR2026Report != nil {
                     captionedRow(caption: "Deletes the report and builds it again from your current reading history, frozen slides too. To try a new state, clear your history, read some articles, then tap this.") {
                         Button {
@@ -265,6 +273,15 @@ struct WMFDeveloperSettingsView: View {
                 }
             } header: {
                 sectionHeader("Discover")
+            }
+            .listRowBackground(rowBackground)
+
+            Section {
+                captionedRow(caption: "Turns on the For You modules that are not released yet (T446651). Includes: Random article module (T431051)") {
+                    Toggle("Enable New For You Modules", isOn: $viewModel.enableNewForYouModules)
+                }
+            } header: {
+                sectionHeader("New For You Modules")
             }
             .listRowBackground(rowBackground)
 

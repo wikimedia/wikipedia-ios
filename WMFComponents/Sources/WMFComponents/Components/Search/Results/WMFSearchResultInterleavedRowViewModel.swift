@@ -29,8 +29,8 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
                 lastUpdatedFormat: sheetStrings.lastUpdatedFormat,
                 leadSectionTitle: WMFLocalizedString("search-interleaved-results-lead-section", languageCode: languageCode, value: "Lead", comment: "Names the lead section of an article, the text before its first heading, on a search result that shows the start of the article. Shown with an arrow icon, where a result from a later section shows that section's title."),
                 feedbackQuestion: WMFLocalizedString("search-interleaved-results-feedback-question", languageCode: languageCode, value: "Is this result relevant?", comment: "Question in the feedback row at the bottom of a search result card. The reader answers it with the thumbs up and thumbs down buttons next to it."),
-                thumbsUpAccessibilityLabel: WMFLocalizedString("search-interleaved-results-feedback-thumbs-up-accessibility", languageCode: languageCode, value: "Yes", comment: "Accessibility label of the thumbs up button in the feedback row of a search result card. Answers the question whether the result is relevant."),
-                thumbsDownAccessibilityLabel: WMFLocalizedString("search-interleaved-results-feedback-thumbs-down-accessibility", languageCode: languageCode, value: "No", comment: "Accessibility label of the thumbs down button in the feedback row of a search result card. Answers the question whether the result is relevant.")
+                thumbsUpAccessibilityLabel: CommonStrings.yesButtonTitle(languageCode: languageCode),
+                thumbsDownAccessibilityLabel: CommonStrings.noButtonTitle(languageCode: languageCode)
             )
         }
     }
@@ -149,6 +149,12 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         case .loaded:
             return contributorsText != nil || referencesText != nil || lastUpdatedText != nil
         }
+    }
+
+    /// The language of the wiki, for line breaks, truncation and spacing. Without it, the text follows the rules
+    /// of the device language.
+    var typesettingLanguage: TypesettingLanguage {
+        TypesettingLanguage.forLanguageCode(languageCode)
     }
 
     /// What VoiceOver reads for the card, as one text tagged with the language of the wiki, so a voice for

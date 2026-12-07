@@ -1016,6 +1016,7 @@
 "settings-on" = "Ligado";
 "settings-primary-language" = "Principal";
 "settings-primary-language-details" = "O primeiro idioma nesta lista é usado como o idioma principal da aplicação.";
+// Fuzzy
 "settings-search-footer-text" = "Configurar a aplicação para abrir no separador Pesquisar em vez do separador Explorar";
 "settings-search-open-app-on-search" = "Abrir aplicação no separador Pesquisar";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Permitir que, ao se autenticar e sincronizar, a Wikimedia grave nas suas preferências os artigos guardados e as listas de leitura.";

@@ -921,8 +921,6 @@
 "search-button-accessibility-label" = "Telusuri Wikipedia";
 "search-clear-title" = "Kosongkan";
 "search-field-placeholder-text" = "Telusuri Wikipedia";
-"search-interleaved-results-feedback-thumbs-down-accessibility" = "Tidak";
-"search-interleaved-results-feedback-thumbs-up-accessibility" = "Ya";
 "search-recent-clear-confirmation-heading" = "Hapus semua pencarian terkini?";
 "search-recent-clear-confirmation-sub-heading" = "Tindakan ini tidak bisa dibatalkan!";
 "search-recent-clear-delete-all" = "Hapus Semua";
@@ -959,6 +957,7 @@
 "settings-notifications-header" = "Dapatkan kabar mengenai aktivitas yang terkait dengan akun Anda seperti pesan dari sesama kontributor, peringatan, dan pemberitahuan. Semua disediakan dengan menghormati privasi dan mengambil data terkini.";
 "settings-primary-language" = "Utama";
 "settings-primary-language-details" = "Bahasa pertama di daftar ini digunakan sebagai bahasa utama untuk aplikasi.";
+// Fuzzy
 "settings-search-footer-text" = "Setel aplikasi untuk membuka tab Pencarian, bukan tab Jelajahi";
 "settings-search-open-app-on-search" = "Buka aplikasi di tab Pencarian";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Izinkan Wikimedia untuk menyimpan artikel tersimpan Anda dan daftar bacaan ke preferensi pengguna Anda ketika Anda masuk log dan sinkronisasi.";

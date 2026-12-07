@@ -226,7 +226,7 @@ public final class WMFAppOnboardingFeedPreferenceViewModel: ObservableObject {
 
         personalizedState = .loading(Task { [weak self] in
             guard let self else { return }
-            let forYou = try? await dataController.fetchForYou(project: project, forceFetch: true)
+            let forYou = try? await dataController.fetchForYou(project: project, policy: .rebuild)
             guard !Task.isCancelled else { return }
             if let forYou {
                 let cards = Self.buildPersonalizedCards(from: forYou, summaryDataController: summaryDataController)

@@ -534,7 +534,7 @@ final class WMFDonationReminderDataControllerTests {
 
             var seenAssignments = Set<WMFDonationReminderDataController.ExperimentAssignment>()
             for _ in 1...200 {
-                try experimentsDataController.resetExperiment(.donationReminder)
+                try experimentsDataController.resetExperiment(.donationReminderV4)
                 seenAssignments.insert(try assignExperiment())
                 if seenAssignments.count == 3 {
                     break
@@ -708,9 +708,243 @@ final class WMFDonationReminderDataControllerTests {
         }
     }
 
+    // MARK: - Remote Flag
+
+    @Test
+    func featureConfigDecodesWithoutTheDonationReminderKey() throws {
+        let json = Data("""
+        {"commonv1": {"yir": []}, "iosv1": {"visualEditorEnabled": true}}
+        """.utf8)
+
+        let config = try JSONDecoder().decode(WMFFeatureConfigResponse.self, from: json)
+
+        #expect(config.ios.donationReminderExperimentEnabled == nil)
+    }
+
+    @Test
+    func featureConfigDecodesTheDonationReminderKey() throws {
+        let json = Data("""
+        {"commonv1": {"yir": []}, "iosv1": {"donationReminderExperimentEnabled": false}}
+        """.utf8)
+
+        let config = try JSONDecoder().decode(WMFFeatureConfigResponse.self, from: json)
+
+        #expect(config.ios.donationReminderExperimentEnabled == false)
+    }
+
+    @Test
+    func assignExperimentReturnsNilWithoutTheRemoteConfig() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironmentWithoutRemoteConfig) {
+            let assignment = try controller.assignExperimentIfNeeded(campaignID: WMFDonationReminderDataController.experimentCampaignID, campaignCurrencyCode: "USD")
+
+            #expect(assignment == nil)
+            #expect(controller.needsExperimentAssignment)
+            #expect(controller.experimentCurrencyCode == nil)
+        }
+    }
+
+    @Test
+    func assignExperimentReturnsNilWhenTheRemoteFlagIsOff() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try await changeRemoteConfig(donationReminderExperimentEnabled: false)
+
+            let assignment = try controller.assignExperimentIfNeeded(campaignID: WMFDonationReminderDataController.experimentCampaignID, campaignCurrencyCode: "USD")
+
+            #expect(assignment == nil)
+            #expect(controller.needsExperimentAssignment)
+        }
+    }
+
+    @Test
+    func readerWithAGroupButWithoutMaybeLaterLeavesTheExperimentWhenTheRemoteFlagTurnsOff() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.forceDonationReminderExperimentAssignment = .groupB
+            try assignExperiment(campaignCurrencyCode: "USD")
+            WMFDeveloperSettingsDataController.shared.forceDonationReminderExperimentAssignment = nil
+            try await changeRemoteConfig(donationReminderExperimentEnabled: false)
+
+            let assignment = try controller.assignExperimentIfNeeded(campaignID: WMFDonationReminderDataController.experimentCampaignID, campaignCurrencyCode: "USD")
+
+            #expect(assignment == nil)
+            #expect(controller.experimentAssignment == nil)
+            #expect(controller.isReminderSettingsEntryAvailable(currentDate: Self.dateBeforeReminderEnd) == false)
+            #expect(controller.wrapUpCardToShow(currentDate: Self.dateInsideWrapUpWindow) == nil)
+        }
+    }
+
+    @Test
+    func readerAfterMaybeLaterStaysInTheExperimentWhenTheRemoteFlagTurnsOff() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let assignment = try assignExperiment(campaignCurrencyCode: "USD")
+            #expect(controller.markGroupAssignedLoggedIfNeeded())
+            try await changeRemoteConfig(donationReminderExperimentEnabled: false)
+
+            let repeatedAssignment = try controller.assignExperimentIfNeeded(campaignID: WMFDonationReminderDataController.experimentCampaignID, campaignCurrencyCode: "USD")
+
+            #expect(repeatedAssignment == assignment)
+            #expect(controller.experimentAssignment == assignment)
+        }
+    }
+
+    @Test
+    func readerAfterMaybeLaterKeepsTheReminderAndTheWrapUpWhenTheRemoteFlagTurnsOff() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            try saveStoredBucket(.donationReminderV4GroupE)
+            #expect(try assignExperiment(campaignCurrencyCode: "USD") == .groupB)
+            #expect(controller.markGroupAssignedLoggedIfNeeded())
+            try await changeRemoteConfig(donationReminderExperimentEnabled: nil)
+
+            #expect(controller.experimentAssignment == .groupB)
+            #expect(controller.isReminderSettingsEntryAvailable(currentDate: Self.dateBeforeReminderEnd))
+            #expect(controller.wrapUpCardToShow(currentDate: Self.dateInsideWrapUpWindow) == .feedbackSurvey)
+        }
+    }
+
+    @Test
+    func forcedAssignmentIgnoresTheRemoteFlag() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironmentWithoutRemoteConfig) {
+            WMFDeveloperSettingsDataController.shared.forceDonationReminderExperimentAssignment = .groupC
+
+            let assignment = try controller.assignExperimentIfNeeded(campaignID: WMFDonationReminderDataController.experimentCampaignID, campaignCurrencyCode: "USD")
+
+            #expect(assignment == .groupC)
+            #expect(controller.experimentAssignment == .groupC)
+
+            WMFDeveloperSettingsDataController.shared.forceDonationReminderExperimentAssignment = nil
+        }
+    }
+
+    private static let dateBeforeReminderEnd: Date = {
+        Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 1)) ?? .distantPast
+    }()
+
+    private static let dateInsideWrapUpWindow: Date = {
+        Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 2, day: 18)) ?? .distantPast
+    }()
+
+    // MARK: - Group Assigned Logging
+
+    @Test
+    func markGroupAssignedLoggedReturnsTrueOnlyTheFirstTime() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            #expect(controller.markGroupAssignedLoggedIfNeeded() == true)
+            #expect(controller.markGroupAssignedLoggedIfNeeded() == false)
+            #expect(controller.markGroupAssignedLoggedIfNeeded() == false)
+        }
+    }
+
+    @Test
+    func clearExperimentAssignmentAllowsGroupAssignedToBeLoggedAgain() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            #expect(controller.markGroupAssignedLoggedIfNeeded() == true)
+
+            controller.clearExperimentAssignment()
+
+            #expect(controller.markGroupAssignedLoggedIfNeeded() == true)
+        }
+    }
+
+    @Test
+    func clearPreviousExperimentRoundAllowsGroupAssignedToBeLoggedAgain() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let userDefaultsStore = try #require(WMFDataEnvironment.current.userDefaultsStore)
+            try userDefaultsStore.save(key: WMFUserDefaultsKey.donationReminderExperimentRound.rawValue, value: "donationReminder")
+            try userDefaultsStore.save(key: WMFUserDefaultsKey.donationReminderGroupAssignedLogged.rawValue, value: true)
+
+            controller.clearPreviousExperimentRoundIfNeeded()
+
+            #expect(controller.markGroupAssignedLoggedIfNeeded() == true)
+        }
+    }
+
+    @Test
+    func clearPreviousExperimentRoundKeepsGroupAssignedLoggedInTheCurrentRound() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            controller.clearPreviousExperimentRoundIfNeeded()
+            #expect(controller.markGroupAssignedLoggedIfNeeded() == true)
+
+            controller.clearPreviousExperimentRoundIfNeeded()
+
+            #expect(controller.markGroupAssignedLoggedIfNeeded() == false)
+        }
+    }
+
+    // MARK: - Experiment Round
+
+    @Test
+    func clearPreviousExperimentRoundRemovesTheStateOfTheOldRound() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            let userDefaultsStore = try #require(WMFDataEnvironment.current.userDefaultsStore)
+            try userDefaultsStore.save(key: WMFUserDefaultsKey.donationReminderExperimentRound.rawValue, value: "donationReminder")
+            controller.saveReminder(WMFDonationReminder(trigger: .articlesRead(count: 5), amount: 3, currencyCode: "EUR", createdDate: Date(), isEnabled: true))
+            try userDefaultsStore.save(key: WMFUserDefaultsKey.donationReminderExperimentCurrency.rawValue, value: "EUR")
+            try userDefaultsStore.save(key: WMFUserDefaultsKey.donationReminderWrapUpCardSeen.rawValue, value: true)
+
+            controller.clearPreviousExperimentRoundIfNeeded()
+
+            #expect(controller.loadReminder() == nil)
+            #expect(controller.experimentCurrencyCode == nil)
+            #expect(controller.hasSeenWrapUpCard == false)
+            let savedRoundName: String? = try userDefaultsStore.load(key: WMFUserDefaultsKey.donationReminderExperimentRound.rawValue)
+            #expect(savedRoundName == WMFDonationReminderDataController.experimentRoundName)
+        }
+    }
+
+    /// A reader who updates from a version without the saved round name has the state of the old round.
+    @Test
+    func clearPreviousExperimentRoundRemovesTheStateWhenNoRoundNameIsSaved() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            controller.saveReminder(WMFDonationReminder(trigger: .articlesRead(count: 5), amount: 3, currencyCode: "EUR", createdDate: Date(), isEnabled: true))
+
+            controller.clearPreviousExperimentRoundIfNeeded()
+
+            #expect(controller.loadReminder() == nil)
+        }
+    }
+
+    @Test
+    func clearPreviousExperimentRoundKeepsTheStateOfTheCurrentRound() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            controller.clearPreviousExperimentRoundIfNeeded()
+            let reminder = WMFDonationReminder(trigger: .articlesRead(count: 5), amount: 3, currencyCode: "USD", createdDate: Date(), isEnabled: true)
+            controller.saveReminder(reminder)
+            try assignExperiment(campaignCurrencyCode: "USD")
+
+            controller.clearPreviousExperimentRoundIfNeeded()
+
+            #expect(controller.loadReminder() == reminder)
+            #expect(controller.experimentAssignment != nil)
+        }
+    }
+
     private func configureEnvironment() async {
         WMFDataEnvironment.current.userDefaultsStore = WMFMockKeyValueStore()
         WMFDataEnvironment.current.sharedCacheStore = WMFMockKeyValueStore()
+        try? saveRemoteConfig(donationReminderExperimentEnabled: true)
+    }
+
+    private func configureEnvironmentWithoutRemoteConfig() async {
+        WMFDataEnvironment.current.userDefaultsStore = WMFMockKeyValueStore()
+        WMFDataEnvironment.current.sharedCacheStore = WMFMockKeyValueStore()
+    }
+
+    private func saveRemoteConfig(donationReminderExperimentEnabled: Bool?) throws {
+        let sharedCacheStore = try #require(WMFDataEnvironment.current.sharedCacheStore)
+        let ios = WMFFeatureConfigResponse.IOS(hCaptcha: nil, donationReminderExperimentEnabled: donationReminderExperimentEnabled)
+        let config = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: ios, cachedDate: Date())
+        try sharedCacheStore.save(key: "Developer Settings", "AppsFeatureConfig", value: config)
+    }
+
+    /// Saves the experiment bucket directly. The developer settings force changes only the returned group, not the saved bucket.
+    private func saveStoredBucket(_ bucketValue: WMFExperimentsDataController.BucketValue) throws {
+        let experimentStore = try #require(WMFDataEnvironment.current.sharedCacheStore)
+        try WMFExperimentsDataController(store: experimentStore).determineBucketForExperiment(.donationReminderV4, withPercentage: WMFDonationReminderDataController.experimentGroupPercentage, forceValue: bucketValue)
+    }
+
+    /// Changes the remote flag during a test. The reset removes the config that the developer settings keep in memory.
+    private func changeRemoteConfig(donationReminderExperimentEnabled: Bool?) async throws {
+        try saveRemoteConfig(donationReminderExperimentEnabled: donationReminderExperimentEnabled)
+        await fixture.resetWMFDataTestState()
     }
 
     private func configureEnvironmentWithCoreData() async throws {

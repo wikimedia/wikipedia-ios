@@ -53,6 +53,7 @@ struct WMFSearchResultInterleavedCard: View {
         .background(Color(theme.midBackground))
         .contentShape(Rectangle())
         .environment(\.layoutDirection, isRightToLeft ? .rightToLeft : .leftToRight)
+        .typesettingLanguage(rowViewModel.typesettingLanguage)
     }
 
     private var header: some View {

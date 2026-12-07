@@ -717,6 +717,7 @@
 "settings-notifications" = "Push oznámení";
 "settings-primary-language" = "Primární";
 "settings-primary-language-details" = "První jazyk v seznamu bude použit jako primární jazyk pro aplikaci.";
+// Fuzzy
 "settings-search-footer-text" = "Otevírat aplikaci v kartě Hledání (místo kanálu Objevit)";
 "settings-search-open-app-on-search" = "Otevírat aplikaci v kartě Hledání";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Umožnit Wikimedii uložení uložených článků a seznamů k přečtení podle vašich uživatelských předvoleb při přihlašování a synchronizaci.";

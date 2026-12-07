@@ -2,7 +2,6 @@ import UIKit
 import WMF
 import WMFData
 import WMFComponents
-import SystemConfiguration
 import UserNotifications
 import CocoaLumberjackSwift
 import SwiftUI
@@ -26,10 +25,13 @@ private let wmfTimeBeforeShowingHomeScreenOnLaunch: TimeInterval = 24 * 60 * 60
 private let wmfRemoteAppConfigCheckInterval: CFTimeInterval = 3 * 60 * 60
 private let wmfTempAccountConfigCheckInterval: CFTimeInterval = 3 * 60 * 60
 private let wmfLastRemoteAppConfigCheckAbsoluteTimeKey = "WMFLastRemoteAppConfigCheckAbsoluteTimeKey"
+private let wmfLastRemoteAppConfigCheckAppVersionKey = "WMFLastRemoteAppConfigCheckAppVersionKey"
 private let wmfTempAccountConfigCheckAbsoluteTimeKey = "WMFTempAccountConfigCheckAbsoluteTimeKey"
 private let wmfResetPreferredLanguages = "WMFResetPreferredLanguages"
 #if UITEST
 private let wmfUITestCentralAuthUsername = "WMFUITestCentralAuthUsername"
+private let wmfUITestHomePhase2 = "WMFUITestHomePhase2"
+private let wmfUITestHomeFeedState = "WMFUITestHomeFeedState"
 #endif
 private let wmfLegacyDefaultTabTypeKey = "WMFDefaultTabTypeKey"
 private let wmfLegacyDefaultTabTypeSettingsValue = 1 // the old `WMFAppDefaultTabType.settings`
@@ -483,6 +485,9 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         updatePrimaryWikiHasTempAccountsStatusIfNecessary()
         periodicWorkerController?.start()
         savedArticlesFetcher?.start()
+        // Paired with the `stop()` in `pauseApp()`, so monitoring resumes on every
+        // foreground and not only on a launch from a terminated state.
+        reachabilityNotifier?.start()
         assignMoreDynamicTabsV2ExperimentIfNeeded()
         AppIconUtility.shared.checkAndRevertIfExpired()
         performDatabaseHousekeepingIfNeeded()
@@ -1077,7 +1082,85 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         if UserDefaults.standard.bool(forKey: wmfSuppressHomeOnboardingForTesting) {
             WMFHomeDataController.shared.setHasSeenOneTimeOnboarding(true)
         }
+
+        #if UITEST
+        applyUITestHomeOverridesIfNeeded()
+        #endif
     }
+
+    #if UITEST
+    /// The Home feed settings persist across launches, so each launch states the Home state it needs.
+    /// This runs before the Home tab is made, which reads the phase 2 flag when its view loads.
+    private func applyUITestHomeOverridesIfNeeded() {
+        if let phase2 = UserDefaults.standard.string(forKey: wmfUITestHomePhase2) {
+            WMFDeveloperSettingsDataController.shared.enableHomePhase2 = phase2 == "YES"
+        }
+
+        guard let base64 = UserDefaults.standard.string(forKey: wmfUITestHomeFeedState),
+              let data = Data(base64Encoded: base64),
+              let state = try? JSONDecoder().decode(UITestHomeFeedState.self, from: data) else {
+            return
+        }
+
+        let keysToReset: [WMFUserDefaultsKey] = [
+            .homeFeedCommunityFeaturedArticleIsOn,
+            .homeFeedCommunityTopReadIsOn,
+            .homeFeedCommunityInTheNewsIsOn,
+            .homeFeedCommunityOnThisDayIsOn,
+            .homeFeedCommunityPictureOfTheDayIsOn,
+            .homeFeedForYouBasedOnInterestsIsOn,
+            .homeFeedForYouBecauseYouReadIsOn,
+            .homeFeedForYouContinueReadingIsOn,
+            .homeSelectedLanguage,
+            .homeFeedHiddenCardKeys,
+            .homeFeedSeenArticles
+        ]
+        for key in keysToReset {
+            try? WMFDataEnvironment.current.userDefaultsStore?.remove(key: key.rawValue)
+        }
+
+        let homeDataController = WMFHomeDataController.shared
+        homeDataController.setInterestTopics(state.interestTopics.compactMap { WMFArticleTopic(rawValue: $0) })
+        homeDataController.setSeeFirstContent(WMFHomeFeedSeeFirst(rawValue: state.seeFirst) ?? .community)
+        // The swipe-up hint covers the first module for two seconds and takes the first touch.
+        homeDataController.setHasSeenForYouSwipeOnboarding(true)
+
+        let projects = dataStore.languageLinkController.preferredLanguages.map {
+            WMFProject.wikipedia(WMFLanguage(languageCode: $0.languageCode, languageVariantCode: $0.languageVariantCode))
+        }
+        for project in projects {
+            homeDataController.removeStoredFeeds(project: project)
+        }
+
+        // Reading history and page interests from earlier tests add For You modules whose requests
+        // have no fixtures. The WMFData store opens after this method, so the removal waits for it.
+        let opensOnForYou = state.seeFirst == WMFHomeFeedSeeFirst.personalized.rawValue
+        Task {
+            while WMFDataEnvironment.current.coreDataStore == nil {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            await Self.removeUITestReadingHistory()
+            // Home that opens on For You loads it as soon as the store opens, which can be before the
+            // removal ends. Reload it, the way a change of interests does.
+            if opensOnForYou {
+                for project in projects {
+                    homeDataController.removeStoredFeeds(project: project)
+                }
+                NotificationCenter.default.post(name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+            }
+        }
+    }
+
+    private static func removeUITestReadingHistory() async {
+        try? await WMFPageViewsDataController().deleteAllPageViewsCategoriesAndTopics()
+        guard let pageInterestDataController = try? WMFPageInterestDataController(),
+              let interests = try? await pageInterestDataController.fetchAllPageInterests() else { return }
+        for interest in interests {
+            guard let project = interest.project else { continue }
+            try? await pageInterestDataController.removePageInterest(title: interest.title, project: project)
+        }
+    }
+    #endif
 
     // MARK: - Start/Pause/Resume App
 
@@ -1181,13 +1264,11 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         dataStore.authenticationManager.attemptLogin { [self] in
             self.checkRemoteAppConfigIfNecessary()
             if self.reachabilityNotifier == nil {
-                self.reachabilityNotifier = ReachabilityNotifier(Configuration.current.defaultSiteDomain) { [weak self] isReachable, _ in
-                    DispatchQueue.main.async {
-                        if isReachable {
-                            self?.savedArticlesFetcher?.start()
-                        } else {
-                            self?.savedArticlesFetcher?.stop()
-                        }
+                self.reachabilityNotifier = ReachabilityNotifier { [weak self] isReachable in
+                    if isReachable {
+                        self?.savedArticlesFetcher?.start()
+                    } else {
+                        self?.savedArticlesFetcher?.stop()
                     }
                 }
             }
@@ -1745,8 +1826,10 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         isCheckingRemoteConfig = true
 
         let lastCheckTime = (dataStore.viewContext.wmf_numberValue(forKey: wmfLastRemoteAppConfigCheckAbsoluteTimeKey))?.doubleValue ?? 0.0
+        let lastCheckAppVersion = dataStore.viewContext.wmf_stringValue(forKey: wmfLastRemoteAppConfigCheckAppVersionKey)
+        let appVersion = WMFRemoteConfigCheck.appVersion()
         let now = CFAbsoluteTimeGetCurrent()
-        let shouldCheck = (now - lastCheckTime) >= wmfRemoteAppConfigCheckInterval || !dataStore.remoteConfigsThatFailedUpdate.isEmpty
+        let shouldCheck = WMFRemoteConfigCheck.shouldCheck(lastCheckTime: lastCheckTime, now: now, interval: wmfRemoteAppConfigCheckInterval, lastCheckAppVersion: lastCheckAppVersion, appVersion: appVersion) || !dataStore.remoteConfigsThatFailedUpdate.isEmpty
         guard shouldCheck else {
             isCheckingRemoteConfig = false
             return
@@ -1760,14 +1843,17 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         dataStore.updateLocalConfigurationFromRemoteConfiguration { error in
             if error == nil && self.dataStore.isLocalConfigUpdateAllowed {
                 self.dataStore.viewContext.wmf_setValue(NSNumber(value: now), forKey: wmfLastRemoteAppConfigCheckAbsoluteTimeKey)
+                self.dataStore.viewContext.wmf_setValue(appVersion as NSString, forKey: wmfLastRemoteAppConfigCheckAppVersionKey)
             }
             self.isCheckingRemoteConfig = false
             self.endRemoteConfigCheckBackgroundTask()
 
-            // Year in Review availability comes from this config, so the badge cannot settle
-            // until the fetch lands. This completion carries no isolation, so hop explicitly.
+            // Year in Review availability comes from this config, so the badge, the Activity tab card
+            // and the Settings row cannot settle until the fetch lands. This completion carries no
+            // isolation, so hop explicitly.
             Task { @MainActor in
                 self.updateActivityTabYearInReviewBadge()
+                NotificationCenter.default.post(name: WMFNSNotification.yearInReviewEntryPointNeedsUpdate, object: nil)
             }
         }
     }
@@ -2938,7 +3024,10 @@ extension WMFAppViewController {
             ClientErrorFunnel.shared.logHTTPError(info: info)
         }
 
-        WMFDataEnvironment.current.sharedCacheStore = SharedContainerCacheStore()
+        WMFDataEnvironment.current.sharedCacheStore = WMFSharedContainerCacheStore()
+
+        // Remove the donation reminder state of the previous experiment round before the app shows a campaign.
+        WMFDonationReminderDataController.shared.clearPreviousExperimentRoundIfNeeded()
 
         let languages = dataStore.languageLinkController.preferredLanguages.map { WMFLanguage(languageCode: $0.languageCode, languageVariantCode: $0.languageVariantCode) }
         WMFDataEnvironment.current.appData = WMFAppData(appLanguages: languages)
@@ -3255,3 +3344,12 @@ private extension UITab {
         badgeValue = shouldShow ? wmfYearInReviewTabBadgeGlyph : nil
     }
 }
+
+#if UITEST
+/// The Home feed state a UI test wants on device before launch. The UI-test target sends it as
+/// base64 JSON through the `-WMFUITestHomeFeedState` launch argument.
+private struct UITestHomeFeedState: Decodable {
+    let interestTopics: [String]
+    let seeFirst: String
+}
+#endif

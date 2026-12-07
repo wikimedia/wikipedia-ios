@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import WMFComponents
 import WMFData
@@ -148,6 +149,12 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
 
         XCTAssertEqual(String(text.characters), "Chat, Petit mammifère, Vision, Le chat est un félin., Read in article, 12 contributors, 3 references")
         XCTAssertEqual(text.languageIdentifier, "fr")
+    }
+
+    func testTypesettingLanguageIsTheLanguageOfTheWiki() {
+        let viewModel = makeViewModel()
+
+        XCTAssertEqual(viewModel.typesettingLanguage, TypesettingLanguage.explicit(Locale.Language(identifier: "fr")))
     }
 
     func testAccessibilityTextLeavesOutWhatTheCardDoesNotShow() {

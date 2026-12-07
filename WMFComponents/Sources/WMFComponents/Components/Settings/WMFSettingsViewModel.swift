@@ -160,6 +160,7 @@ final public class WMFSettingsViewModel: ObservableObject {
     private var readingPreferenceTheme: String
     public weak var coordinatorDelegate: SettingsCoordinatorDelegate?
     private let dataController: WMFSettingsDataController
+    private var yearInReviewObserverTask: Task<Void, Never>?
 
     // MARK: - Lifecycle
 
@@ -172,6 +173,7 @@ final public class WMFSettingsViewModel: ObservableObject {
         self.readingPreferenceTheme = readingPreferenceTheme
         self.coordinatorDelegate = coordinatorDelegate
         self.dataController = dataController
+        observeYearInReviewChanges()
         await buildSections()
     }
 
@@ -220,6 +222,7 @@ final public class WMFSettingsViewModel: ObservableObject {
         self.readingPreferenceTheme = readingPreferenceTheme
         self.coordinatorDelegate = coordinatorDelegate
         self.dataController = dataController
+        observeYearInReviewChanges()
     }
 
     private static func __createWithoutBuilding(
@@ -246,6 +249,21 @@ final public class WMFSettingsViewModel: ObservableObject {
     }
 
     // MARK: - Private methods
+
+    /// The Year in Review row depends on the remote config, which can arrive after the rows are built.
+    private func observeYearInReviewChanges() {
+        yearInReviewObserverTask?.cancel()
+        yearInReviewObserverTask = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: WMFNSNotification.yearInReviewEntryPointNeedsUpdate) {
+                guard let self else { return }
+                await self.refreshSections()
+            }
+        }
+    }
+
+    deinit {
+        yearInReviewObserverTask?.cancel()
+    }
 
     private func buildSections() async {
         var newSections = await [getAccountSection(), getMainSection()]

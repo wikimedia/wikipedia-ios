@@ -15,6 +15,13 @@ enum WMFHomeLocalizedStrings {
     /// Spoken label for the three-dot button
     static let moreOptions = WMFLocalizedString("home-card-more-options-accessibility-label", value: "More options", comment: "Accessibility label for the three dot button on a Home feed card, which opens a menu of actions for that card.")
 
+    /// The reason label on the Random article card, and the name of that module in the For You
+    /// settings. One key, so both places read the same.
+    static let randomArticle = WMFLocalizedString("home-for-you-random-article", value: "Random article", comment: "Name of the For You module that shows one random Wikipedia article each day. Shown on its card as the reason the article is there, and as the module's title in the For You feed settings.")
+
+    /// The button on the Random article card that opens the randomizer.
+    static let shuffle = WMFLocalizedString("home-for-you-random-shuffle", value: "Shuffle", comment: "Button on the For You feed's Random article card. It opens the randomizer, which shows one random article after another.")
+
     static let hideModule = WMFLocalizedString("home-menu-hide-module", value: "Hide module", comment: "Menu action to hide the whole Home feed module that contains this card.")
 
     /// VoiceOver equivalent of swiping up on a For You card. Swiping left and right already moves

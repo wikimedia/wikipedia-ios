@@ -895,6 +895,7 @@
 "settings-notifications-header" = "Estigueu a l'aguait de les activitats relacionades amb el vostre compte, com ara els missatges de companys col·laboradors, alertes i avisos. Tot amb respecte per la privadesa i fins al darrer detall.";
 "settings-primary-language" = "Principal";
 "settings-primary-language-details" = "La primera llengua de la llista s'utilitza com a llengua primària de l'aplicació.";
+// Fuzzy
 "settings-search-footer-text" = "Configura l'aplicació per a obrir la pestanya de cerca en comptes de la pestanya «Exploreu";
 "settings-search-open-app-on-search" = "Obre l'aplicació en la pestanya de cerca";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Permet a Wikimedia desar els articles desats i les llistes de lectures a les vostres preferències d'usuari quan inicieu una sessió i sincronitzeu.";
