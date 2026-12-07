@@ -332,6 +332,12 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         return language.languageCode
     }
 
+    /// The language of the wiki, for line breaks, truncation and spacing. Without it, the text follows the rules
+    /// of the device language.
+    var typesettingLanguage: TypesettingLanguage {
+        TypesettingLanguage.forLanguageCode(languageCode)
+    }
+
     func accessibilityText(_ text: String) -> AttributedString {
         var attributedText = AttributedString(text)
         attributedText.languageIdentifier = languageCode

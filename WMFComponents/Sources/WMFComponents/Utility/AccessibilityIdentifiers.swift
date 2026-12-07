@@ -97,6 +97,7 @@ public enum AccessibilityIdentifiers {
     public enum ForYou {
         public static let card = "For You Card"
         public static let cardMenuButton = "For You Card Menu Button"
+        public static let cardShuffleButton = "For You Card Shuffle Button"
         public static let emptyStateCustomizeButton = "For You Empty State Customize Button"
         public static let endOfFeedCard = "For You End Of Feed Card"
         public static let endOfFeedCommunityButton = "For You End Of Feed Community Button"

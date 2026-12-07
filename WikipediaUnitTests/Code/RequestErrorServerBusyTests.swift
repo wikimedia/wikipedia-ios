@@ -26,7 +26,7 @@ class RequestErrorServerBusyTests: XCTestCase {
         XCTAssertEqual(response(statusCode: 429, retryAfter: "99999999999999999999").wmf_retryAfterInterval, HTTPURLResponse.wmf_maximumRetryAfterInterval)
         XCTAssertEqual(response(statusCode: 429, retryAfter: "-5").wmf_retryAfterInterval, 0)
         let huge = WMFHTTPErrorInfo(statusCode: 429, method: "GET", url: nil, source: "test", retryAfter: response(statusCode: 429, retryAfter: "99999999999999999999").wmf_retryAfterInterval)
-        XCTAssertEqual(ClientErrorFunnel.httpErrorContext(for: huge)?["retry_after"], "86400", "Converting to Int must not trap")
+        XCTAssertEqual(ClientErrorFunnel.httpErrorContext(for: huge)["retry_after"], "86400", "Converting to Int must not trap")
     }
 
     func testRetryAfterAsHTTPDate() throws {

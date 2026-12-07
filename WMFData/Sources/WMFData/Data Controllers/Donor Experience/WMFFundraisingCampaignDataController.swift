@@ -33,6 +33,10 @@ import Foundation
         set { _promptState.value = newValue }
     }
     private let preferencesBannerOptIns = WMFLockIsolated<[WMFProject: Bool]>([:])
+    // The donor preference belongs to the account, so one value is correct for all wikis.
+    private let isWebDonor = WMFLockIsolated(false)
+    // Only the newest options request sets `isWebDonor`. A slow response of an earlier account must not replace it.
+    private let latestWebDonorRequest = WMFLockIsolated(0)
     private let _hasPresentedCampaignThisSession = WMFLockIsolated(false)
     
     private let cacheDirectoryName = WMFSharedCacheDirectoryNames.donorExperience.rawValue
@@ -105,6 +109,11 @@ import Foundation
         }
 
         guard await isOptedIn(project: wmfProject) else {
+            return false
+        }
+
+        // A reader who consented to the donor recognition on the web gets fewer fundraising appeals.
+        guard !isWebDonor.value else {
             return false
         }
 
@@ -249,6 +258,15 @@ import Foundation
         }
     }
     
+    /// Removes the donor status of the account that logged out. A logged-out reader is never a web donor,
+    /// so the status is correct also when the next options request fails.
+    public func clearWebDonorStatus() {
+        latestWebDonorRequest.withLock { latestRequest in
+            latestRequest += 1
+            isWebDonor.value = false
+        }
+    }
+
     public func fetchMediaWikiBannerOptIn(project: WMFProject, completion: (@Sendable (Result<Void, Error>) -> Void)? = nil) {
         guard let mediaWikiService else {
             completion?(.failure(WMFDataControllerError.mediaWikiServiceUnavailable))
@@ -268,6 +286,10 @@ import Foundation
         ]
         
         let request = WMFMediaWikiServiceRequest(url:url, method: .GET, backend: .mediaWiki, parameters: parameters)
+        let webDonorRequest = latestWebDonorRequest.withLock { latestRequest in
+            latestRequest += 1
+            return latestRequest
+        }
         
         let completion: @Sendable (Result<[String: Any]?, Error>) -> Void = { result in
             switch result {
@@ -282,7 +304,14 @@ import Foundation
                         let responseOptInFlag = (options["centralnotice-display-campaign-type-fundraising"] as? Bool) ?? false
                         self.preferencesBannerOptIns.withLock { $0[project] = responseOptInFlag }
                     }
-                    
+
+                    let donorPreference = options[WMFDonorStatusDataController.preferenceName] as? String ?? ""
+                    let isWebDonor = WMFDonorStatusDataController.webDonorStatus(fromPreference: donorPreference)?.isRecentDonor == true
+                    self.latestWebDonorRequest.withLock { latestRequest in
+                        if latestRequest == webDonorRequest {
+                            self.isWebDonor.value = isWebDonor
+                        }
+                    }
                 }
                 
                 completion?(.success(()))
@@ -340,6 +369,7 @@ import Foundation
         activeCountryConfigs = []
         promptState = nil
         preferencesBannerOptIns.value = [:]
+        clearWebDonorStatus()
         _hasPresentedCampaignThisSession.value = false
     }
     

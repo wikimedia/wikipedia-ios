@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import WMFComponents
 import WMFData
@@ -499,5 +500,14 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
         XCTAssertEqual(attributedTitle.languageIdentifier, "pt")
         XCTAssertEqual(accessibilityDescription.languageIdentifier, "pt")
         XCTAssertEqual(String(accessibilityDescription.characters), "Mamífero carnívoro")
+    }
+
+    func testTypesettingLanguageIsTheProjectLanguage() {
+        let viewModel = makeViewModel(recorder: Recorder())
+        XCTAssertEqual(viewModel.typesettingLanguage, TypesettingLanguage.automatic)
+
+        viewModel.showResults([makeResult("猫")], searchTerm: nil, project: WMFProject.wikipedia(WMFLanguage(languageCode: "ja", languageVariantCode: nil)))
+
+        XCTAssertEqual(viewModel.typesettingLanguage, TypesettingLanguage.explicit(Locale.Language(identifier: "ja")))
     }
 }
