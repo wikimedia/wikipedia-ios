@@ -765,6 +765,7 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
 
         databaseHousekeepingCompletions = [completion]
         isDatabaseHousekeepingCancelled = false
+        startDatabaseHousekeepingBackgroundTask()
 
         let housekeeper = WMFDatabaseHousekeeper()
 
@@ -773,10 +774,10 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
 
         dataStore.performBackgroundCoreDataOperation { moc in
             var housekeepingError: Error?
-            var candidates: [WMFDatabaseHousekeeper.ArticleDeletionCandidate] = []
+            var plan = WMFDatabaseHousekeeper.HousekeepingPlan(articlesToDelete: [], didDeleteContentGroups: false)
 
             do {
-                candidates = try housekeeper.planHousekeeping(on: moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: .low)
+                plan = try housekeeper.planHousekeeping(on: moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: .low)
             } catch {
                 housekeepingError = error
                 DDLogError("Error on cleanup: \(error)")
@@ -788,28 +789,35 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
 
             Task { @MainActor [weak self] in
                 guard let self else {
+                    // The app view controller is gone, thus iOS ends the assertion with it.
                     completion(housekeepingError)
                     return
                 }
 
                 // The user can bring an article on screen during the first phase. Read the keys
                 // of the articles in use again, so that the second phase keeps them.
-                if !candidates.isEmpty && !self.isDatabaseHousekeepingCancelled {
+                var didDeleteArticles = false
+
+                if !plan.articlesToDelete.isEmpty && !self.isDatabaseHousekeepingCancelled {
                     let liveArticleKeys = housekeeper.articleKeysToPreserve(in: self.dataStore, navigationStateController: self.navigationStateController)
 
-                    await withCheckedContinuation { continuation in
+                    didDeleteArticles = await withCheckedContinuation { continuation in
                         self.dataStore.performBackgroundCoreDataOperation { moc in
+                            var deletedAny = false
                             do {
-                                try housekeeper.deleteArticles(candidates, excludedArticleKeys: liveArticleKeys, on: moc)
+                                deletedAny = try !housekeeper.deleteArticles(plan.articlesToDelete, excludedArticleKeys: liveArticleKeys, on: moc).isEmpty
                             } catch {
                                 DDLogError("Error deleting stale articles: \(error)")
                             }
-                            continuation.resume()
+                            continuation.resume(returning: deletedAny)
                         }
                     }
                 }
 
-                housekeeper.postDidCompleteNotification()
+                // The observer starts a feed refresh. A pass that changed nothing must not.
+                if plan.didDeleteContentGroups || didDeleteArticles {
+                    housekeeper.postDidCompleteNotification()
+                }
 
                 var wmfDataError: Error?
 
@@ -830,6 +838,7 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
 
                 let completions = self.databaseHousekeepingCompletions ?? []
                 self.databaseHousekeepingCompletions = nil
+                self.endDatabaseHousekeepingBackgroundTask()
                 for completion in completions {
                     completion(error)
                 }
@@ -902,6 +911,28 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         guard pauseAppBackgroundTaskIdentifier != .invalid else { return }
         let taskID = pauseAppBackgroundTaskIdentifier
         pauseAppBackgroundTaskIdentifier = .invalid
+        UIApplication.shared.endBackgroundTask(taskID)
+    }
+
+    private var databaseHousekeepingBackgroundTaskIdentifier: UIBackgroundTaskIdentifier {
+        get { backgroundTaskIdentifier(forKey: "databaseHousekeeping") }
+        set { setBackgroundTaskIdentifier(newValue, forKey: "databaseHousekeeping") }
+    }
+
+    /// The legacy store is in the shared app group container. If iOS suspends the app while
+    /// SQLite holds a lock on that file, iOS stops the app with 0xdead10cc.
+    private func startDatabaseHousekeepingBackgroundTask() {
+        guard databaseHousekeepingBackgroundTaskIdentifier == .invalid else { return }
+        databaseHousekeepingBackgroundTaskIdentifier = UIApplication.shared.beginBackgroundTask(withName: "com.wikipedia.background.task.database.housekeeping") { [weak self] in
+            self?.cancelDatabaseHousekeeping()
+            self?.endDatabaseHousekeepingBackgroundTask()
+        }
+    }
+
+    private func endDatabaseHousekeepingBackgroundTask() {
+        guard databaseHousekeepingBackgroundTaskIdentifier != .invalid else { return }
+        let taskID = databaseHousekeepingBackgroundTaskIdentifier
+        databaseHousekeepingBackgroundTaskIdentifier = .invalid
         UIApplication.shared.endBackgroundTask(taskID)
     }
 

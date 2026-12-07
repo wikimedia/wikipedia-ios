@@ -42,6 +42,12 @@ import WMF
         }
     }
 
+    /// What the first phase did, and what it left for the second phase.
+    struct HousekeepingPlan {
+        let articlesToDelete: [ArticleDeletionCandidate]
+        let didDeleteContentGroups: Bool
+    }
+
     // Note: A cleanupLevel of high will attempt to do additional scrubbing in the case of vandalism.
     // The caller must own the queue of the context. Do not use the main queue view context.
     //
@@ -49,17 +55,18 @@ import WMF
     // articles that no group refers to. It deletes no article. The caller then reads the keys
     // of the articles in use again, because the user can open an article during this phase,
     // and gives them to `deleteArticles`.
-    @discardableResult @objc func planHousekeeping(on moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel) throws -> [ArticleDeletionCandidate] {
+    @discardableResult func planHousekeeping(on moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel) throws -> HousekeepingPlan {
 
         if cleanupLevel == .high {
             moc.navigationState = nil
         }
 
-        let candidates = try findStaleUnreferencedArticles(moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: cleanupLevel)
+        let plan = try findStaleUnreferencedArticles(moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: cleanupLevel)
 
-        try deleteAnnouncements(moc)
+        let didDeleteAnnouncements = try deleteAnnouncements(moc)
 
-        return candidates
+        return HousekeepingPlan(articlesToDelete: plan.articlesToDelete,
+                                didDeleteContentGroups: plan.didDeleteContentGroups || didDeleteAnnouncements)
     }
 
     /// Deletes the candidates of the first phase, but not the articles in `excludedArticleKeys`.
@@ -69,8 +76,12 @@ import WMF
         var urls: [URL] = []
 
         for candidate in candidates {
+            // The user can change an article between the two phases, for example by saving it.
+            // This context is new, thus it reads the current values. Test the predicate again.
             guard !excludedArticleKeys.contains(candidate.key),
-                  let article = try? moc.existingObject(with: candidate.objectID) as? WMFArticle else {
+                  let article = try? moc.existingObject(with: candidate.objectID) as? WMFArticle,
+                  article.viewedDate == nil, article.savedDate == nil, !article.isDownloaded,
+                  article.placesSortOrder == 0, !article.isExcludedFromFeed else {
                 continue
             }
             moc.delete(article)
@@ -90,16 +101,19 @@ import WMF
     /// Does both phases on one context. The caller reads no new keys between them, thus use
     /// this only when no article can come on screen during the pass.
     @discardableResult @objc func performHousekeeping(on moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel) throws -> [URL] {
-        let candidates = try planHousekeeping(on: moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: cleanupLevel)
-        let urls = try deleteArticles(candidates, excludedArticleKeys: excludedArticleKeys, on: moc)
-        postDidCompleteNotification()
+        let plan = try planHousekeeping(on: moc, excludedArticleKeys: excludedArticleKeys, cleanupLevel: cleanupLevel)
+        let urls = try deleteArticles(plan.articlesToDelete, excludedArticleKeys: excludedArticleKeys, on: moc)
+        if plan.didDeleteContentGroups || !urls.isEmpty {
+            postDidCompleteNotification()
+        }
         return urls
     }
     
     /// Delete the announcement groups that earlier app versions saved. The app does not show announcements.
-    private func deleteAnnouncements(_ moc: NSManagedObjectContext) throws {
-        guard let announcementContentGroups = moc.orderedGroups(of: .announcement, with: nil) else {
-            return
+    @discardableResult private func deleteAnnouncements(_ moc: NSManagedObjectContext) throws -> Bool {
+        guard let announcementContentGroups = moc.orderedGroups(of: .announcement, with: nil),
+              !announcementContentGroups.isEmpty else {
+            return false
         }
         for announcementGroup in announcementContentGroups {
             moc.delete(announcementGroup)
@@ -108,9 +122,11 @@ import WMF
         if moc.hasChanges {
             try moc.save()
         }
+
+        return true
     }
 
-    private func findStaleUnreferencedArticles(_ moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel = .low) throws -> [ArticleDeletionCandidate] {
+    private func findStaleUnreferencedArticles(_ moc: NSManagedObjectContext, excludedArticleKeys: Set<String>, cleanupLevel: WMFCleanupLevel = .low) throws -> HousekeepingPlan {
         
         /**
  
@@ -122,7 +138,7 @@ import WMF
         let today = Date() as NSDate
         guard let oldestFeedDateMidnightUTC = today.wmf_midnightUTCDateFromLocalDate(byAddingDays: 0 - finalMaxDays) else {
             assertionFailure("Calculating midnight UTC on the oldest feed date failed")
-            return []
+            return HousekeepingPlan(articlesToDelete: [], didDeleteContentGroups: false)
         }
         
         let allContentGroupFetchRequest = WMFContentGroup.fetchRequest()
@@ -133,13 +149,17 @@ import WMF
         var referencedArticleKeys = Set<String>(minimumCapacity: allContentGroups.count * 5 + 1)
         referencedArticleKeys.formUnion(excludedArticleKeys)
         
+        var didDeleteContentGroups = false
+
         for group in allContentGroups {
             if cleanupLevel == .high && (group.midnightUTCDate?.compare(oldestFeedDateMidnightUTC) == .orderedAscending ||
                                   group.midnightUTCDate?.compare(oldestFeedDateMidnightUTC) == .orderedSame) {
                 moc.delete(group)
+                didDeleteContentGroups = true
                 continue
             } else if group.midnightUTCDate?.compare(oldestFeedDateMidnightUTC) == .orderedAscending {
                 moc.delete(group)
+                didDeleteContentGroups = true
                 continue
             }
             
@@ -222,7 +242,7 @@ import WMF
             if moc.hasChanges {
                 try moc.save()
             }
-            return candidates
+            return HousekeepingPlan(articlesToDelete: candidates, didDeleteContentGroups: didDeleteContentGroups)
         }
 
         // Read only the key and the object ID of each candidate, and apply the limit after the referenced keys are removed.
@@ -254,7 +274,7 @@ import WMF
             try moc.save()
         }
 
-        return candidates
+        return HousekeepingPlan(articlesToDelete: candidates, didDeleteContentGroups: didDeleteContentGroups)
     }
 
     /// Tells the observers that a pass ended. A pass that deletes only content groups also

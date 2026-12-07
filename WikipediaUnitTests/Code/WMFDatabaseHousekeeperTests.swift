@@ -88,11 +88,35 @@ class WMFDatabaseHousekeeperTests: XCTestCase {
         let housekeeper = WMFDatabaseHousekeeper()
 
         // The first phase runs while no article is in use, thus it finds this article.
-        let candidates = try housekeeper.planHousekeeping(on: moc, excludedArticleKeys: [], cleanupLevel: .low)
-        XCTAssertTrue(candidates.contains { $0.key == key })
+        let plan = try housekeeper.planHousekeeping(on: moc, excludedArticleKeys: [], cleanupLevel: .low)
+        XCTAssertTrue(plan.articlesToDelete.contains { $0.key == key })
 
         // The user opens the article before the second phase.
-        let deletedURLs = try housekeeper.deleteArticles(candidates, excludedArticleKeys: [key], on: moc)
+        let deletedURLs = try housekeeper.deleteArticles(plan.articlesToDelete, excludedArticleKeys: [key], on: moc)
+
+        XCTAssertTrue(deletedURLs.isEmpty)
+        XCTAssertNotNil(dataStore.fetchArticle(withKey: key))
+    }
+
+    /// A pass keeps an article that the user saves between the two phases, even when the
+    /// view context released it and it is not in the keys of the articles in use.
+    func testArticleSavedBetweenPhasesIsNotDeleted() throws {
+        let moc = dataStore.viewContext
+        let article = try XCTUnwrap(dataStore.fetchOrCreateArticle(with: URL(string: "https://en.wikipedia.org/wiki/SavedDuringPass")!))
+        let key = try XCTUnwrap(article.key)
+        try moc.save()
+
+        let housekeeper = WMFDatabaseHousekeeper()
+
+        let plan = try housekeeper.planHousekeeping(on: moc, excludedArticleKeys: [], cleanupLevel: .low)
+        XCTAssertTrue(plan.articlesToDelete.contains { $0.key == key })
+
+        // The user saves the article between the phases.
+        article.savedDate = Date()
+        try moc.save()
+
+        // The keys of the articles in use hold nothing, as after the view context released it.
+        let deletedURLs = try housekeeper.deleteArticles(plan.articlesToDelete, excludedArticleKeys: [], on: moc)
 
         XCTAssertTrue(deletedURLs.isEmpty)
         XCTAssertNotNil(dataStore.fetchArticle(withKey: key))
