@@ -406,8 +406,8 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         let oldestDate = Calendar.current.date(byAdding: .day, value: -WMFExploreFeedMaximumNumberOfDays, to: today) ?? today
         
         if isEmbeddedInHomeTab {
-            // Remove because you read / related articles
-            fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@ && contentGroupKindInteger != %@", "feed", oldestDate as NSDate, NSNumber(value: 3))
+            let excludedKinds = WMFContentGroupKind.kindsExcludedFromCommunityFeed.map { NSNumber(value: $0.rawValue) }
+            fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@ && NOT (contentGroupKindInteger IN %@)", "feed", oldestDate as NSDate, excludedKinds)
         } else {
             fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@", "feed", oldestDate as NSDate)
         }

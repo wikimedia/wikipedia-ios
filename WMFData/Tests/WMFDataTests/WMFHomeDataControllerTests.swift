@@ -137,8 +137,8 @@ final class WMFHomeDataControllerTests: XCTestCase {
         let topics: [WMFArticleTopic] = [.architecture, .visualArts, .biology, .biography, .history, .mathematics, .music, .physics]
         let controller = makeForYouController(topics: topics)
 
-        let first = try await controller.fetchForYou(project: enProject, forceFetch: true)
-        let second = try await controller.fetchForYou(project: enProject, forceFetch: true)
+        let first = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+        let second = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
 
         // Sets, not arrays: the groups arrive in completion order, which varies between fetches.
         XCTAssertEqual(Set(first.interestTopicRandomArticles.map { $0.topic }), Set(second.interestTopicRandomArticles.map { $0.topic }))
@@ -164,7 +164,7 @@ final class WMFHomeDataControllerTests: XCTestCase {
         let controller = makeForYouController(topics: [.biology])
         _ = try await controller.fetchForYou(project: enProject)
 
-        let refreshed = try await controller.fetchForYou(project: enProject, forceFetch: true)
+        let refreshed = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
         XCTAssertNotNil(refreshed.networkLatency)
     }
 
@@ -192,7 +192,7 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertEqual(relatedService.decodableGETCallCount, 5)
 
         // The fetch reuses the warmed seeds, so no further download is necessary.
-        _ = try await controller.fetchForYou(project: enProject, forceFetch: true)
+        _ = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
         XCTAssertEqual(relatedService.decodableGETCallCount, 5)
     }
 
@@ -232,6 +232,165 @@ final class WMFHomeDataControllerTests: XCTestCase {
         let controller = makeForYouController(topics: [])
         let response = try await controller.fetchForYou(project: esProject)
         XCTAssertTrue(response.interestPageRelatedArticles.isEmpty)
+    }
+
+    // MARK: - fetchForYou randomArticle
+
+    private func makeRandomArticleController(service: WMFService, newForYouModulesAreEnabled: Bool = true) -> WMFHomeDataController {
+        WMFHomeDataController(
+            feedDataController: WMFMockFeedDataController(response: stubResponse),
+            basicService: service,
+            userDefaultsStore: WMFMockKeyValueStore(),
+            savedArticlesDataController: WMFSavedArticlesDataController(),
+            newForYouModulesAreEnabled: { newForYouModulesAreEnabled }
+        )
+    }
+
+    /// Without the developer setting there is no Random article module, so the feed asks for no
+    /// random article, even with the module on in settings.
+    func testNoRandomArticleIsFetchedWithoutTheDeveloperSetting() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service, newForYouModulesAreEnabled: false)
+
+        let response = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        XCTAssertTrue(controller.forYouRandomIsOn())
+        XCTAssertNil(response.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 0)
+    }
+
+    func testFetchForYouIncludesTheRandomArticle() async throws {
+        let controller = makeRandomArticleController(service: WMFMockBasicService(jsonResourceName: "random-article-summary-get"))
+        let response = try await controller.fetchForYou(project: enProject)
+
+        let random = try XCTUnwrap(response.randomArticle)
+        XCTAssertEqual(random.title, "17th Battalion (Australia)")
+        XCTAssertEqual(random.project, enProject)
+        XCTAssertEqual(random.description, "Australian Army infantry battalion")
+        XCTAssertNotNil(random.thumbnailURL)
+    }
+
+    func testAHardRefreshFetchesANewRandomArticle() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        _ = try await controller.fetchForYou(project: enProject)
+        _ = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        XCTAssertEqual(service.decodableGETCallCount, 2)
+    }
+
+    /// An interest change rebuilds the feed with `.rebuild`, which is not a hard refresh: the
+    /// reader keeps the article they saw. The same separate cache keeps the article when reading
+    /// an article throws the For You response away.
+    func testARebuildThatKeepsTheRandomArticleDoesNotFetchANewOne() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        _ = try await controller.fetchForYou(project: enProject)
+        let response = try await controller.fetchForYou(project: enProject, policy: .rebuild)
+
+        XCTAssertNotNil(response.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// A hard refresh whose random fetch fails keeps today's article, so the module stays on screen.
+    func testAFailedHardRefreshKeepsTodaysRandomArticle() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        let first = try await controller.fetchForYou(project: enProject)
+        service.failsDecodableGET = true
+        let refreshed = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        let todaysArticle = try XCTUnwrap(first.randomArticle)
+        XCTAssertEqual(refreshed.randomArticle?.title, todaysArticle.title)
+    }
+
+    /// The reader hid the module for today, so a new article would not show: a hard refresh keeps
+    /// today's article and asks for no new one.
+    func testAHardRefreshFetchesNoNewRandomArticleWhileTheModuleIsHiddenToday() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        _ = try await controller.fetchForYou(project: enProject)
+        controller.hideForYouRandomForToday()
+        let refreshed = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        XCTAssertNotNil(refreshed.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// The module is off in settings, so the feed asks for no random article.
+    func testNoRandomArticleIsFetchedWhileTheModuleIsOff() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+        controller.setForYouRandomIsOn(false)
+
+        let response = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        XCTAssertNil(response.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 0)
+    }
+
+    /// The cached response does not store the random article: a response read from the cache gets
+    /// the article from the random article's own cache, with no new request.
+    func testACachedResponseGetsTheRandomArticleFromItsOwnCache() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        let first = try await controller.fetchForYou(project: enProject)
+        let cached = try await controller.fetchForYou(project: enProject)
+
+        XCTAssertEqual(cached.randomArticle?.title, try XCTUnwrap(first.randomArticle).title)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// Today's feed is cached but has no random article yet, here because the module was off when
+    /// the feed loaded. The cached feed comes back at once with no article, the fetch runs on, and
+    /// a notification tells the feed when the article is cached.
+    func testACachedFeedDoesNotWaitForAMissingRandomArticle() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+        controller.setForYouRandomIsOn(false)
+        _ = try await controller.fetchForYou(project: enProject)
+        controller.setForYouRandomIsOn(true)
+
+        let didLoad = expectation(forNotification: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
+        let cached = try await controller.fetchForYou(project: enProject)
+        XCTAssertNil(cached.randomArticle)
+
+        await fulfillment(of: [didLoad], timeout: 5)
+        let next = try await controller.fetchForYou(project: enProject)
+        XCTAssertNotNil(next.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// When the random fetch of a cached feed fails, there is no article to show, so no
+    /// notification goes out and the next load tries again.
+    func testAFailedRandomFetchOfACachedFeedPostsNoNotification() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+        controller.setForYouRandomIsOn(false)
+        _ = try await controller.fetchForYou(project: enProject)
+        controller.setForYouRandomIsOn(true)
+        service.failsDecodableGET = true
+
+        let didLoad = expectation(forNotification: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
+        didLoad.isInverted = true
+        let cached = try await controller.fetchForYou(project: enProject)
+        XCTAssertNil(cached.randomArticle)
+
+        await fulfillment(of: [didLoad], timeout: 1)
+    }
+
+    /// A failed random fetch must not fail the rest of the feed.
+    func testFetchForYouSucceedsWithoutARandomArticleWhenItsFetchFails() async throws {
+        let controller = makeForYouController(topics: [.biology])
+        let response = try await controller.fetchForYou(project: enProject)
+
+        XCTAssertNil(response.randomArticle)
+        XCTAssertFalse(response.interestTopicRandomArticles.isEmpty)
     }
 
     // MARK: - fetchForYou becauseYouReadArticles
@@ -598,7 +757,7 @@ final class WMFHomeDataControllerTests: XCTestCase {
         )
         noServiceController.setInterestTopics([.history])
         do {
-            _ = try await noServiceController.fetchForYou(project: enProject, forceFetch: true)
+            _ = try await noServiceController.fetchForYou(project: enProject, policy: .hardRefresh)
             XCTFail("Expected basicServiceUnavailable error")
         } catch WMFDataControllerError.basicServiceUnavailable {
             // expected — cache was bypassed and network call failed
@@ -739,6 +898,7 @@ private final class CountingMockService: WMFService, @unchecked Sendable {
     private let wrapped: WMFMockBasicService
     private let lock = NSLock()
     private var _decodableGETCallCount = 0
+    private var _failsDecodableGET = false
 
     init(jsonResourceName: String) {
         wrapped = WMFMockBasicService(jsonResourceName: jsonResourceName)
@@ -746,6 +906,12 @@ private final class CountingMockService: WMFService, @unchecked Sendable {
 
     var decodableGETCallCount: Int {
         lock.withLock { _decodableGETCallCount }
+    }
+
+    /// When true, every decodable GET fails, as it does without a network connection.
+    var failsDecodableGET: Bool {
+        get { lock.withLock { _failsDecodableGET } }
+        set { lock.withLock { _failsDecodableGET = newValue } }
     }
 
     func perform<R: WMFServiceRequest>(request: R, completion: @escaping (Result<Data, any Error>) -> Void) {
@@ -758,6 +924,10 @@ private final class CountingMockService: WMFService, @unchecked Sendable {
 
     func performDecodableGET<R: WMFServiceRequest, T: Decodable>(request: R, completion: @escaping (Result<T, Error>) -> Void) {
         lock.withLock { _decodableGETCallCount += 1 }
+        guard !failsDecodableGET else {
+            completion(.failure(WMFServiceError.missingData))
+            return
+        }
         wrapped.performDecodableGET(request: request, completion: completion)
     }
 

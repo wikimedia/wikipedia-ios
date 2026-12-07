@@ -440,6 +440,18 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         }
     }
 
+    // MARK: - New For You modules
+
+    /// Turns on the For You modules that are not released yet (T446651). For now that is the
+    /// Random article module. This developer setting is the only thing that turns them on.
+    public var enableNewForYouModules: Bool {
+        get { loadFlag(.developerSettingsEnableNewForYouModules) }
+        set {
+            saveFlag(.developerSettingsEnableNewForYouModules, newValue)
+            NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
+        }
+    }
+
     // MARK: - Year in Review end screen cards
 
     /// Debugging convenience: overrides the persisted Year in Review end screen cards bucket at read

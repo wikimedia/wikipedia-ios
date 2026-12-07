@@ -17,7 +17,7 @@ final class WMFHomeViewModelTests: XCTestCase {
     }
 
     private func makeViewModel() -> (WMFHomeViewModel, WMFHomeDataController) {
-        let controller = WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore())
+        let controller = WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { true })
         let vm = WMFHomeViewModel(dataController: controller)
         return (vm, controller)
     }
@@ -104,6 +104,80 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertFalse(controller.forYouContinueReadingIsOn())
     }
 
+    /// The random card's "Hide module" hides the module for today only: the setting stays on, so
+    /// the module comes back with tomorrow's article.
+    func testHideForYouRandomHidesItForTodayOnly() {
+        let (vm, controller) = makeViewModel()
+        vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil
+        ))
+
+        vm.hideForYouModule(.random)
+
+        XCTAssertTrue(controller.forYouRandomIsOn())
+        XCTAssertFalse(controller.isForYouRandomVisible())
+        XCTAssertFalse(vm.forYouViewModel?.moduleVisibility.random ?? true)
+        XCTAssertTrue(vm.forYouViewModel?.moduleVisibility.continueReading ?? false)
+    }
+
+    private func randomFeed(_ title: String) -> WMFForYouViewModel {
+        WMFForYouViewModel(
+            response: WMFForYouResponse(
+                interestTopicRandomArticles: [],
+                interestPageRelatedArticles: [],
+                becauseYouReadArticles: nil,
+                continueReadingArticles: nil,
+                randomArticle: WMFForYouArticle(title: title, project: .wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil)))
+            ),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+    }
+
+    /// "Hide this card" on the random card hides that article at once. The module stays on, and
+    /// the next random article, after a pull to refresh or on the next day, shows again.
+    func testHidingTheRandomCardHidesOnlyThatArticle() throws {
+        let (vm, controller) = makeViewModel()
+        vm.forYouViewModel = randomFeed("Octopus")
+        let card = try XCTUnwrap(vm.forYouViewModel?.pages.first { $0.module == .random }?.articleViewModels.first)
+
+        vm.forYouViewModel?.onHideCard?(card)
+
+        XCTAssertEqual(vm.forYouViewModel?.visibleArticlesByPage.isEmpty, true)
+        XCTAssertTrue(controller.forYouRandomIsOn())
+        XCTAssertTrue(controller.isForYouRandomVisible())
+
+        vm.forYouViewModel = randomFeed("Giant squid")
+
+        XCTAssertEqual(vm.forYouViewModel?.visibleArticlesByPage.map { $0.page.module }, [.random])
+    }
+
+    func testTheShuffleButtonReachesTheCoordinator() {
+        let (vm, _) = makeViewModel()
+        vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil
+        ))
+        let shuffledTitles = ShuffleRecorder()
+        let loggedModules = ShuffleRecorder()
+        vm.didTapForYouShuffle = { shuffledTitles.values.append($0.title) }
+        vm.logCardDidTapShuffle = { loggedModules.values.append($0) }
+
+        let card = WMFForYouArticleCardViewModel(
+            article: WMFForYouArticle(title: "Octopus", project: .wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))),
+            headerLabel: WMFForYouHeaderLabel(format: "Random article", highlight: ""),
+            module: .random
+        )
+        vm.forYouViewModel?.onShuffle?(card)
+
+        XCTAssertEqual(shuffledTitles.values, ["Octopus"])
+        XCTAssertEqual(loggedModules.values, ["RandomCard"])
+    }
+
     func testHideForYouModuleUpdatesForYouViewModelVisibility() {
         let (vm, _) = makeViewModel()
         vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
@@ -114,6 +188,39 @@ final class WMFHomeViewModelTests: XCTestCase {
         ))
         vm.hideForYouModule(.basedOnInterests)
         XCTAssertFalse(vm.forYouViewModel?.moduleVisibility.basedOnInterests ?? true)
+    }
+
+    /// Without the developer setting the feed never shows the Random module, even with it on in
+    /// settings.
+    func testThereIsNoRandomModuleWithoutTheDeveloperSetting() {
+        let controller = WMFHomeDataController(userDefaultsStore: WMFMockKeyValueStore(), newForYouModulesAreEnabled: { false })
+        let vm = WMFHomeViewModel(dataController: controller)
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, random: true),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+
+        vm.refreshForYouModuleVisibility()
+
+        XCTAssertTrue(controller.forYouRandomIsOn())
+        XCTAssertFalse(vm.forYouViewModel?.moduleVisibility.random ?? true)
+    }
+
+    /// The random module was off, so the feed has no random article. Turning it on loads the feed
+    /// again to get one.
+    func testTurningTheRandomModuleOnReloadsAFeedWithoutARandomArticle() {
+        let (vm, controller) = makeViewModel()
+        controller.setForYouRandomIsOn(false)
+        let feedWithoutRandom = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+        vm.forYouViewModel = feedWithoutRandom
+
+        controller.setForYouRandomIsOn(true)
+
+        XCTAssertFalse(vm.forYouViewModel === feedWithoutRandom)
     }
 
     // MARK: - Hide Card (Community)
@@ -925,7 +1032,7 @@ final class WMFHomeViewModelTests: XCTestCase {
             vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
 
             let start = Date()
-            await vm.refreshForYouFeed(minimumIndicatorDuration: 0.2)
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0.2)
 
             XCTAssertTrue(vm.isRefreshingForYou)
 
@@ -941,7 +1048,7 @@ final class WMFHomeViewModelTests: XCTestCase {
         let (vm, _) = makeViewModel()
         vm.selectedLanguage = nil
 
-        await vm.refreshForYouFeed(minimumIndicatorDuration: 0.2)
+        await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0.2)
 
         XCTAssertFalse(vm.isRefreshingForYou)
     }
@@ -1002,8 +1109,8 @@ final class WMFHomeViewModelTests: XCTestCase {
             let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
             vm.logForYouLatency = { logged.append($0) }
 
-            await vm.refreshForYouFeed(minimumIndicatorDuration: 0)
-            await vm.refreshForYouFeed(minimumIndicatorDuration: 0)
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
 
             XCTAssertEqual(logged.count, 2)
         }
@@ -1017,7 +1124,7 @@ final class WMFHomeViewModelTests: XCTestCase {
             vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
             vm.logForYouLatency = { logged.append($0) }
 
-            await vm.refreshForYouFeed(minimumIndicatorDuration: 0)
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
 
             XCTAssertNotNil(vm.forYouFeedError)
             XCTAssertTrue(logged.isEmpty)
@@ -1224,6 +1331,13 @@ actor WMFDayGatedFeedDataController: WMFFeedDataControlling {
         let calendar = Calendar(identifier: .gregorian)
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
     }
+}
+
+/// Collects what a main actor callback receives. Main actor isolation makes it safe to capture in
+/// the `@Sendable` callbacks of the view model.
+@MainActor
+private final class ShuffleRecorder {
+    var values: [String] = []
 }
 
 /// The saved list of the coordinator, for tests: which titles are saved, and which titles the

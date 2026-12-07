@@ -240,6 +240,12 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
+    @Published public var enableNewForYouModules: Bool = WMFDeveloperSettingsDataController.shared.enableNewForYouModules {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.enableNewForYouModules = enableNewForYouModules
+        }
+    }
+
     var fundraisingOverrideDateRange: ClosedRange<Date> {
         let lowerBound = WMFDonationReminderDataController.reminderEndDate.addingTimeInterval(-86_400)
         let upperBound = WMFDonationReminderDataController.wrapUpEndDate.addingTimeInterval(86_400)

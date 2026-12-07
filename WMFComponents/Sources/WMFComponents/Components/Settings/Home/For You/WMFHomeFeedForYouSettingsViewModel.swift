@@ -9,6 +9,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         case basedOnYourInterests
         case becauseYouRead
         case continueReading
+        case random
     }
 
     let title = WMFLocalizedString("home-feed-for-you-settings-title", value: "Modules", comment: "Navigation bar title for the For You modules settings screen.")
@@ -19,6 +20,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
     @Published public var basedOnYourInterestsIsOn: Bool
     @Published public var becauseYouReadIsOn: Bool
     @Published public var continueReadingIsOn: Bool
+    @Published public var randomIsOn: Bool
 
     public var onToggleModule: ((Module, Bool) -> Void)?
     private let logToggleModule: ((Module, Bool) -> Void)
@@ -30,6 +32,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         self.basedOnYourInterestsIsOn = homeDataController.forYouBasedOnInterestsIsOn()
         self.becauseYouReadIsOn = homeDataController.forYouBecauseYouReadIsOn()
         self.continueReadingIsOn = homeDataController.forYouContinueReadingIsOn()
+        self.randomIsOn = homeDataController.forYouRandomIsOn()
         self.logToggleModule = logToggleModule
         self.onToggleModule = { [weak self] module, isOn in
             guard let self else { return }
@@ -37,6 +40,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             case .basedOnYourInterests: self.homeDataController.setForYouBasedOnInterestsIsOn(isOn)
             case .becauseYouRead: self.homeDataController.setForYouBecauseYouReadIsOn(isOn)
             case .continueReading: self.homeDataController.setForYouContinueReadingIsOn(isOn)
+            case .random: self.homeDataController.setForYouRandomIsOn(isOn)
             }
             self.logToggleModule(module, isOn)
         }
@@ -71,8 +75,25 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             action: nil
         )
 
+        let random = SettingsItem(
+            image: nil,
+            color: nil,
+            title: WMFHomeLocalizedStrings.randomArticle,
+            subtitle: WMFLocalizedString("home-feed-for-you-random-subtitle", value: "A new random article every day", comment: "Subtitle describing the Random article module in the For You feed settings."),
+            accessory: .toggle(binding(for: .random)),
+            action: nil
+        )
+
+        // The order the modules are specified in: Based on your interests, Because you read,
+        // Continue reading, Places of interest, Discover recommendations, Random, Games. Places
+        // of interest, Discover recommendations and Games go in their places when they ship.
+        // The Random module is behind a developer setting. Without it there is no row.
+        var items = [basedOnYourInterests, becauseYouRead, continueReading]
+        if homeDataController.isForYouRandomAvailable() {
+            items.append(random)
+        }
         return [
-            SettingsSection(header: headerText, footer: nil, items: [basedOnYourInterests, becauseYouRead, continueReading])
+            SettingsSection(header: headerText, footer: nil, items: items)
         ]
     }
 
@@ -84,6 +105,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
                 case .basedOnYourInterests: return self.basedOnYourInterestsIsOn
                 case .becauseYouRead: return self.becauseYouReadIsOn
                 case .continueReading: return self.continueReadingIsOn
+                case .random: return self.randomIsOn
                 }
             },
             set: { [weak self] newValue in
@@ -92,6 +114,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
                 case .basedOnYourInterests: self.basedOnYourInterestsIsOn = newValue
                 case .becauseYouRead: self.becauseYouReadIsOn = newValue
                 case .continueReading: self.continueReadingIsOn = newValue
+                case .random: self.randomIsOn = newValue
                 }
                 self.onToggleModule?(module, newValue)
             }

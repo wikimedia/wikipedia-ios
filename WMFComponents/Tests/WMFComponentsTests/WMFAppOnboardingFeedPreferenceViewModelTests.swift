@@ -357,6 +357,9 @@ final class WMFAppOnboardingFeedPreferenceWarmUpTests {
             onThisDayDataController: WMFOnThisDayDataController(basicService: WMFMockServiceNoInternetConnection())
         )
         homeController.setInterestTopics([.biology])
+        // These tests count the interest requests. The Random article module makes a request of
+        // its own, so it is off here.
+        homeController.setForYouRandomIsOn(false)
         let summaryController = MockArticleSummaryDataController()
         let viewModel = WMFAppOnboardingFeedPreferenceViewModel(
             dataController: homeController,

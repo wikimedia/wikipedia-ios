@@ -276,6 +276,15 @@ struct WMFDeveloperSettingsView: View {
             }
             .listRowBackground(rowBackground)
 
+            Section {
+                captionedRow(caption: "Turns on the For You modules that are not released yet (T446651). Includes: Random article module (T431051)") {
+                    Toggle("Enable New For You Modules", isOn: $viewModel.enableNewForYouModules)
+                }
+            } header: {
+                sectionHeader("New For You Modules")
+            }
+            .listRowBackground(rowBackground)
+
             if let widgetDiagnostics = viewModel.widgetDiagnostics {
                 Section {
                     ForEach(Array(widgetDiagnostics.cacheSummaryLines.enumerated()), id: \.offset) { _, line in
