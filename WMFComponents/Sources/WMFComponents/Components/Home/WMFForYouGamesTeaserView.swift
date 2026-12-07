@@ -167,8 +167,9 @@ struct WMFForYouGamesTeaserView: View {
         } label: {
             Image(uiImage: WMFSFSymbolIcon.for(symbol: .ellipsis) ?? UIImage())
                 .foregroundStyle(Color(uiColor: WMFColor.white))
-                .padding(8)
-                .background(Color(uiColor: WMFColor.black).opacity(0.3), in: Circle())
+                .shadow(radius: 2)
+                .padding(12)
+                .background(.ultraThinMaterial, in: Circle())
         }
         .accessibilityLabel(WMFHomeLocalizedStrings.moreOptions)
         .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.cardMenuButton)
