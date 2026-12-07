@@ -11,16 +11,6 @@ public enum WMFCommunityModule: CaseIterable, Sendable {
     case onThisDay
     case pictureOfDay
 
-    /// On iPad, the side of the two columns the Figma puts this module on.
-    var isInLeadingColumn: Bool {
-        switch self {
-        case .featuredArticle, .topRead, .pictureOfDay:
-            return true
-        case .inTheNews, .onThisDay:
-            return false
-        }
-    }
-
     /// The module's name, in the language of `languageCode` when the app has a translation for it.
     /// The feed passes the wiki's language, so that the headers match the content below them. The
     /// settings screen passes nil, for the app language.
@@ -337,39 +327,6 @@ public struct WMFHomeCommunityViewModel: Identifiable {
                 return pictureOfDay != nil && !isHidden(pictureOfDayHideKey, in: hiddenCardKeys)
             }
         }
-    }
-
-    // MARK: - iPad columns
-
-    /// Splits a day's modules into the two iPad columns. A full day follows the Figma: the
-    /// image-led modules on the leading side, the story modules on the trailing side.
-    ///
-    /// Many wikis leave modules out (most have no In the news, and small ones often have only Top
-    /// read and Picture of the day), so the split adapts to what the day has:
-    /// - One module: it gets the leading column alone. The view then draws the day at full width.
-    /// - One side empty: the modules are shared out between both columns in feed order, so half
-    ///   the screen is never blank.
-    /// - Sides two or more modules apart: the longer side gives its last modules to the shorter
-    ///   one until they differ by at most one.
-    /// Each column keeps feed order, and the leading column is never empty.
-    static func columns(for modules: [WMFCommunityModule]) -> (leading: [WMFCommunityModule], trailing: [WMFCommunityModule]) {
-        guard modules.count > 1 else { return (modules, []) }
-
-        var leading = modules.filter(\.isInLeadingColumn)
-        var trailing = modules.filter { !$0.isInLeadingColumn }
-
-        if leading.isEmpty || trailing.isEmpty {
-            let half = (modules.count + 1) / 2
-            return (Array(modules.prefix(half)), Array(modules.dropFirst(half)))
-        }
-
-        while leading.count - trailing.count >= 2, let moved = leading.popLast() {
-            trailing.append(moved)
-        }
-        while trailing.count - leading.count >= 2, let moved = trailing.popLast() {
-            leading.append(moved)
-        }
-        return (leading, trailing)
     }
 
     func hideKey(for module: WMFCommunityModule) -> String? {
