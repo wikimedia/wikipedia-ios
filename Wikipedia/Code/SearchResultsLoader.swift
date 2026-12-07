@@ -191,8 +191,7 @@ struct SemanticSearchInterleavedLoader {
                     for: searchTerm,
                     siteURL: siteURL,
                     resultLimit: UInt(WMFSemanticSearchInterleavedConfiguration.lexicalResultsLimit),
-                    fullTextSearchThreshold: WMFSemanticSearchInterleavedConfiguration.fullTextThreshold,
-                    includesSnippets: true)
+                    fullTextSearchThreshold: WMFSemanticSearchInterleavedConfiguration.fullTextThreshold)
             } catch let error as CancellationError {
                 throw error
             } catch {
