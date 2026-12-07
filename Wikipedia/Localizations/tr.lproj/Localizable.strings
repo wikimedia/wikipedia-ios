@@ -1234,6 +1234,7 @@
 "settings-on" = "Açık";
 "settings-primary-language" = "Birincil";
 "settings-primary-language-details" = "Bu listedeki ilk dil, uygulamanın birincil dili olarak kullanılır. Bu dil değiştirildiğinde, Keşfet'te gösterilen günlük içerik (Seçkin Madde gibi) de değişecektir. Bu dili değiştirmek, Keşfet'te gösterilen günlük içeriği (Öne Çıkan İçerik gibi) değiştirecektir.";
+// Fuzzy
 "settings-search-footer-text" = "Uygulamayı, Keşfet sekmesi yerine Arama sekmesine açılacak şekilde ayarlayın";
 "settings-search-open-app-on-search" = "Arama sekmesinde uygulamayı aç";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Giriş yaptığınızda ve senkronize ettiğinizde Vikipedi'nin kayıtlı maddelerinizi ve okuma listelerinizi kullanıcı tercihlerinize kaydetmesine izin verin.";
