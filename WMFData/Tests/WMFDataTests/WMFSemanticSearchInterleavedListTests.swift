@@ -15,10 +15,11 @@ struct WMFSemanticSearchInterleavedListTests {
         #expect(result.items.allSatisfy { $0.source == .lexicalPrefix })
         #expect(result.merge == nil)
         #expect(result.state == .lexicalOnlyError)
+        #expect(result.semanticFailure == .error)
     }
 
     @Test
-    func eachSemanticFailureHasItsOwnState() {
+    func eachSemanticFailureHasItsOwnStateAndItsOwnFailure() {
         let timedOut = WMFSemanticSearchInterleavedList.build(prefix: [1, 2], fullText: nil, semantic: .timedOut, seed: seed)
         let failed = WMFSemanticSearchInterleavedList.build(prefix: [1, 2], fullText: nil, semantic: .failed, seed: seed)
         let rateLimited = WMFSemanticSearchInterleavedList.build(prefix: [1, 2], fullText: nil, semantic: .rateLimited, seed: seed)
@@ -26,6 +27,9 @@ struct WMFSemanticSearchInterleavedListTests {
         #expect(timedOut.state == .lexicalOnlyTimeout)
         #expect(failed.state == .lexicalOnlyError)
         #expect(rateLimited.state == .lexicalOnlyRateLimited)
+        #expect(timedOut.semanticFailure == .timeout)
+        #expect(failed.semanticFailure == .error)
+        #expect(rateLimited.semanticFailure == .rateLimited)
         #expect([timedOut, failed, rateLimited].allSatisfy { $0.items.map(\.pageID) == [1, 2] && $0.merge == nil })
     }
 
@@ -65,6 +69,7 @@ struct WMFSemanticSearchInterleavedListTests {
         #expect(result.items.filter { $0.source == .lexicalPrefix }.count == 5)
         #expect(result.merge != nil)
         #expect(result.state == .full)
+        #expect(result.semanticFailure == nil)
     }
 
     @Test
@@ -89,7 +94,9 @@ struct WMFSemanticSearchInterleavedListTests {
 
         #expect(result.items.map(\.pageID) == Array(1...10))
         #expect(result.items.allSatisfy { $0.source == .lexicalPrefix })
-        #expect(result.state == .lexicalOnlyEmpty)
+        #expect(result.state == .lexicalOnly)
+        #expect(result.semanticFailure == nil, "An answer with no results is not a failure")
+        #expect(result.merge != nil, "The merge ran, with an empty semantic list")
     }
 
     @Test
@@ -110,10 +117,23 @@ struct WMFSemanticSearchInterleavedListTests {
     }
 
     @Test
-    func aSemanticFailureWithNoLexicalResultsIsAnEmptyListThatKeepsTheFailureState() {
-        let result = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, semantic: .timedOut, seed: seed)
+    func aSemanticFailureWithNoLexicalResultsIsAnEmptyListThatKeepsTheFailure() {
+        let timedOut = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, semantic: .timedOut, seed: seed)
+        let failed = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, semantic: .failed, seed: seed)
+        let rateLimited = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, semantic: .rateLimited, seed: seed)
 
-        #expect(result.items.isEmpty)
-        #expect(result.state == .lexicalOnlyTimeout)
+        #expect([timedOut, failed, rateLimited].allSatisfy { $0.items.isEmpty && $0.state == .lexicalOnlyEmpty })
+        #expect(timedOut.semanticFailure == .timeout)
+        #expect(failed.semanticFailure == .error)
+        #expect(rateLimited.semanticFailure == .rateLimited)
+    }
+
+    @Test
+    func theRawValuesAreTheOnesThatAndroidSends() {
+        #expect(WMFSemanticSearchInterleaveState.allCases.map(\.rawValue) == [
+            "full", "lexical_only", "lexical_only_timeout", "lexical_only_error", "lexical_only_rate_limited",
+            "lexical_only_empty", "semantic_only", "none"
+        ])
+        #expect(WMFSemanticSearchFailure.allCases.map(\.rawValue) == ["timeout", "error", "rate_limited"])
     }
 }

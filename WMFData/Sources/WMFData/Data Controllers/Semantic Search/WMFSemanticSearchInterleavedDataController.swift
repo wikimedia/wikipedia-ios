@@ -25,7 +25,7 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
         case semanticFails
         /// `lexical_only_rate_limited`: semantic is rate limited.
         case semanticRateLimited
-        /// Semantic returns nothing and lexical has results. US-4 names no state for this.
+        /// `lexical_only`: semantic returns nothing and lexical has results.
         case semanticReturnsNothing
         /// `semantic_only`: lexical returns nothing and semantic has results.
         case lexicalReturnsNothing
