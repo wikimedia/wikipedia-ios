@@ -1,5 +1,10 @@
 [
   {
+    "languageCode" : "aa",
+    "languageName" : "Qafár af",
+    "localName" : "Afar"
+  },
+  {
     "languageCode" : "ab",
     "languageName" : "аԥсшәа",
     "localName" : "Abkhazian"
@@ -23,7 +28,7 @@
     "altISOCode" : "gsw",
     "languageCode" : "als",
     "languageName" : "Alemannisch",
-    "localName" : "Alemannic"
+    "localName" : "Alemannisch"
   },
   {
     "languageCode" : "alt",
@@ -221,11 +226,6 @@
     "localName" : "Tibetan"
   },
   {
-    "languageCode" : "bol",
-    "languageName" : "bòo pìkkà",
-    "localName" : "Bole"
-  },
-  {
     "languageCode" : "bpy",
     "languageName" : "বিষ্ণুপ্রিয়া মণিপুরী",
     "localName" : "Bishnupriya"
@@ -286,6 +286,11 @@
     "localName" : "Chamorro"
   },
   {
+    "languageCode" : "cho",
+    "languageName" : "Chahta anumpa",
+    "localName" : "Choctaw"
+  },
+  {
     "languageCode" : "chr",
     "languageName" : "ᏣᎳᎩ",
     "localName" : "Cherokee"
@@ -304,6 +309,11 @@
     "languageCode" : "co",
     "languageName" : "corsu",
     "localName" : "Corsican"
+  },
+  {
+    "languageCode" : "cr",
+    "languageName" : "Nēhiyawēwin \/ ᓀᐦᐃᔭᐍᐏᐣ",
+    "localName" : "Cree"
   },
   {
     "languageCode" : "crh",
@@ -353,7 +363,7 @@
   {
     "languageCode" : "dga",
     "languageName" : "Dagaare",
-    "localName" : "Southern Dagaare"
+    "localName" : "Dagaare"
   },
   {
     "languageCode" : "din",
@@ -363,7 +373,7 @@
   {
     "languageCode" : "diq",
     "languageName" : "Zazaki",
-    "localName" : "Dimli"
+    "localName" : "Zazaki"
   },
   {
     "languageCode" : "dsb",
@@ -458,7 +468,7 @@
   {
     "languageCode" : "fiu-vro",
     "languageName" : "võro",
-    "localName" : "Võro"
+    "localName" : "võro"
   },
   {
     "languageCode" : "fj",
@@ -616,6 +626,11 @@
     "localName" : "Fiji Hindi"
   },
   {
+    "languageCode" : "ho",
+    "languageName" : "Hiri Motu",
+    "localName" : "Hiri Motu"
+  },
+  {
     "languageCode" : "hr",
     "languageName" : "hrvatski",
     "localName" : "Croatian"
@@ -644,6 +659,11 @@
     "languageCode" : "hyw",
     "languageName" : "Արեւմտահայերէն",
     "localName" : "Western Armenian"
+  },
+  {
+    "languageCode" : "hz",
+    "languageName" : "Otsiherero",
+    "localName" : "Herero"
   },
   {
     "languageCode" : "ia",
@@ -676,6 +696,11 @@
     "localName" : "Igala"
   },
   {
+    "languageCode" : "ii",
+    "languageName" : "ꆇꉙ",
+    "localName" : "Sichuan Yi"
+  },
+  {
     "languageCode" : "ik",
     "languageName" : "Iñupiatun",
     "localName" : "Inupiaq"
@@ -699,11 +724,6 @@
     "languageCode" : "is",
     "languageName" : "íslenska",
     "localName" : "Icelandic"
-  },
-  {
-    "languageCode" : "isv",
-    "languageName" : "medžuslovjansky",
-    "localName" : "Interslavic"
   },
   {
     "languageCode" : "it",
@@ -751,16 +771,6 @@
     "localName" : "Kabyle"
   },
   {
-    "languageCode" : "kai",
-    "languageName" : "Karai-karai",
-    "localName" : "Karekare"
-  },
-  {
-    "languageCode" : "kaj",
-    "languageName" : "Jju",
-    "localName" : "Jju"
-  },
-  {
     "languageCode" : "kbd",
     "languageName" : "адыгэбзэ",
     "localName" : "Kabardian"
@@ -791,9 +801,19 @@
     "localName" : "Kikuyu"
   },
   {
+    "languageCode" : "kj",
+    "languageName" : "Kwanyama",
+    "localName" : "Kuanyama"
+  },
+  {
     "languageCode" : "kk",
     "languageName" : "қазақша",
     "localName" : "Kazakh"
+  },
+  {
+    "languageCode" : "kl",
+    "languageName" : "kalaallisut",
+    "localName" : "Kalaallisut"
   },
   {
     "languageCode" : "km",
@@ -806,11 +826,6 @@
     "localName" : "Kannada"
   },
   {
-    "languageCode" : "knc",
-    "languageName" : "Yerwa Kanuri",
-    "localName" : "Central Kanuri"
-  },
-  {
     "languageCode" : "ko",
     "languageName" : "한국어",
     "localName" : "Korean"
@@ -821,13 +836,18 @@
     "localName" : "Komi-Permyak"
   },
   {
+    "languageCode" : "kr",
+    "languageName" : "kanuri",
+    "localName" : "Kanuri"
+  },
+  {
     "languageCode" : "krc",
     "languageName" : "къарачай-малкъар",
     "localName" : "Karachay-Balkar"
   },
   {
     "languageCode" : "ks",
-    "languageName" : "کٲشُر",
+    "languageName" : "कॉशुर \/ کٲشُر",
     "localName" : "Kashmiri"
   },
   {
@@ -926,6 +946,11 @@
     "localName" : "Lao"
   },
   {
+    "languageCode" : "lrc",
+    "languageName" : "لۊری شومالی",
+    "localName" : "Northern Luri"
+  },
+  {
     "languageCode" : "lt",
     "languageName" : "lietuvių",
     "localName" : "Lithuanian"
@@ -946,11 +971,6 @@
     "localName" : "Madurese"
   },
   {
-    "languageCode" : "mag",
-    "languageName" : "मगही",
-    "localName" : "Magahi"
-  },
-  {
     "languageCode" : "mai",
     "languageName" : "मैथिली",
     "localName" : "Maithili"
@@ -969,6 +989,11 @@
     "languageCode" : "mg",
     "languageName" : "Malagasy",
     "localName" : "Malagasy"
+  },
+  {
+    "languageCode" : "mh",
+    "languageName" : "Ebon",
+    "localName" : "Marshallese"
   },
   {
     "languageCode" : "mhr",
@@ -1011,6 +1036,11 @@
     "localName" : "Mon"
   },
   {
+    "languageCode" : "mo",
+    "languageName" : "молдовеняскэ",
+    "localName" : "Moldovan"
+  },
+  {
     "languageCode" : "mos",
     "languageName" : "moore",
     "localName" : "Mossi"
@@ -1036,6 +1066,11 @@
     "localName" : "Maltese"
   },
   {
+    "languageCode" : "mus",
+    "languageName" : "Mvskoke",
+    "localName" : "Muscogee"
+  },
+  {
     "languageCode" : "mwl",
     "languageName" : "Mirandés",
     "localName" : "Mirandese"
@@ -1054,6 +1089,11 @@
     "languageCode" : "mzn",
     "languageName" : "مازِرونی",
     "localName" : "Mazanderani"
+  },
+  {
+    "languageCode" : "na",
+    "languageName" : "Dorerin Naoero",
+    "localName" : "Nauru"
   },
   {
     "languageCode" : "nah",
@@ -1084,6 +1124,11 @@
     "languageCode" : "new",
     "languageName" : "नेपाल भाषा",
     "localName" : "Newari"
+  },
+  {
+    "languageCode" : "ng",
+    "languageName" : "Oshiwambo",
+    "localName" : "Ndonga"
   },
   {
     "languageCode" : "nia",
@@ -1130,11 +1175,6 @@
     "languageCode" : "nso",
     "languageName" : "Sesotho sa Leboa",
     "localName" : "Northern Sotho"
-  },
-  {
-    "languageCode" : "nup",
-    "languageName" : "Nupe",
-    "localName" : "Nupe"
   },
   {
     "languageCode" : "nv",
@@ -1217,6 +1257,11 @@
     "localName" : "Pali"
   },
   {
+    "languageCode" : "pih",
+    "languageName" : "Norfuk \/ Pitkern",
+    "localName" : "Norfuk \/ Pitkern"
+  },
+  {
     "languageCode" : "pl",
     "languageName" : "polski",
     "localName" : "Polish"
@@ -1237,11 +1282,6 @@
     "localName" : "Pontic"
   },
   {
-    "languageCode" : "ppl",
-    "languageName" : "Nawat",
-    "localName" : "Nawat"
-  },
-  {
     "languageCode" : "ps",
     "languageName" : "پښتو",
     "localName" : "Pashto"
@@ -1260,11 +1300,6 @@
     "languageCode" : "qu",
     "languageName" : "Runa Simi",
     "localName" : "Quechua"
-  },
-  {
-    "languageCode" : "rki",
-    "languageName" : "ရခိုင်",
-    "localName" : "Arakanese"
   },
   {
     "languageCode" : "rm",
@@ -1373,8 +1408,13 @@
   },
   {
     "languageCode" : "shn",
-    "languageName" : "တႆး",
+    "languageName" : "ၽႃႇသႃႇတႆး ",
     "localName" : "Shan"
+  },
+  {
+    "languageCode" : "shy",
+    "languageName" : "tacawit",
+    "localName" : "Shawiya"
   },
   {
     "languageCode" : "si",
@@ -1467,11 +1507,6 @@
     "localName" : "Swahili"
   },
   {
-    "languageCode" : "syl",
-    "languageName" : "ꠍꠤꠟꠐꠤ",
-    "localName" : "Sylheti"
-  },
-  {
     "languageCode" : "szl",
     "languageName" : "ślůnski",
     "localName" : "Silesian"
@@ -1489,7 +1524,7 @@
   {
     "languageCode" : "tay",
     "languageName" : "Tayal",
-    "localName" : "Atayal"
+    "localName" : "Tayal"
   },
   {
     "languageCode" : "tcy",
@@ -1565,11 +1600,6 @@
     "languageCode" : "to",
     "languageName" : "lea faka-Tonga",
     "localName" : "Tongan"
-  },
-  {
-    "languageCode" : "tok",
-    "languageName" : "toki pona",
-    "localName" : "Toki Pona"
   },
   {
     "languageCode" : "tpi",
@@ -1748,7 +1778,7 @@
   },
   {
     "languageCode" : "zh-min-nan",
-    "languageName" : "閩南語 \/ Bân-lâm-gí",
+    "languageName" : "Bân-lâm-gú",
     "localName" : "Minnan"
   },
   {
