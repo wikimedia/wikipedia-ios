@@ -132,9 +132,9 @@ public final class WMFForYouGamesTeaserViewModel: ObservableObject, Identifiable
     /// The element ID that the feed logs for a tap on the button or on an event card.
     public var playLoggingElementID: String {
         switch state {
-        case .notStarted: return "game_enter"
-        case .inProgress: return "game_continue"
-        case .completed: return "review_results"
+        case .notStarted: return "play_click"
+        case .inProgress: return "continue_click"
+        case .completed: return "review_click"
         }
     }
 }

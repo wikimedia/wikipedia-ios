@@ -24,7 +24,7 @@ public enum WMFForYouModule {
         case .becauseYouRead: return "BecauseYouReadCard"
         case .continueReading: return "ContinueReadingCard"
         case .random: return "RandomCard"
-        case .games: return "GamesCard"
+        case .games: return "WikiGameCard"
         }
     }
 }

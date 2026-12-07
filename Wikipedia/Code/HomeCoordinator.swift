@@ -31,12 +31,6 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
     private var onThisDayLoadTask: Task<Void, Never>?
     private var whichCameFirstCoordinator: WhichCameFirstCoordinator?
 
-    /// The games funnel, which the Explore game card also logs its entry clicks to.
-    private lazy var gameInstrument = TestKitchenAdapter.shared.client
-        .getInstrument(name: "apps-games")
-        .setDefaultActionSource("wiki_game")
-        .startFunnel(name: "wiki_game")
-
     init(theme: Theme, dataStore: MWKDataStore) {
         self.theme = theme
         self.dataStore = dataStore
@@ -145,9 +139,8 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
         
         viewModel.logGamesCardDidTapPlay = { [weak self, weak viewModel] elementID in
             guard let self, let viewModel else { return }
-            self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouModule.games.loggingId, elementId: elementID, mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
-            // The same event as a tap on the Explore game card, with the feed it came from.
-            self.gameInstrument.submitInteraction(action: "click", actionSource: "feed_games", elementId: elementID, actionContext: ["feed": "for_you"])
+            // The same event as Android: the game name is the enum name of the Android game.
+            self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouModule.games.loggingId, elementId: elementID, actionContext: ["game": "WHICH_CAME_FIRST"], mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
         }
 
         viewModel.logGamesCardDidTapShare = { [weak self, weak viewModel] in

@@ -54,9 +54,9 @@ final class WMFForYouGamesTeaserViewModelTests: XCTestCase {
     }
 
     func testTheLoggingElementFollowsTheSession() {
-        XCTAssertEqual(makeViewModel(state: .notStarted).playLoggingElementID, "game_enter")
-        XCTAssertEqual(makeViewModel(state: .inProgress(questionsAnswered: 1, score: 1)).playLoggingElementID, "game_continue")
-        XCTAssertEqual(makeViewModel(state: .completed(score: 5, totalQuestions: 5)).playLoggingElementID, "review_results")
+        XCTAssertEqual(makeViewModel(state: .notStarted).playLoggingElementID, "play_click")
+        XCTAssertEqual(makeViewModel(state: .inProgress(questionsAnswered: 1, score: 1)).playLoggingElementID, "continue_click")
+        XCTAssertEqual(makeViewModel(state: .completed(score: 5, totalQuestions: 5)).playLoggingElementID, "review_click")
     }
 
     /// One key per day and wiki, so hiding today's card does not hide tomorrow's.

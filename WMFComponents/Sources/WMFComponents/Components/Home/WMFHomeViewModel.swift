@@ -24,8 +24,8 @@ public final class WMFHomeViewModel: ObservableObject {
     public var didTapForYouGame: (@MainActor @Sendable (WMFForYouGamesTeaserViewModel) -> Void)?
     /// Share in the menu of a completed Games card. The coordinator shares the score.
     public var didShareForYouGame: (@MainActor @Sendable (WMFForYouGamesTeaserViewModel) -> Void)?
-    /// A tap on the Games card, with the element ID to log: `game_enter`, `game_continue` or
-    /// `review_results`.
+    /// A tap on the Games card, with the element ID to log: `play_click`, `continue_click` or
+    /// `review_click`.
     public var logGamesCardDidTapPlay: (@MainActor @Sendable (_ elementID: String) -> Void)?
     public var logGamesCardDidTapShare: (@MainActor @Sendable () -> Void)?
 
