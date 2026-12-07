@@ -40,9 +40,8 @@ struct SearchResultsMapper {
             title: title,
             titleHTML: result.displayTitleHTML ?? title,
             description: description(for: result),
-            extract: result.extract,
-            // A result without an extract asks for the summary of its article later, and then comes from the lead section.
-            needsSummaryExtract: result.extract == nil,
+            // The search gives no extract, so the card asks for the summary of the article later, and shows it as the lead section.
+            needsSummaryExtract: true,
             thumbnailURL: result.thumbnailURL,
             isArticle: Self.isArticle(articleURL),
             hasLocation: result.location != nil,

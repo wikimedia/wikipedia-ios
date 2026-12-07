@@ -45,7 +45,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         public let title: String
         public let titleHTML: String
         public let description: String?
-        /// The text of the article the card of the semantic search interleaved treatment shows: the snippet of the full text search.
+        /// The text of the article the card of the semantic search interleaved treatment shows: the snippet of a semantic result. Nil for a lexical result, which loads the summary extract.
         public let extract: String?
         /// The section the extract comes from. Nil for the lead section.
         public let sectionTitle: String?
@@ -132,7 +132,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     @Published private(set) var emptyState: EmptyState?
     @Published private(set) var project: WMFProject?
     @Published private(set) var rowStyle: RowStyle = .standard
-    /// A spinner stands in for the list. Only the semantic search interleaved treatment sets it, because
+    /// Placeholder cards stand in for the list. Only the semantic search interleaved treatment sets it, because
     /// it waits for two requests before it shows anything.
     @Published private(set) var isLoading = false
     /// The view model of each card of the interleaved list, by result. The list keeps them, so a card that

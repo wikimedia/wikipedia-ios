@@ -136,7 +136,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         return extract
     }
 
-    /// The card shows a spinner where the extract goes while the summary of the article loads.
+    /// The card shows placeholder lines where the extract goes while the summary of the article loads.
     var isLoadingExtract: Bool {
         result.needsSummaryExtract && !hasLoadedSummaryExtract && project != nil
     }
@@ -159,7 +159,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
 
     /// The section the extract comes from. A result without one comes from the lead section.
     var displayedSectionTitle: String {
-        guard result.needsSummaryExtract == false, let sectionTitle = result.sectionTitle, !sectionTitle.isEmpty else {
+        guard let sectionTitle = result.sectionTitle, !sectionTitle.isEmpty else {
             return localizedStrings.leadSectionTitle
         }
         return sectionTitle
