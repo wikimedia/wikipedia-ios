@@ -161,10 +161,14 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
 
     // MARK: - Experiment Assignment
 
+    /// True when the experiment is on for one of the app languages.
+    public var hasEligibleAppLanguage: Bool {
+        WMFDataEnvironment.current.appData.appLanguages.contains { isEligible(languageCode: $0.languageCode) }
+    }
+
     @discardableResult
     public func enrollIfNeeded() throws -> ExperimentAssignment? {
-        let appLanguageCodes = WMFDataEnvironment.current.appData.appLanguages.map(\.languageCode)
-        return try enroll(isEligible: appLanguageCodes.contains { isEligible(languageCode: $0) })
+        try enroll(isEligible: hasEligibleAppLanguage)
     }
 
     @discardableResult
@@ -259,6 +263,13 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
         )
     }
 
+    /// The experiment that the events of the search funnel carry. Nil when no app language is a wiki of the
+    /// experiment. Android has the same rule.
+    public var searchEventsExperimentData: ExperimentData? {
+        guard hasEligibleAppLanguage else { return nil }
+        return experimentData
+    }
+
     public func clearExperimentAssignment() throws {
         guard let experimentStore else {
             throw ExperimentError.missingExperimentStore
@@ -266,10 +277,38 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
 
         let experimentsDataController = WMFExperimentsDataController(store: experimentStore)
         try experimentsDataController.resetExperiment(.semanticSearchInterleaved)
+        try setExposureSentCount(0)
     }
 
     private var developerSettingsForcedAssignment: ExperimentAssignment? {
         WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment
+    }
+
+    // MARK: - Exposure
+
+    /// An install sends the exposure event this many times at most. Android uses the same number.
+    public static let maximumExposureCount = 3
+
+    /// True when a search on this wiki sends the exposure event. Both arms send it. An install with no arm,
+    /// a reader who turned the list off in Settings, and an install at the maximum do not.
+    public func shouldSendExposure(languageCode: String) -> Bool {
+        isEligible(languageCode: languageCode) && experimentAssignment != nil && !isTurnedOffInSettings && exposureSentCount < Self.maximumExposureCount
+    }
+
+    public func markExposureSent() throws {
+        try setExposureSentCount(exposureSentCount + 1)
+    }
+
+    private var exposureSentCount: Int {
+        (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.semanticSearchInterleavedExposureSentCount.rawValue)) ?? 0
+    }
+
+    private func setExposureSentCount(_ count: Int) throws {
+        guard let userDefaultsStore else {
+            throw ExperimentError.missingUserDefaultsStore
+        }
+
+        try userDefaultsStore.save(key: WMFUserDefaultsKey.semanticSearchInterleavedExposureSentCount.rawValue, value: count)
     }
 }
 

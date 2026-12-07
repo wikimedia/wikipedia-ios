@@ -157,6 +157,7 @@ public enum WMFUserDefaultsKey: String {
     case developerSettingsForceSemanticSearchInterleavedRetrievalScenario = "dev-settings-force-semantic-search-interleaved-retrieval-scenario"
     case semanticSearchInterleavedTurnedOff = "semantic-search-interleaved-turned-off"
     case semanticSearchInterleavedEnrollmentValue = "semantic-search-interleaved-enrollment-value"
+    case semanticSearchInterleavedExposureSentCount = "semantic-search-interleaved-exposure-sent-count"
 
     // Local notifications
     case localNotificationsHandledDays = "local-notifications-handled-days"
