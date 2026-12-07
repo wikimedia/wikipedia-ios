@@ -176,6 +176,7 @@
 "appearance-settings-adjust-text-sizing" = "د ليکنې ليک کچه برابرول";
 "appearance-settings-expand-tables" = "لښتيالونه غځول";
 "appearance-settings-icon-contributor-title" = "ونډه‌وال";
+"appearance-settings-image-dimming-footer" = "په تياره او تورو پوښيو کې د روڼتيا کمول";
 "appearance-settings-reading-themes" = "لوست پوښۍ";
 "appearance-settings-set-automatic-table-opening" = "لښتيال اوڼنې";
 "appearance-settings-set-icon-footer" = "د ونډه‌اخيستونکي انځورن د ۲۰۲۵ کاريال دننه ستاسو ونډې په ويکي‌پېډيا کې نمانځي. دا به د راتلونکي کال تر بياکتنې پورې پاتې شي.";
@@ -200,7 +201,7 @@
 "article-tabs-open-background-tab" = "په شاليد ريښکه کې پرانېستل";
 "article-tabs-open-new-tab" = "په نوې ريښکه کې پرانيستل";
 "article-talk-page" = "د ليکنې د خبرو اترو مخ";
-"article-toolbar-reading-themes-controls-toolbar-item" = "د لوست شاليدنو واگې";
+"article-toolbar-reading-themes-controls-toolbar-item" = "د لوست پوښيو واگې";
 "article-view-controller-editing-temp-account-created-title" = "لنډمهاله گڼون جوړ شو:";
 "back-button-accessibility-label" = "پر شا کېدل";
 "back-button-popover-title" = "پرشاتگ لپاره وټوکئ";
@@ -456,6 +457,7 @@
 "editor-find-clear-button-accessibility" = "موندل پاکول";
 "editor-find-close-button-accessibility" = "موندل وتړئ";
 "editor-find-current-match-info-zero-results-accessibility" = "هېڅ ورته والی و نه موندل شو";
+"editor-find-next-button-accessibility" = "د راتلونکې موندنې پايله";
 "editor-find-previous-button-accessibility" = "د مخکېنۍ موندنې پايله";
 "editor-find-textfield-accessibility" = "موندل";
 "editor-keyboard-bold-accessibility" = "زغرد";
@@ -699,7 +701,10 @@
 "home-for-you-card-position-accessibility-value" = "له $2 څخه $1";
 "home-for-you-next-module-accessibility-action" = "راتلونکی چلنوال";
 "home-for-you-previous-module-accessibility-action" = "مخکېنی چلنوال";
+"home-for-you-random-article" = "ناټاکلې ليکنه";
+"home-for-you-random-shuffle" = "ناڅاپي";
 "home-for-you-tab-title" = "ستاسو لپاره";
+"home-manage-languages-title" = "ژبې مهارول";
 "home-menu-hide-module" = "چلنوال پټول";
 "home-more-like-footer" = "د $1 په څېر نور";
 "home-nearby-footer" = "ستاسو ځای ته نږدې نور څېرمه‌ځايونه";
@@ -707,7 +712,7 @@
 "home-news-footer" = "نورې اوسنۍ پېښې";
 "home-tab-title" = "کور";
 "home-themes-action-title" = "غوره‌توبونه مهارول";
-"home-themes-prompt" = "د لوستلو ښې تجربې لپاره خپل د لوستلو غوره‌توبونه د ليک کچې او شاليد په شمول د ليکنې په توک پټه يا ستاسې کارن اوڼنو کې ترتيب کړئ.";
+"home-themes-prompt" = "د لوستلو ښې تجربې لپاره خپل د لوستلو غوره‌توبونه د ليک کچې او پوښۍ په گډون د ليکنې په کارتوک پټه يا ستاسې کارن اوڼنو کې ترتيب کړئ.";
 "home-title" = "سپړل";
 "icon-shortcut-nearby-title" = "نژدې ليکنې";
 "icon-shortcut-random-title" = "ناټاکلې ليکنه";
@@ -882,6 +887,8 @@
 "notifications-center-status-all-notifications" = "ټولې خبرتياوې";
 "notifications-center-status-double-concatenation" = "په $2 کې $1";
 "notifications-center-status-filtered-by" = "چاڼ‌شوی له‌خوا د";
+"notifications-center-status-in-projects-plain" = "{{PLURAL:$1|1=1 پروژه|$1 پروژې}}";
+"notifications-center-status-in-types" = "{{PLURAL:$1|1=1 ډول|$1 ډولونه}}";
 "notifications-center-status-read" = "لوستي";
 "notifications-center-status-triple-concatenation" = "په $3 کې $1 او $2";
 "notifications-center-status-unread" = "نالوستي";
@@ -908,6 +915,7 @@
 "notifications-center-swipe-mark-as-unread" = "نالوستي په توگه نښه‌کول";
 "notifications-center-swipe-more" = "نور";
 "notifications-center-title" = "خبرتياوې";
+"notifications-center-toolbar-mark-accessibility-label" = "ټاکل‌شوې خبرتياوې په نښه کول";
 "notifications-center-type-item-description-mentions" = "يادگېرنې";
 "notifications-center-type-item-description-notice" = "يادښت";
 "notifications-center-type-item-description-welcome-verbose" = "د ښه راغلاست پیغام";
@@ -974,6 +982,7 @@
 "panel-not-logged-in-title" = "تاسو غونډال کې ننوتي نه ياست";
 "pictured" = "انځورشوی";
 "places-accessibility-group" = "$1 ليکنې";
+"places-accessibility-show-as-list" = "د لړليک په توگه يې وښاياست";
 "places-accessibility-show-as-map" = "د نخشې په توگه ښودل";
 "places-accessibility-show-more" = "نورې ليکنې ښودل";
 "places-enable-location-action-button-title" = "ځای چارنول";
@@ -1040,6 +1049,14 @@
 "reading-lists-article-api-failure" = "ليکنه همغږې کولی نشي";
 "reading-lists-article-not-synced" = "همغږي شوې نه ده";
 "reading-lists-default-list-title" = "خوندي شو";
+"reading-themes-controls-accessibility-black-theme-button" = "توره پوښۍ";
+"reading-themes-controls-accessibility-brightness-slider" = "روښانتيا ښويېدونکی";
+"reading-themes-controls-accessibility-dark-theme-button" = "تياره پوښۍ";
+"reading-themes-controls-accessibility-light-theme-button" = "روښانه پوښۍ";
+"reading-themes-controls-accessibility-sepia-theme-button" = "ژېړبخنه پوښۍ";
+"reading-themes-controls-accessibility-syntax-highlighting-switch" = "غونډلپوهې روښانه‌کول";
+"reading-themes-controls-accessibility-text-size-slider" = "د ليک کچې ښويوونکی";
+"reading-themes-controls-syntax-highlighting" = "غونډلپوهې روښانه‌کول";
 "reference-title" = "$1 سرچينه";
 "relative-date-days-ago" = "{{PLURAL:$1|0=نن|1=پرون|$1 ورځې مخکې}}";
 "relative-date-hours-abbreviated" = "$1hگړۍ";
@@ -1101,6 +1118,7 @@
 "semantic-search-feedback-title" = "غبرگون";
 "serbian-variants-alert-title" = "د سربيايي بلبڼې ملاتړ هم‌مهالول";
 "settings-account" = "گڼون";
+"settings-appearance" = "کاريال پوښۍ";
 "settings-clear-cache" = "نيوک اومتوک سپينول";
 "settings-clear-donation-history" = "د بسپنې پېښليک سپاکول";
 "settings-community-feed-title" = "ټولنه";
@@ -1205,7 +1223,7 @@
 "theme-black-display-name" = "تور";
 "theme-dark-display-name" = "تياره";
 "theme-default-display-name" = "تلواله";
-"theme-default-explanation" = "غونډال شاليد سره سمون خوري";
+"theme-default-explanation" = "غونډال پوښۍ سره سمون خوري هم";
 "theme-light-display-name" = "روښانه";
 "theme-sepia-display-name" = "قهوه‌يي";
 "today-title" = "نن";
@@ -1328,5 +1346,6 @@
 "wikimedia-articletopics-topic-women" = "ژوندليک (ښځې)";
 "wikitext-upload-save" = "خپرېږي...";
 "wikitext-upload-save-terms-name" = "د کارولو منښتونه";
+"year-in-review-2026-top-topic-subtitle" = "له $1 څخه تر $2 {{PLURAL:$3|ستاسو $3 ليکنه دې پوښۍ سره تړلې ده|$3 ليکنې دې پوښۍ سره تړلې دي}}.";
 "yesterday-title" = "پرون";
 "zero-edits-to-articles" = "په دې وروستيو کې په ليکنو کې ۰ سمونونه";
