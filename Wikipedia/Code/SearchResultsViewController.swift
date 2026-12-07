@@ -124,8 +124,8 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
     /// the passage as plain text. This keeps the passage with its markup and its section, so that opening
     /// the article from a semantic row can highlight it, as the semantic search sheet does.
     var semanticResultsByArticleURL: [String: WMFSemanticSearchResult] = [:]
-    /// The search IDs of the interleaved list on screen. The feedback of a card carries them.
-    var displayedInterleavedSearchIDs: WMFSemanticSearchInterleavedIDs?
+    /// The interleaved list on screen, for the events of its rows.
+    var displayedInterleavedList: DisplayedInterleavedList?
 
     var siteURL: URL? {
         get {
@@ -138,10 +138,11 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
 
     // MARK: - Init
 
-    init(source: EventLoggingSource, dataStore: MWKDataStore) {
+    /// - Parameter instrumentation: Nil makes the instrumentation of the app.
+    init(source: EventLoggingSource, dataStore: MWKDataStore, instrumentation: SearchInstrumentation? = nil) {
         self.source = source
         self.dataStore = dataStore
-        self.instrumentation = SearchInstrumentation(isEnabled: source != .editor)
+        self.instrumentation = instrumentation ?? SearchInstrumentation(isEnabled: source != .editor)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -357,6 +358,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
 
         resetSearchResults()
         hideSemanticSearchEntryPointIfLanguageChanged(for: siteURL)
+        logInterleavedExperimentExposureIfNeeded(searchTerm: searchTerm)
         searchTask = Task { [weak self] in
             await self?.performSearch(for: searchTerm, siteURL: siteURL)
         }
@@ -394,6 +396,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
             guard !Task.isCancelled else { return }
             NSUserActivity.wmf_makeActive(NSUserActivity.wmf_searchResultsActivitySearchSiteURL(siteURL, searchTerm: searchTerm))
             displayedSearchResults = outcome
+            displayedInterleavedList = nil
             instrumentation.logLexicalResultsImpression(searchIDs: outcome.results.lexicalSearchIDs)
             displaySearchResults(outcome.results, siteURL: siteURL)
         } catch is CancellationError {
@@ -409,6 +412,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
     /// The treatment arm of the semantic search interleaved experiment: the lexical and the semantic
     /// requests, merged into one list.
     private func performInterleavedSearch(for searchTerm: String, siteURL: URL, project: WMFProject) async {
+        let searchStart = ContinuousClock.now
         resultsViewModel.showLoading()
         do {
             let forcedScenario = siteURL.wmf_languageCode.flatMap { WMFSemanticSearchInterleavedDataController.shared.forcedRetrievalScenario(languageCode: $0) }
@@ -416,7 +420,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
             guard !Task.isCancelled else { return }
             NSUserActivity.wmf_makeActive(NSUserActivity.wmf_searchResultsActivitySearchSiteURL(siteURL, searchTerm: searchTerm))
             displayedSearchResults = nil
-            displayInterleavedSearchResults(outcome, searchTerm: searchTerm, siteURL: siteURL)
+            displayInterleavedSearchResults(outcome, searchTerm: searchTerm, siteURL: siteURL, searchStart: searchStart)
         } catch is CancellationError {
             return
         } catch let SearchResultsLoader.Failure.fetch(error, _) {
@@ -526,6 +530,23 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
         } catch {
             DDLogError("Semantic search interleaved experiment assignment failed: \(error)")
         }
+    }
+
+    /// The exposure of the interleaved experiment: the reader has text in the search bar for a
+    /// target wiki. It does not wait for the debounce, so a reader who leaves before the list
+    /// shows counts too. `SearchInstrumentation` sends it one time for each opening of the search.
+    /// The placeholder of a dictation in progress is not text of the reader.
+    private func logInterleavedExperimentExposureIfNeeded(searchTerm: String) {
+        guard takesPartInSemanticSearchExperiment,
+              (searchTerm as NSString).character(at: 0) != NSTextAttachment.character,
+              let siteURL,
+              let languageCode = siteURL.wmf_languageCode,
+              let project = SearchResultsMapper.project(for: siteURL) else {
+            return
+        }
+        enrollInSemanticSearchInterleavedExperimentIfNeeded(languageCode: languageCode)
+        guard WMFSemanticSearchInterleavedDataController.shared.shouldSendExposure(languageCode: languageCode) else { return }
+        instrumentation.logInterleavedExperimentExposure(project: project)
     }
 
     func didCancelSearch() {
@@ -676,6 +697,7 @@ extension SearchResultsViewController: UISearchResultsUpdating {
                 return
             }
             searchTerm = text
+            logInterleavedExperimentExposureIfNeeded(searchTerm: text)
             resultsViewModel.semanticSearchEntryPointViewModel?.update(query: text)
 
             let debounceMilliseconds = searchDebounceMilliseconds

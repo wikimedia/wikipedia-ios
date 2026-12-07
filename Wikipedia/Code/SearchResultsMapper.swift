@@ -61,9 +61,7 @@ struct SearchResultsMapper {
 
     func description(for result: MWKSearchResult) -> String? {
         let capitalizedWikidataDescription = capitalizedDescription(result.wikidataDescription)
-        // Redirect targets are canonical titles, so match the title rather than the display title, which can be a variant title
-        let mapping = redirectMappings.first(where: { $0.redirectToTitle == result.title })
-        guard let redirectFromTitle = mapping?.redirectFromTitle else {
+        guard let redirectFromTitle = redirectFromTitle(for: result) else {
             return capitalizedWikidataDescription
         }
         let redirectMessage = String.localizedStringWithFormat(Self.redirectedFromFormat, redirectFromTitle)
@@ -71,5 +69,15 @@ struct SearchResultsMapper {
             return redirectMessage
         }
         return String.localizedStringWithFormat("%@\n%@", redirectMessage, capitalizedWikidataDescription)
+    }
+
+    /// True when the row shows the title that the search term matched and that redirects to the result.
+    func isRedirect(_ result: MWKSearchResult) -> Bool {
+        redirectFromTitle(for: result) != nil
+    }
+
+    private func redirectFromTitle(for result: MWKSearchResult) -> String? {
+        // Redirect targets are canonical titles, so match the title rather than the display title, which can be a variant title
+        redirectMappings.first(where: { $0.redirectToTitle == result.title })?.redirectFromTitle
     }
 }

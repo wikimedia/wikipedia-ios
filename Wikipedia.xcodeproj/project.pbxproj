@@ -2556,13 +2556,19 @@
 		E81A4D1326081900005CE013 /* SearchSettingsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4D1126081900005CE011 /* SearchSettingsCoordinator.swift */; };
 		E81A4D1426081900005CE014 /* SearchSettingsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4D1126081900005CE011 /* SearchSettingsCoordinator.swift */; };
 		E81A4D2226081900005CE022 /* SearchInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4D2126081900005CE021 /* SearchInstrumentation.swift */; };
+		E81A4F2226083000005CE032 /* SearchInstrumentation+Interleaved.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4F2126083000005CE031 /* SearchInstrumentation+Interleaved.swift */; };
 		E81A4D2326081900005CE023 /* SearchInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4D2126081900005CE021 /* SearchInstrumentation.swift */; };
+		E81A4F2326083000005CE033 /* SearchInstrumentation+Interleaved.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4F2126083000005CE031 /* SearchInstrumentation+Interleaved.swift */; };
 		E81A4D2426081900005CE024 /* SearchInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4D2126081900005CE021 /* SearchInstrumentation.swift */; };
+		E81A4F2426083000005CE034 /* SearchInstrumentation+Interleaved.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4F2126083000005CE031 /* SearchInstrumentation+Interleaved.swift */; };
 		E81A4E0226081900005CF002 /* SemanticSearchInfoCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4E0126081900005CF001 /* SemanticSearchInfoCoordinator.swift */; };
 		E81A4E0326081900005CF003 /* SemanticSearchInfoCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4E0126081900005CF001 /* SemanticSearchInfoCoordinator.swift */; };
 		E81A4E0426081900005CF004 /* SemanticSearchInfoCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4E0126081900005CF001 /* SemanticSearchInfoCoordinator.swift */; };
 		E81A4E0626082000005CE006 /* SemanticSearchPassageHighlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4E0526082000005CE005 /* SemanticSearchPassageHighlightTests.swift */; };
 		E81A4E2626082000005CE026 /* SearchInstrumentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4E2526082000005CE025 /* SearchInstrumentationTests.swift */; };
+		E81A4F2126083000005CE03A /* SearchResultsInterleavedLoggingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4F2126083000005CE039 /* SearchResultsInterleavedLoggingTests.swift */; };
+		E81A4F2126083000005CE038 /* SearchInstrumentationInterleavedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4F2126083000005CE037 /* SearchInstrumentationInterleavedTests.swift */; };
+		E81A4F2126083000005CE036 /* SearchInterleavedLoggingTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81A4F2126083000005CE035 /* SearchInterleavedLoggingTestSupport.swift */; };
 		E8D15C0226101A00005CE102 /* DiscoverReadingListCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8D15C0126101A00005CE101 /* DiscoverReadingListCoordinator.swift */; };
 		E8D15C0326101A00005CE103 /* DiscoverReadingListCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8D15C0126101A00005CE101 /* DiscoverReadingListCoordinator.swift */; };
 		E8D15C0426101A00005CE104 /* DiscoverReadingListCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8D15C0126101A00005CE101 /* DiscoverReadingListCoordinator.swift */; };
@@ -4257,9 +4263,13 @@
 		E81A4D0126081900005CE001 /* SemanticSearchResultsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticSearchResultsCoordinator.swift; sourceTree = "<group>"; };
 		E81A4D1126081900005CE011 /* SearchSettingsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchSettingsCoordinator.swift; sourceTree = "<group>"; };
 		E81A4D2126081900005CE021 /* SearchInstrumentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchInstrumentation.swift; sourceTree = "<group>"; };
+		E81A4F2126083000005CE031 /* SearchInstrumentation+Interleaved.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SearchInstrumentation+Interleaved.swift"; sourceTree = "<group>"; };
 		E81A4E0126081900005CF001 /* SemanticSearchInfoCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticSearchInfoCoordinator.swift; sourceTree = "<group>"; };
 		E81A4E0526082000005CE005 /* SemanticSearchPassageHighlightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticSearchPassageHighlightTests.swift; sourceTree = "<group>"; };
 		E81A4E2526082000005CE025 /* SearchInstrumentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchInstrumentationTests.swift; sourceTree = "<group>"; };
+		E81A4F2126083000005CE039 /* SearchResultsInterleavedLoggingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultsInterleavedLoggingTests.swift; sourceTree = "<group>"; };
+		E81A4F2126083000005CE037 /* SearchInstrumentationInterleavedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchInstrumentationInterleavedTests.swift; sourceTree = "<group>"; };
+		E81A4F2126083000005CE035 /* SearchInterleavedLoggingTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchInterleavedLoggingTestSupport.swift; sourceTree = "<group>"; };
 		E8D15C0126101A00005CE101 /* DiscoverReadingListCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverReadingListCoordinator.swift; sourceTree = "<group>"; };
 		E8D15C1126101A00005CE111 /* ShareReadingListCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareReadingListCoordinator.swift; sourceTree = "<group>"; };
 		E8D15C2126101A00005CE121 /* DiscoverSettingsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverSettingsCoordinator.swift; sourceTree = "<group>"; };
@@ -6238,6 +6248,7 @@
 				E8D15C1126101A00005CE111 /* ShareReadingListCoordinator.swift */,
 				E8D15C2126101A00005CE121 /* DiscoverSettingsCoordinator.swift */,
 				E81A4D2126081900005CE021 /* SearchInstrumentation.swift */,
+				E81A4F2126083000005CE031 /* SearchInstrumentation+Interleaved.swift */,
 				7A44019526090000005CE021 /* AnalyticsInspectorController.swift */,
 				7A4401940000000000000010 /* DiscoverInstrumentation.swift */,
 				7A4401940000000000000014 /* SavedInstrumentation.swift */,
@@ -7188,6 +7199,9 @@
 				E81A4C0526082000005CD005 /* FundraisingAnnouncementDismissActionTests.swift */,
 				E81A4E0526082000005CE005 /* SemanticSearchPassageHighlightTests.swift */,
 				E81A4E2526082000005CE025 /* SearchInstrumentationTests.swift */,
+				E81A4F2126083000005CE039 /* SearchResultsInterleavedLoggingTests.swift */,
+				E81A4F2126083000005CE037 /* SearchInstrumentationInterleavedTests.swift */,
+				E81A4F2126083000005CE035 /* SearchInterleavedLoggingTestSupport.swift */,
 				7A44019526090000005CE025 /* AnalyticsInspectorWindowTests.swift */,
 				A04881C1695CEC2F4FDF1A89 /* MWKImageInfoFetcherTests.swift */,
 				E81A4C0726082000005CD007 /* YearInReviewSlideViewModelFactoryTests.swift */,
@@ -9218,6 +9232,9 @@
 				E81A4C0626082000005CD006 /* FundraisingAnnouncementDismissActionTests.swift in Sources */,
 				E81A4E0626082000005CE006 /* SemanticSearchPassageHighlightTests.swift in Sources */,
 				E81A4E2626082000005CE026 /* SearchInstrumentationTests.swift in Sources */,
+				E81A4F2126083000005CE03A /* SearchResultsInterleavedLoggingTests.swift in Sources */,
+				E81A4F2126083000005CE038 /* SearchInstrumentationInterleavedTests.swift in Sources */,
+				E81A4F2126083000005CE036 /* SearchInterleavedLoggingTestSupport.swift in Sources */,
 				7A44019526090000005CE026 /* AnalyticsInspectorWindowTests.swift in Sources */,
 				7A4401940000000000000019 /* DiscoverInstrumentationTests.swift in Sources */,
 				7A440194000000000000001B /* SavedInstrumentationTests.swift in Sources */,
@@ -9639,6 +9656,7 @@
 				E8D15C1426101A00005CE114 /* ShareReadingListCoordinator.swift in Sources */,
 				E8D15C2426101A00005CE124 /* DiscoverSettingsCoordinator.swift in Sources */,
 				E81A4D2426081900005CE024 /* SearchInstrumentation.swift in Sources */,
+				E81A4F2426083000005CE034 /* SearchInstrumentation+Interleaved.swift in Sources */,
 				7A44019526090000005CE024 /* AnalyticsInspectorController.swift in Sources */,
 				7A4401940000000000000011 /* DiscoverInstrumentation.swift in Sources */,
 				7A4401940000000000000015 /* SavedInstrumentation.swift in Sources */,
@@ -10438,6 +10456,7 @@
 				E8D15C1326101A00005CE113 /* ShareReadingListCoordinator.swift in Sources */,
 				E8D15C2326101A00005CE123 /* DiscoverSettingsCoordinator.swift in Sources */,
 				E81A4D2326081900005CE023 /* SearchInstrumentation.swift in Sources */,
+				E81A4F2326083000005CE033 /* SearchInstrumentation+Interleaved.swift in Sources */,
 				7A44019526090000005CE023 /* AnalyticsInspectorController.swift in Sources */,
 				7A4401940000000000000012 /* DiscoverInstrumentation.swift in Sources */,
 				7A4401940000000000000016 /* SavedInstrumentation.swift in Sources */,
@@ -10991,6 +11010,7 @@
 				E8D15C1226101A00005CE112 /* ShareReadingListCoordinator.swift in Sources */,
 				E8D15C2226101A00005CE122 /* DiscoverSettingsCoordinator.swift in Sources */,
 				E81A4D2226081900005CE022 /* SearchInstrumentation.swift in Sources */,
+				E81A4F2226083000005CE032 /* SearchInstrumentation+Interleaved.swift in Sources */,
 				7A44019526090000005CE022 /* AnalyticsInspectorController.swift in Sources */,
 				7A4401940000000000000013 /* DiscoverInstrumentation.swift in Sources */,
 				7A4401940000000000000017 /* SavedInstrumentation.swift in Sources */,

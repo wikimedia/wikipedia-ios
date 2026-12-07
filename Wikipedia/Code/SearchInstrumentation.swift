@@ -35,6 +35,14 @@ final class SearchInstrumentation {
             case .voice: return "voice"
             }
         }
+
+        /// The interleaved experiment names the element of a search from a recent search.
+        fileprivate var interleavedExperimentElementID: String? {
+            switch self {
+            case .recentSearch: return "search_result"
+            case .typed, .voice: return nil
+            }
+        }
     }
 
     enum FeedbackPlacement {
@@ -75,25 +83,33 @@ final class SearchInstrumentation {
     private static let funnelName = "search"
     private static let actionSource = "search"
     private static let semanticResultType = "SEMANTIC"
+    private static let lexicalResultSubtype = "lexical_result"
 
     private let client: TestKitchenClient
-    private let instrument: InstrumentImpl
+    let instrument: InstrumentImpl
     private let dataController: WMFSemanticSearchDataController
-    private let interleavedDataController: WMFSemanticSearchInterleavedDataController
+    let interleavedDataController: WMFSemanticSearchInterleavedDataController
     /// Off for searches that are not reading, like picking a link target in the editor. Then
     /// nothing goes out.
-    private let isEnabled: Bool
+    let isEnabled: Bool
+    /// Sends the research events of the interleaved list to the `ios.search` stream.
+    let researchEventSender: @MainActor (SearchResearchEvent) -> Void
     private(set) var project: WMFProject?
+    /// Where the reader opened the search from. The research events of the interleaved list carry it.
+    private(set) var source: SearchResultsViewController.EventLoggingSource = .unknown
 
     /// What the feedback prompt did in the current funnel.
     private var feedbackPromptRecord = FeedbackPromptRecord(funnelToken: nil)
+    /// True after the interleaved experiment sent its exposure for this opening of the search screen.
+    private var hasSentInterleavedExposure = false
 
-    init(client: TestKitchenClient = TestKitchenAdapter.shared.client, dataController: WMFSemanticSearchDataController = .shared, interleavedDataController: WMFSemanticSearchInterleavedDataController = .shared, isEnabled: Bool = true) {
+    init(client: TestKitchenClient = TestKitchenAdapter.shared.client, dataController: WMFSemanticSearchDataController = .shared, interleavedDataController: WMFSemanticSearchInterleavedDataController = .shared, isEnabled: Bool = true, researchEventSender: @escaping @MainActor (SearchResearchEvent) -> Void = { EventPlatformClient.shared.submit(stream: .search, event: $0) }) {
         self.client = client
         self.instrument = client.getInstrument(name: Self.instrumentName)
         self.dataController = dataController
         self.interleavedDataController = interleavedDataController
         self.isEnabled = isEnabled
+        self.researchEventSender = researchEventSender
     }
 
     // MARK: - Experiment
@@ -110,6 +126,27 @@ final class SearchInstrumentation {
         }
     }
 
+    /// The reader could get the interleaved list. Sent with no instrument and outside the search
+    /// funnel, on the wiki of the search, one time at most for each opening of the search screen.
+    /// Call it when `shouldSendExposure` of the interleaved experiment says so.
+    func logInterleavedExperimentExposure(project: WMFProject) {
+        guard isEnabled, !hasSentInterleavedExposure, let experimentData = interleavedDataController.experimentData else { return }
+        hasSentInterleavedExposure = true
+        client.submitExperimentExposure(experimentData: experimentData, mediawikiDatabase: project.mediaWikiDatabase)
+        do {
+            try interleavedDataController.markExposureSent()
+        } catch {
+            DDLogError("Recording the semantic search interleaved exposure failed: \(error)")
+        }
+    }
+
+    /// True when the install is in the interleaved experiment and an app language is a wiki of the
+    /// experiment. Then every event of the search carries that experiment, as on Android, and the
+    /// events of the lexical list are the events of the control arm.
+    var isInInterleavedExperiment: Bool {
+        interleavedDataController.searchEventsExperimentData != nil
+    }
+
     // MARK: - Search screen
 
     /// The search became active. A funnel starts here and holds everything the reader does
@@ -120,6 +157,8 @@ final class SearchInstrumentation {
         if let project {
             self.project = project
         }
+        self.source = source
+        hasSentInterleavedExposure = false
         instrument.startFunnel(name: Self.funnelName)
         submit(action: "impression", actionSubtype: source.searchActionSubtype)
     }
@@ -148,21 +187,31 @@ final class SearchInstrumentation {
         if instrument.funnel == nil {
             instrument.startFunnel(name: Self.funnelName)
         }
-        submit(action: "init", actionSubtype: origin.actionSubtype, actionContext: Self.queryContext(searchTerm))
+        let elementID = isInInterleavedExperiment ? origin.interleavedExperimentElementID : nil
+        submit(action: "init", actionSubtype: origin.actionSubtype, elementId: elementID, actionContext: Self.queryContext(searchTerm))
     }
 
     // MARK: - Lexical results
 
+    /// The interleaved experiment sends the events of the lexical list with no subtype.
     func logLexicalResultsImpression(searchIDs: LexicalSearchIDs) {
-        submit(action: "impression", actionSubtype: "lexical_result", elementId: "search_result", actionContext: searchIDs.actionContext)
+        submit(action: "impression", actionSubtype: isInInterleavedExperiment ? nil : Self.lexicalResultSubtype, elementId: "search_result", actionContext: searchIDs.actionContext)
     }
 
-    /// `position` starts at 1 for the first row.
-    func logLexicalResultTap(position: Int, type: WMFSearchType, searchIDs: LexicalSearchIDs) {
+    /// The reader opened a result of the lexical list. The interleaved experiment reports the place
+    /// of the row on screen, as Android does, and names the action of the long press menu. Other
+    /// installs report the place of the result in the response of its own request, and send
+    /// nothing for the menu.
+    /// - Parameters:
+    ///   - responsePosition: The first result of a response has position 1.
+    ///   - listPosition: The first row of the list has position 1.
+    func logLexicalResultTap(responsePosition: Int, listPosition: Int, type: WMFSearchType, searchIDs: LexicalSearchIDs, menuAction: ResultMenuAction? = nil) {
+        let isInInterleavedExperiment = isInInterleavedExperiment
+        guard isInInterleavedExperiment || menuAction == nil else { return }
         var actionContext = searchIDs.actionContext
-        actionContext["position"] = position
+        actionContext["position"] = isInInterleavedExperiment ? listPosition : responsePosition
         actionContext["type"] = type.searchResultType
-        submit(action: "click", actionSubtype: "lexical_result", elementId: "search_result", actionContext: actionContext)
+        submit(action: "click", actionSubtype: isInInterleavedExperiment ? menuAction?.actionSubtype : Self.lexicalResultSubtype, elementId: "search_result", actionContext: actionContext)
     }
 
     // MARK: - Entry point
@@ -191,6 +240,11 @@ final class SearchInstrumentation {
 
     func logInfoLearnMore() {
         submit(action: "click", actionSubtype: "feature_info", elementId: "learn_more_button")
+    }
+
+    /// The reader tapped the action of the sheet that leads to the setting of the interleaved list.
+    func logInfoTurnOff() {
+        submit(action: "click", actionSubtype: "feature_info", elementId: "feature_disable")
     }
 
     // MARK: - Sheet of passages
@@ -308,61 +362,6 @@ final class SearchInstrumentation {
         )
     }
 
-    // MARK: - Semantic search interleaved
-
-    // TODO: Still to be settled. The event name and the `action_context` keys are provisional.
-
-    /// The list that rendered for a reader in the semantic search interleaved experiment, in treatment arm.
-    /// carries what the backend needs to rebuild the list from the search IDs: the seed, the coin flips, the
-    /// versions, the state and the three search IDs. It has no query and no page IDs.
-    func logInterleavedList(project: WMFProject, state: WMFSemanticSearchInterleaveState?, merge: WMFInterleaveResult<WMFSemanticSearchInterleavedList.Item>?, searchIDs: WMFSemanticSearchInterleavedIDs, listLength: Int) {
-        guard isEnabled, let experimentData = interleavedDataController.experimentData else { return }
-        var actionContext: [String: Any] = [
-            "arm": experimentData.assigned,
-            "merge_version": WMFSearchResultsInterleaver.mergeVersion,
-            "lexical_version": WMFLexicalListBuilder.lexicalVersion,
-            "list_length": listLength
-        ]
-        actionContext["seed"] = merge?.seedLog
-        actionContext["coin_flips"] = merge?.coinFlipsLog
-        actionContext["interleave_state"] = state?.rawValue
-        actionContext["search_id_pre"] = searchIDs.prefix
-        actionContext["search_id_ful"] = searchIDs.fullText
-        actionContext["search_id_sem"] = searchIDs.semantic
-        instrument.submitInteraction(
-            action: "impression",
-            actionSource: Self.actionSource,
-            actionSubtype: "interleaved_list",
-            actionContext: actionContext,
-            mediawikiDatabase: project.mediaWikiDatabase,
-            experimentData: experimentData
-        )
-    }
-
-    // TODO(EF-3): The event name and keys are provisional. Ask Shay to confirm them against the EF-3 spec.
-    // TODO(EF-3): The event does not send the search type (lexical or semantic) of the card yet.
-    // TODO(EF-3): The event does not send the team of the card yet. The ticket asks for it.
-    // TODO(EF-3): Confirm if the list ID is one ID or the three search IDs that the event sends now.
-    /// The reader rated a card of the interleaved list.
-    func logInterleavedResultFeedback(project: WMFProject, searchTerm: String, position: Int, rating: WMFSemanticSearchFeedbackViewModel.Rating, searchIDs: WMFSemanticSearchInterleavedIDs) {
-        guard isEnabled, let experimentData = interleavedDataController.experimentData else { return }
-        var actionContext = Self.queryContext(searchTerm)
-        actionContext["position"] = position
-        actionContext["score"] = rating == .positive ? 1 : 0
-        actionContext["search_id_pre"] = searchIDs.prefix
-        actionContext["search_id_ful"] = searchIDs.fullText
-        actionContext["search_id_sem"] = searchIDs.semantic
-        instrument.submitInteraction(
-            action: "click",
-            actionSource: Self.actionSource,
-            actionSubtype: "interleaved_result",
-            elementId: "feedback_submit",
-            actionContext: actionContext,
-            mediawikiDatabase: project.mediaWikiDatabase,
-            experimentData: experimentData
-        )
-    }
-
     // MARK: - Private
 
     private static func queryContext(_ searchTerm: String) -> [String: Any] {
@@ -373,7 +372,8 @@ final class SearchInstrumentation {
         ]
     }
 
-    private func submit(action: String, actionSubtype: String? = nil, elementId: String? = nil, actionContext: [String: Any] = [:]) {
+    /// - Parameter project: The wiki of the event. Nil for the wiki of the last search.
+    func submit(action: String, actionSubtype: String? = nil, elementId: String? = nil, actionContext: [String: Any] = [:], project: WMFProject? = nil) {
         guard isEnabled else { return }
         instrument.submitInteraction(
             action: action,
@@ -381,8 +381,8 @@ final class SearchInstrumentation {
             actionSubtype: actionSubtype,
             elementId: elementId,
             actionContext: actionContext.isEmpty ? nil : actionContext,
-            mediawikiDatabase: project?.mediaWikiDatabase,
-            experimentData: dataController.experimentData
+            mediawikiDatabase: (project ?? self.project)?.mediaWikiDatabase,
+            experimentData: interleavedDataController.searchEventsExperimentData ?? dataController.experimentData
         )
     }
 

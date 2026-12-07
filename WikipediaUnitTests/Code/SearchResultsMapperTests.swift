@@ -120,6 +120,16 @@ struct SearchResultsMapperTests {
     }
 
     @Test
+    func resultIsARedirectOnlyWhenAMappingLeadsToItsTitle() {
+        let mapping = MWKSearchRedirectMapping(fromTitle: "Felis", toTitle: "Cat")
+        let mapper = SearchResultsMapper(siteURL: englishSiteURL, redirectMappings: [mapping])
+
+        #expect(mapper.isRedirect(makeResult(title: "Cat", displayTitle: "Cat")))
+        #expect(!mapper.isRedirect(makeResult(title: "Dog", displayTitle: "Dog")))
+        #expect(!mapper.isRedirect(makeResult(title: "Felis", displayTitle: "Felis")))
+    }
+
+    @Test
     func descriptionIsNilWithoutRedirectOrWikidataDescription() {
         let mapping = MWKSearchRedirectMapping(fromTitle: "Felis", toTitle: "Cat")
         let mapper = SearchResultsMapper(siteURL: englishSiteURL, redirectMappings: [mapping])
