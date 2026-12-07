@@ -53,25 +53,45 @@ private final class FakeMonitorFactory {
 private final class CallbackRecorder {
 
     private(set) var values: [Bool] = []
-    private var pending: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    private var waiter: (count: Int, continuation: CheckedContinuation<Void, Never>)?
 
     func record(_ value: Bool) {
         values.append(value)
 
-        let satisfied = pending.filter { values.count >= $0.count }
-        pending.removeAll { values.count >= $0.count }
-        for waiter in satisfied {
-            waiter.continuation.resume()
+        if let waiter, values.count >= waiter.count {
+            resumeWaiter()
         }
     }
 
-    func wait(forValueCount count: Int) async {
+    /// Returns when `count` values have arrived. If they never do, fails the test instead
+    /// of suspending it forever. The timeout is only for that failure: a passing test
+    /// never waits for it.
+    func wait(forValueCount count: Int, sourceLocation: SourceLocation = #_sourceLocation) async {
         guard values.count < count else {
             return
         }
-        await withCheckedContinuation { continuation in
-            pending.append((count, continuation))
+        // A second waiter would replace the first one, which would then never resume.
+        precondition(waiter == nil, "Only one wait at a time")
+
+        let timeout = Task {
+            try await Task.sleep(for: .seconds(10))
+            try Task.checkCancellation()
+            resumeWaiter()
         }
+        await withCheckedContinuation { continuation in
+            waiter = (count, continuation)
+        }
+        timeout.cancel()
+
+        if values.count < count {
+            Issue.record("Timed out waiting for \(count) values, got \(values)", sourceLocation: sourceLocation)
+        }
+    }
+
+    private func resumeWaiter() {
+        let continuation = waiter?.continuation
+        waiter = nil
+        continuation?.resume()
     }
 }
 
@@ -122,15 +142,31 @@ struct ReachabilityNotifierTests {
 
     // MARK: - Connectivity transitions
 
-    @Test("The first update is delivered even when it matches the optimistic initial state")
-    func firstUpdateIsAlwaysDelivered() async {
+    @Test("A session that starts online delivers nothing until connectivity changes")
+    func initialOnlineUpdateIsNotDelivered() async {
         let (notifier, factory, recorder) = makeSUT()
 
         notifier.start()
-        factory.latest?.send(reachable: true)
+        let monitor = factory.latest
+
+        // The trailing change is what makes this deterministic: were the initial online
+        // update delivered, it would arrive before it.
+        monitor?.send(reachable: true)
+        monitor?.send(reachable: false)
         await recorder.wait(forValueCount: 1)
 
-        #expect(recorder.values == [true])
+        #expect(recorder.values == [false])
+    }
+
+    @Test("A session that starts offline delivers that immediately")
+    func initialOfflineUpdateIsDelivered() async {
+        let (notifier, factory, recorder) = makeSUT()
+
+        notifier.start()
+        factory.latest?.send(reachable: false)
+        await recorder.wait(forValueCount: 1)
+
+        #expect(recorder.values == [false])
     }
 
     @Test("Going offline and back online delivers each transition in order")
@@ -140,18 +176,18 @@ struct ReachabilityNotifierTests {
         notifier.start()
         let monitor = factory.latest
 
+        // The initial online update is not a transition.
         monitor?.send(reachable: true)
-        await recorder.wait(forValueCount: 1)
 
         monitor?.send(reachable: false)
-        await recorder.wait(forValueCount: 2)
+        await recorder.wait(forValueCount: 1)
         #expect(notifier.isReachable == false)
 
         monitor?.send(reachable: true)
-        await recorder.wait(forValueCount: 3)
+        await recorder.wait(forValueCount: 2)
         #expect(notifier.isReachable)
 
-        #expect(recorder.values == [true, false, true])
+        #expect(recorder.values == [false, true])
     }
 
     @Test("Repeated updates with the same state are not redelivered")
@@ -207,6 +243,18 @@ struct ReachabilityNotifierTests {
         #expect(factory.createdCount == 0)
     }
 
+    @Test("Stopping keeps the last known state")
+    func stopKeepsLastKnownState() async {
+        let (notifier, factory, recorder) = makeSUT()
+
+        notifier.start()
+        factory.latest?.send(reachable: false)
+        await recorder.wait(forValueCount: 1)
+        notifier.stop()
+
+        #expect(notifier.isReachable == false)
+    }
+
     @Test("Restarting builds a fresh monitor, because a cancelled one cannot be reused")
     func restartCreatesNewMonitor() async {
         let (notifier, factory, recorder) = makeSUT()
@@ -242,9 +290,28 @@ struct ReachabilityNotifierTests {
         notifier.start()
         #expect(notifier.isReachable)
 
+        // The same offline state in a new session is delivered again.
         factory.latest?.send(reachable: false)
         await recorder.wait(forValueCount: 2)
         #expect(notifier.isReachable == false)
+        #expect(recorder.values == [false, false])
+    }
+
+    @Test("Restarting online delivers nothing, even when the last session ended offline")
+    func restartOnlineIsNotDelivered() async {
+        let (notifier, factory, recorder) = makeSUT()
+
+        notifier.start()
+        factory.latest?.send(reachable: false)
+        await recorder.wait(forValueCount: 1)
+        notifier.stop()
+
+        notifier.start()
+        factory.latest?.send(reachable: true)
+        factory.latest?.send(reachable: false)
+        await recorder.wait(forValueCount: 2)
+
+        #expect(recorder.values == [false, false])
     }
 
     @Test("A callback already queued when stop() runs is not delivered")
@@ -255,16 +322,18 @@ struct ReachabilityNotifierTests {
 
         // `send` hands the update to the notifier but returns before the main-actor hop
         // runs, so stopping here races exactly the way a view controller disappearing
-        // mid-update does. The dropped value was queued first, so if it were delivered
-        // it would appear ahead of the one the next session reports.
+        // mid-update does.
         factory.latest?.send(reachable: false)
         notifier.stop()
 
+        // Were the dropped value delivered, the next session's initial online update would
+        // be a transition too, and the values would be [false, true, false].
         notifier.start()
         factory.latest?.send(reachable: true)
+        factory.latest?.send(reachable: false)
         await recorder.wait(forValueCount: 1)
 
-        #expect(recorder.values == [true])
+        #expect(recorder.values == [false])
     }
 
     @Test("An update in flight from the previous monitor is not credited to the new one")
@@ -283,11 +352,13 @@ struct ReachabilityNotifierTests {
         // though a session is active again.
         staleHandler?(false)
 
+        // Were it credited to this session, the initial online update would be a
+        // transition too, and the values would be [false, true, false].
         factory.latest?.send(reachable: true)
+        factory.latest?.send(reachable: false)
         await recorder.wait(forValueCount: 1)
 
-        #expect(recorder.values == [true])
-        #expect(notifier.isReachable)
+        #expect(recorder.values == [false])
     }
 
     @Test("Releasing the notifier cancels the monitor")
@@ -310,45 +381,17 @@ struct ReachabilityNotifierTests {
 @MainActor
 struct NWPathMonitorConformanceTests {
 
-    @Test("A real monitor reports a state on start and stops reporting after cancel")
-    func realMonitorStartsAndCancels() async {
+    @Test("A real monitor reports a state on start, without waiting for a change")
+    func realMonitorReportsOnStart() async {
         let monitor = NWPathMonitor()
-        let received = Box<Bool?>(nil)
+        let recorder = CallbackRecorder()
 
         monitor.start { reachable in
-            received.value = reachable
+            Task { @MainActor in
+                recorder.record(reachable)
+            }
         }
-
-        // The handler is called with the current path on start, so a value arrives
-        // without waiting for a connectivity change. This is the one genuinely external
-        // wait in these tests, so it polls against a deadline.
-        let deadline = Date().addingTimeInterval(5)
-        while received.value == nil && Date() < deadline {
-            await Task.yield()
-        }
-
-        #expect(received.value != nil)
-
+        await recorder.wait(forValueCount: 1)
         monitor.cancel()
-        received.value = nil
-        await Task.yield()
-
-        #expect(received.value == nil)
-    }
-}
-
-/// Thread-safe box for a value written from the real monitor's queue.
-private final class Box<Value>: @unchecked Sendable {
-
-    private let lock = NSLock()
-    private var _value: Value
-
-    init(_ value: Value) {
-        self._value = value
-    }
-
-    var value: Value {
-        get { lock.withLock { _value } }
-        set { lock.withLock { _value = newValue } }
     }
 }

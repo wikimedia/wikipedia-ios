@@ -167,6 +167,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         super.viewDidAppear(animated)
         startMonitoringReachabilityIfNeeded()
         showOfflineEmptyViewIfNeeded()
+        loadEmptyFeedIfNeeded()
         imageScaleTransitionView = nil
         detailTransitionSourceRect = nil
         logFeedImpressionAfterDelay()
@@ -469,7 +470,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
     lazy var reachabilityNotifier: ReachabilityNotifier = {
         let notifier = ReachabilityNotifier { [weak self] reachable in
             if reachable {
-                self?.updateFeedSources(userInitiated: false)
+                self?.loadFeedOrRetryAfterCurrentLoad()
             } else {
                 self?.showOfflineEmptyViewIfNeeded()
             }
@@ -511,6 +512,40 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         wmf_showEmptyView(of: .noFeed, frame: view.bounds)
     }
 
+    private var didLoadEmptyFeedOnAppearance = false
+
+    /// Loads an empty feed when it appears, because the notifier does not report a session that
+    /// starts online. After the first time, this only loads a feed that still shows the offline
+    /// empty view, so that a feed that stays empty does not refresh on every appearance.
+    private func loadEmptyFeedIfNeeded() {
+        guard numberOfSectionsInExploreFeed == 0,
+              !didLoadEmptyFeedOnAppearance || wmf_isShowingEmptyView() else {
+            return
+        }
+        didLoadEmptyFeedOnAppearance = true
+        loadFeedOrRetryAfterCurrentLoad()
+    }
+
+    private var shouldRetryEmptyFeedAfterLoad = false
+
+    /// `updateFeedSources` ignores a request during another load. That load may have started
+    /// offline and fail, so retry once after it if the feed is still empty.
+    private func loadFeedOrRetryAfterCurrentLoad() {
+        guard !isLoadingNewContent else {
+            shouldRetryEmptyFeedAfterLoad = true
+            return
+        }
+        updateFeedSources(userInitiated: false)
+    }
+
+    private func retryEmptyFeedAfterLoadIfNeeded() {
+        let shouldRetry = shouldRetryEmptyFeedAfterLoad && numberOfSectionsInExploreFeed == 0
+        shouldRetryEmptyFeedAfterLoad = false
+        if shouldRetry {
+            updateFeedSources(userInitiated: false)
+        }
+    }
+
     var isLoadingNewContent = false
 
     @objc(updateFeedSourcesWithDate:userInitiated:completion:)
@@ -536,6 +571,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
                     self.showOfflineEmptyViewIfNeeded()
                 }
                 completion()
+                self.retryEmptyFeedAfterLoadIfNeeded()
             }
         }
     }

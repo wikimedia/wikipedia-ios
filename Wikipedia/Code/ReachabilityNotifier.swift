@@ -49,9 +49,10 @@ public final class ReachabilityNotifier {
     /// monitor is never credited to the current session.
     private var generation: UInt64 = 0
 
-    /// `nil` until the current session reports. That makes `isReachable` optimistic at
-    /// the start of every session, and makes a session's first update always differ
-    /// from the stored value, so it is delivered even when it matches the last session.
+    /// The last state the current session reported, or `nil` if it has not reported yet.
+    ///
+    /// `start()` resets it and `nil` counts as online, so each session starts optimistic
+    /// instead of reusing the state of the last one. `stop()` keeps it.
     private var lastReachable: Bool?
 
     /// Whether the device has a usable route to the network.
@@ -64,8 +65,9 @@ public final class ReachabilityNotifier {
         lastReachable ?? true
     }
 
-    /// - Parameter callback: Called with the new state, once after each `start()` and
-    ///   thereafter only when the state actually changes.
+    /// - Parameter callback: Called with the new state when it changes. Each session is
+    ///   assumed to start online: if it does, there is no initial call, and if it starts
+    ///   offline, the callback gets `false` shortly after `start()`.
     public convenience init(callback: @escaping (Bool) -> Void) {
         self.init(makeMonitor: { NWPathMonitor() }, callback: callback)
     }
@@ -116,11 +118,17 @@ public final class ReachabilityNotifier {
     }
 
     private func handle(_ reachable: Bool, generation: UInt64) {
-        guard generation == self.generation, lastReachable != reachable else {
+        guard generation == self.generation else {
             return
         }
 
+        let previous = lastReachable ?? true
         lastReachable = reachable
+
+        guard reachable != previous else {
+            return
+        }
+
         callback(reachable)
     }
 }

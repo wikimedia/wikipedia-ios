@@ -139,7 +139,7 @@ final class WatchlistFlowCoordinator: NSObject {
             if reachable {
                 WMFToastManager.sharedInstance.dismissCurrentToast()
             } else {
-                WMFToastManager.sharedInstance.showToast(CommonStrings.noInternetConnection, sticky: true, dismissPreviousToasts: true)
+                WMFToastManager.sharedInstance.showToast(CommonStrings.noInternetConnection, sticky: false, dismissPreviousToasts: true)
             }
         }
 
