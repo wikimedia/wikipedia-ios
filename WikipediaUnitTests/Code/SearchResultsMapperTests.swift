@@ -112,28 +112,14 @@ struct SearchResultsMapperTests {
     }
 
     @Test
-    func theSnippetBecomesThePlainTextExtractWithItsSection() throws {
+    func resultsWithoutAnExtractAskForTheSummaryExtract() throws {
         let mapper = SearchResultsMapper(siteURL: englishSiteURL, redirectMappings: [])
 
-        let result = try #require(mapper.searchResult(from: makeResult(title: "Cat", snippet: "The <span class=\"searchmatch\">cat</span> &amp; dog", sectionTitle: "Behavior")))
+        let result = try #require(mapper.searchResult(from: makeResult(title: "Cat")))
 
-        #expect(result.extract == "The cat & dog")
-        #expect(result.sectionTitle == "Behavior")
-        #expect(!result.needsSummaryExtract)
-    }
-
-    @Test
-    func resultsWithoutASnippetAskForTheSummaryExtract() throws {
-        let mapper = SearchResultsMapper(siteURL: englishSiteURL, redirectMappings: [])
-
-        let prefix = try #require(mapper.searchResult(from: makeResult(title: "Cat")))
-        let empty = try #require(mapper.searchResult(from: makeResult(title: "Dog", snippet: " ", sectionTitle: "Behavior")))
-
-        for result in [prefix, empty] {
-            #expect(result.extract == nil)
-            #expect(result.sectionTitle == nil)
-            #expect(result.needsSummaryExtract)
-        }
+        #expect(result.extract == nil)
+        #expect(result.sectionTitle == nil)
+        #expect(result.needsSummaryExtract)
     }
 
     @Test
@@ -145,7 +131,7 @@ struct SearchResultsMapperTests {
         #expect(mapper.project == .wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-hans")))
     }
 
-    private func makeResult(title: String?, displayTitle: String? = nil, displayTitleHTML: String? = nil, wikidataDescription: String? = nil, thumbnailURL: URL? = nil, location: CLLocation? = nil, snippet: String? = nil, sectionTitle: String? = nil) -> MWKSearchResult {
-        MWKSearchResult(articleID: 1, revID: 1, title: title, displayTitle: displayTitle, displayTitleHTML: displayTitleHTML, wikidataDescription: wikidataDescription, extract: nil, thumbnailURL: thumbnailURL, index: nil, titleNamespace: nil, location: location, snippet: snippet, sectionTitle: sectionTitle)
+    private func makeResult(title: String?, displayTitle: String? = nil, displayTitleHTML: String? = nil, wikidataDescription: String? = nil, thumbnailURL: URL? = nil, location: CLLocation? = nil) -> MWKSearchResult {
+        MWKSearchResult(articleID: 1, revID: 1, title: title, displayTitle: displayTitle, displayTitleHTML: displayTitleHTML, wikidataDescription: wikidataDescription, extract: nil, thumbnailURL: thumbnailURL, index: nil, titleNamespace: nil, location: location)
     }
 }

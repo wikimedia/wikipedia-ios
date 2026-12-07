@@ -71,11 +71,10 @@ extension SearchResultsLoader {
         let fullText: WMFSearchResults?
     }
 
-    /// - Parameter includesSnippets: Asks the full text search for the snippet and section title of each article, for the rows that show them.
-    func fetchRawResults(for searchTerm: String, siteURL: URL, resultLimit: UInt, fullTextSearchThreshold: Int, includesSnippets: Bool = false) async throws -> RawOutcome {
+    func fetchRawResults(for searchTerm: String, siteURL: URL, resultLimit: UInt, fullTextSearchThreshold: Int) async throws -> RawOutcome {
         let prefixResults: WMFSearchResults
         do {
-            prefixResults = try await fetcher.fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, includesSnippets: includesSnippets)
+            prefixResults = try await fetcher.fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit)
         } catch let error as CancellationError {
             throw error
         } catch {
@@ -90,7 +89,7 @@ extension SearchResultsLoader {
         try Task.checkCancellation()
 
         do {
-            let fullTextResults = try await fetcher.fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, fullTextSearch: true, appendToPreviousResults: nil, includesSnippets: includesSnippets)
+            let fullTextResults = try await fetcher.fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, fullTextSearch: true, appendToPreviousResults: nil)
             return RawOutcome(prefix: prefixResults, fullText: fullTextResults)
         } catch let error as CancellationError {
             throw error
@@ -104,12 +103,12 @@ extension SearchResultsLoader {
 }
 
 extension WMFSearchFetcher {
-    func fetchArticles(forSearchTerm searchTerm: String, siteURL: URL, resultLimit: UInt, fullTextSearch: Bool = false, appendToPreviousResults previousResults: WMFSearchResults? = nil, includesSnippets: Bool = false) async throws -> WMFSearchResults {
+    func fetchArticles(forSearchTerm searchTerm: String, siteURL: URL, resultLimit: UInt, fullTextSearch: Bool = false, appendToPreviousResults previousResults: WMFSearchResults? = nil) async throws -> WMFSearchResults {
         try Task.checkCancellation()
         return try await withTaskCancellationHandler {
             do {
                 return try await withCheckedThrowingContinuation { continuation in
-                    fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, fullTextSearch: fullTextSearch, appendToPreviousResults: previousResults, includesSnippets: includesSnippets, failure: { error in
+                    fetchArticles(forSearchTerm: searchTerm, siteURL: siteURL, resultLimit: resultLimit, fullTextSearch: fullTextSearch, appendToPreviousResults: previousResults, failure: { error in
                         continuation.resume(throwing: error)
                     }, success: { results in
                         continuation.resume(returning: results)
@@ -238,7 +237,7 @@ struct SemanticSearchInterleavedLoader {
                 prefix: rawLexical?.prefix.prefixSearchID,
                 fullText: rawLexical?.fullText?.fullTextSearchID,
                 semantic: semanticAnswered?.searchID),
-            // A page in both lists keeps the prefix result, as the list does. It has no snippet, so its card loads the summary extract.
+            // A page in both lists keeps the prefix result, as the list does.
             lexicalResultsByPageID: Dictionary(lexicalResults.map { ($0.articleID, $0) }, uniquingKeysWith: { first, _ in first }),
             semanticResultsByPageID: Dictionary(semanticResults.map { ($0.pageID, $0) }, uniquingKeysWith: { first, _ in first }),
             redirectMappings: redirectMappings)

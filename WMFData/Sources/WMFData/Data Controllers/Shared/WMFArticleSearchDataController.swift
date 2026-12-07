@@ -77,8 +77,7 @@ public actor WMFArticleSearchDataController {
     ///   - limit: The maximum number of results.
     ///   - fullText: `true` runs a full text search. `false` runs a title prefix search.
     ///   - thumbnailWidth: The width of the thumbnail images in the result.
-    ///   - includesSnippets: Asks a full text search for the snippet of each page and the title of the section it comes from. Only a caller that shows them passes true. A title prefix search cannot give either, so its results have a nil `snippet` and `sectionTitle`.
-    public func searchPages(term: String, project: WMFProject, namespace: Int = 0, limit: Int, fullText: Bool, thumbnailWidth: Int = ImageUtils.listThumbnailWidth(), includesSnippets: Bool = false) async throws -> WMFArticleSearchResponse {
+    public func searchPages(term: String, project: WMFProject, namespace: Int = 0, limit: Int, fullText: Bool, thumbnailWidth: Int = ImageUtils.listThumbnailWidth()) async throws -> WMFArticleSearchResponse {
         switch project {
         case .wikipedia, .commons:
             break
@@ -116,7 +115,7 @@ public actor WMFArticleSearchDataController {
             parameters["gsrnamespace"] = namespaceString
             parameters["gsrwhat"] = "text"
             parameters["gsrinfo"] = ""
-            parameters["gsrprop"] = includesSnippets ? "redirecttitle|snippet|sectiontitle" : "redirecttitle"
+            parameters["gsrprop"] = "redirecttitle"
             parameters["gsroffset"] = "0"
             parameters["gsrlimit"] = limitString
         } else {
@@ -373,19 +372,12 @@ public struct WMFArticleSearchResult: Decodable, Sendable, Equatable {
     /// The plain text extract of the page.
     public let extract: String?
     public let coordinate: WMFArticleSearchCoordinate?
-    /// The snippet of a full text search, as HTML. The terms that matched are in `searchmatch` spans. Nil when
-    /// the request did not ask for it, or for a title prefix search. Empty when the API found nothing to show.
-    public let snippet: String?
-    /// The title of the section of the snippet. Nil or empty when the snippet is not from a section with a title.
-    public let sectionTitle: String?
 
     public init(pageID: Int, namespace: Int, title: String, displayTitle: String?, description: String?, index: Int?, thumbnail: WMFArticleSearchThumbnail?) {
         self.init(pageID: pageID, namespace: namespace, title: title, displayTitle: displayTitle, description: description, index: index, thumbnail: thumbnail, revisionID: nil, extract: nil, coordinate: nil)
     }
 
-    public init(pageID: Int, namespace: Int, title: String, displayTitle: String?, description: String?, index: Int?, thumbnail: WMFArticleSearchThumbnail?, revisionID: Int?, extract: String?, coordinate: WMFArticleSearchCoordinate?, snippet: String? = nil, sectionTitle: String? = nil) {
-        self.snippet = snippet
-        self.sectionTitle = sectionTitle
+    public init(pageID: Int, namespace: Int, title: String, displayTitle: String?, description: String?, index: Int?, thumbnail: WMFArticleSearchThumbnail?, revisionID: Int?, extract: String?, coordinate: WMFArticleSearchCoordinate?) {
         self.pageID = pageID
         self.namespace = namespace
         self.title = title
@@ -418,8 +410,6 @@ public struct WMFArticleSearchResult: Decodable, Sendable, Equatable {
         case revisions
         case extract
         case coordinates
-        case snippet
-        case sectionTitle = "sectiontitle"
     }
 
     private enum PagePropsKeys: String, CodingKey {
@@ -440,8 +430,6 @@ public struct WMFArticleSearchResult: Decodable, Sendable, Equatable {
         thumbnail = try container.decodeIfPresent(WMFArticleSearchThumbnail.self, forKey: .thumbnail)
         revisionID = try container.decodeIfPresent([Revision].self, forKey: .revisions)?.first?.revid
         coordinate = try container.decodeIfPresent([WMFArticleSearchCoordinate].self, forKey: .coordinates)?.first
-        snippet = try container.decodeIfPresent(String.self, forKey: .snippet)
-        sectionTitle = try container.decodeIfPresent(String.self, forKey: .sectionTitle)
 
         // The `inprop=displaytitle` and `ppprop=displaytitle` parameters put the display title in different places.
         if let displayTitle = try container.decodeIfPresent(String.self, forKey: .displayTitle) {
