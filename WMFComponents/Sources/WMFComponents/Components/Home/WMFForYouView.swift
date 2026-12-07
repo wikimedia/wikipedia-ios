@@ -741,7 +741,11 @@ private struct WMFForYouPageView: View {
             currentPage = lastViewedCardKey
         }
         .onChange(of: currentPage) { _, cardKey in
-            onViewCard(cardKey)
+            // A module off screen can change its card too, when its cards reload. That is not
+            // the card the reader looks at, so the feed does not remember it.
+            if isOnScreen {
+                onViewCard(cardKey)
+            }
             reportCardOnScreen()
         }
         // A VoiceOver flick moves focus, which is not the same as the carousel settling on a page.

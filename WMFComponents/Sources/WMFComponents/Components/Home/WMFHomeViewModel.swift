@@ -563,6 +563,9 @@ public final class WMFHomeViewModel: ObservableObject {
 
     /// True when Places saved a new location after the module on screen loaded.
     private var placesLocationDidChange = false
+    /// Set by the screen that shows the feed. A location that Places saves while the feed is on
+    /// screen (its search answered after the reader came back) loads at once.
+    public var isFeedOnScreen = false
 
     /// The last Places of interest module that loaded, and the language of its feed.
     private var lastPlacesOfInterest: (language: WMFLanguage, placesOfInterest: WMFForYouPlacesOfInterest?)?
@@ -908,9 +911,13 @@ public final class WMFHomeViewModel: ObservableObject {
     }
 
     /// Places saves its location on most moves of its map, while Home is off screen. A search for
-    /// each move would be wasted, so the module only waits for the feed to come back on screen.
+    /// each move would be wasted, so the module waits for the feed to come back on screen. A save
+    /// that arrives when the feed is already back loads at once.
     @objc private func handlePlacesLastLocationDidChange() {
         placesLocationDidChange = true
+        if isFeedOnScreen {
+            reloadPlacesOfInterestIfNeeded()
+        }
     }
 
     @objc private func handleForYouInterestsDidChange() {

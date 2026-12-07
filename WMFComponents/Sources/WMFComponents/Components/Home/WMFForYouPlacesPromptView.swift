@@ -37,15 +37,14 @@ struct WMFForYouPlacesPromptView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(viewModel.title)
                         .font(Font(WMFFont.for(.georgiaTitle1, sized: dynamicTypeSize)))
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($focusedKey, equals: Self.accessibilityFocusKey)
                     Text(viewModel.subtitle)
                         .font(Font(WMFFont.for(.body, sized: dynamicTypeSize)))
                 }
                 .foregroundStyle(Color(uiColor: theme.text))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .minimumScaleFactor(0.5)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($focusedKey, equals: Self.accessibilityFocusKey)
                 .layoutPriority(1)
 
                 goToPlacesButton
