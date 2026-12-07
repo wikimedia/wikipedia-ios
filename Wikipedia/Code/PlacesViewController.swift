@@ -1321,6 +1321,13 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
 
     // MARK: - Location Access
 
+    /// Asks for location access when the reader does not allow it and nothing else is on screen
+    /// over Places.
+    func promptForLocationAccessIfNeeded() {
+        guard !locationManager.isAuthorized, presentedViewController == nil, viewIfLoaded?.window != nil else { return }
+        promptForLocationAccess()
+    }
+
     func promptForLocationAccess() {
         let alert = UIAlertController(
             title: CommonStrings.localizedEnableLocationTitle,

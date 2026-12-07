@@ -228,7 +228,17 @@ public final class WMFForYouViewModel: ObservableObject {
         return pages
     }
 
-    static let placesReasonLabel = WMFLocalizedString("for-you-header-places-of-interest", value: "Places of interest", comment: "Header on a For You feed card showing an article about a place near the last location the reader viewed in the Places tab.")
+    static let placesReasonFormat = WMFLocalizedString("for-you-header-places-of-interest-distance", value: "%1$@ • Based on your location in Places", comment: "Header on a For You feed card showing an article about a place near the last location the reader viewed in the Places tab. %1$@ is replaced with the distance from that location to the place, for example \"1 km\".")
+
+    /// The header of a Places of interest card: the distance from the location in Places, then the
+    /// reason. Internal for tests.
+    static func placesHeaderLabel(distanceMeters: Double, locale: Locale = .current) -> WMFForYouHeaderLabel {
+        WMFForYouHeaderLabel(
+            symbol: .mappinAndEllipse,
+            format: placesReasonFormat,
+            highlight: MeasurementFormatter.wmfShortDistance(meters: distanceMeters, locale: locale)
+        )
+    }
 
     private static func makePlacesPage(from placesOfInterest: WMFForYouPlacesOfInterest?, excluding otherPages: [WMFForYouPageViewModel]) -> WMFForYouPageViewModel? {
         switch placesOfInterest {
@@ -240,8 +250,7 @@ public final class WMFForYouViewModel: ObservableObject {
             // An article that another module already shows is left out, as in the rest of the feed.
             let usedKeys = Set(otherPages.flatMap { $0.articleViewModels.map(\.cardUniqueKey) })
             let cards = places.compactMap { place -> WMFForYouArticleCardViewModel? in
-                let header = WMFForYouHeaderLabel(symbol: .mappinAndEllipse, format: placesReasonLabel, highlight: "")
-                let card = WMFForYouArticleCardViewModel(article: place.article, headerLabel: header, module: .placesOfInterest)
+                let card = WMFForYouArticleCardViewModel(article: place.article, headerLabel: placesHeaderLabel(distanceMeters: place.distanceMeters), module: .placesOfInterest)
                 return usedKeys.contains(card.cardUniqueKey) ? nil : card
             }
             guard !cards.isEmpty else { return nil }

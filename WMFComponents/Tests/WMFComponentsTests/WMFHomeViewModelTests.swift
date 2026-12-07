@@ -381,6 +381,43 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertTrue(promptShows)
     }
 
+    /// As on Android, a saved location in Places shows cards only with location access. When the
+    /// reader allows it, the module loads again the next time the feed comes back on screen.
+    func testPlacesOfInterestShowsCardsOnlyWithLocationPermission() async {
+        let burnaby = WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805)
+        let locationController = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
+        locationController.saveLastLocation(burnaby)
+        let json = "{\"batchcomplete\": true, \"query\": {\"pages\": [{\"pageid\": 1, \"ns\": 0, \"title\": \"Burnaby\", \"coordinates\": [{\"lat\": 49.25, \"lon\": -122.98, \"dist\": 0}]}]}}"
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: WMFMockJSONService(json: json)),
+            placesLocationDataController: locationController,
+            newForYouModulesAreEnabled: { true }
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        let permission = LocationPermissionStub()
+        vm.hasLocationPermission = { permission.isAllowed }
+        vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil
+        ))
+
+        vm.reloadPlacesOfInterest()
+        let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
+        XCTAssertTrue(promptShows, "A saved location is not enough without location access")
+
+        // Nothing changed: the module stays as it is.
+        vm.reloadPlacesOfInterestIfLocationPermissionChanged()
+        XCTAssertNotNil(vm.forYouViewModel?.pages.first?.locationPrompt)
+
+        permission.isAllowed = true
+        vm.reloadPlacesOfInterestIfLocationPermissionChanged()
+        let cardsShow = await waitUntil { vm.forYouViewModel?.pages.first?.articleViewModels.map(\.title) == ["Burnaby"] }
+        XCTAssertTrue(cardsShow)
+    }
+
     /// Without the developer setting for the new modules there is no module and no nearby search.
     func testPlacesOfInterestNeedsTheDeveloperSetting() async {
         let dataController = WMFHomeDataController(
@@ -1336,4 +1373,10 @@ private final class WMFSavedTitlesSpy {
     init(savedTitles: Set<String>) {
         self.savedTitles = savedTitles
     }
+}
+
+/// The location permission for a test, which the test changes while the view model reads it.
+@MainActor
+private final class LocationPermissionStub {
+    var isAllowed = false
 }

@@ -788,11 +788,15 @@ import Foundation
     /// The Places of interest module for the feed, or nil when it has nothing to show: there is a
     /// location but no article near it.
     ///
-    /// The module follows the last location in Places, not the device, so it needs no location
-    /// permission: a place the reader searched for is enough. Not part of `fetchForYou` and its
-    /// daily cache, because that location can change at any time.
-    public func fetchPlacesOfInterest(project: WMFProject, now: Date = Date()) async throws -> WMFForYouPlacesOfInterest? {
-        guard let location = placesLocationDataController.lastLocation() else {
+    /// As on Android, the module shows articles only when the reader allows location access and
+    /// Places has a saved location. Otherwise it shows the prompt to open Places. The articles are
+    /// near the last location in Places, not the device. Not part of `fetchForYou` and its daily
+    /// cache, because that location can change at any time.
+    ///
+    /// - Parameter hasLocationPermission: True when the reader allows the app to use their
+    ///   location. WMFData does not read it itself: the permission lives app-side.
+    public func fetchPlacesOfInterest(project: WMFProject, hasLocationPermission: Bool, now: Date = Date()) async throws -> WMFForYouPlacesOfInterest? {
+        guard hasLocationPermission, let location = placesLocationDataController.lastLocation() else {
             return .needsLocation
         }
 
@@ -1259,7 +1263,7 @@ public struct WMFForYouPlace: Sendable {
 }
 
 public enum WMFForYouPlacesOfInterest: Sendable {
-    /// Places has no saved location yet.
+    /// The reader does not allow location access, or Places has no saved location yet.
     case needsLocation
     /// Never empty.
     case places([WMFForYouPlace])

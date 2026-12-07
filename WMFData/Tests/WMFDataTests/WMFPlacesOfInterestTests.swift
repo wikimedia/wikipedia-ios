@@ -148,7 +148,20 @@ struct WMFPlacesOfInterestTests {
     func withoutASavedLocationTheModuleAsksForALocation() async throws {
         let controller = makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: nil)
 
-        let result = try await controller.fetchPlacesOfInterest(project: project)
+        let result = try await controller.fetchPlacesOfInterest(project: project, hasLocationPermission: true)
+
+        guard case .needsLocation = result else {
+            Issue.record("Expected needsLocation, got \(String(describing: result))")
+            return
+        }
+    }
+
+    /// As on Android: a saved location is not enough without location access.
+    @Test
+    func withoutLocationPermissionTheModuleAsksForALocation() async throws {
+        let controller = makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: burnaby)
+
+        let result = try await controller.fetchPlacesOfInterest(project: project, hasLocationPermission: false)
 
         guard case .needsLocation = result else {
             Issue.record("Expected needsLocation, got \(String(describing: result))")
@@ -160,7 +173,7 @@ struct WMFPlacesOfInterestTests {
     func withNoNearbyArticlesTheModuleIsHidden() async throws {
         let controller = makeHomeDataController(json: geosearchJSON([], at: burnaby), location: burnaby)
 
-        let result = try await controller.fetchPlacesOfInterest(project: project)
+        let result = try await controller.fetchPlacesOfInterest(project: project, hasLocationPermission: true)
 
         #expect(result == nil)
     }
@@ -169,7 +182,7 @@ struct WMFPlacesOfInterestTests {
     func withNearbyArticlesTheModuleShowsThem() async throws {
         let controller = makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: burnaby)
 
-        let result = try await controller.fetchPlacesOfInterest(project: project)
+        let result = try await controller.fetchPlacesOfInterest(project: project, hasLocationPermission: true)
 
         guard case .places(let places) = result else {
             Issue.record("Expected places, got \(String(describing: result))")

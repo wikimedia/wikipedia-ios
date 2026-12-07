@@ -1699,6 +1699,22 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         currentTabNavigationController?.popToRootViewController(animated: animated)
     }
 
+    /// Switches to the Places tab, and asks for location access when the reader does not allow
+    /// it. The Places of interest module of the For You feed needs that access. Places asks by
+    /// itself only the first time it appears, so a reader who said no then can still allow it
+    /// from the module's "Go to Places" button.
+    func switchToPlacesTabAskingForLocationAccess(animated: Bool) {
+        // On its first appearance Places asks by itself. A second question would stack on it.
+        let placesAsksByItself = !UserDefaults.standard.wmf_placesDidPromptForLocationAuthorization()
+        switchToPlacesTab(animated: animated)
+        guard !placesAsksByItself,
+              let placesViewController = currentTabNavigationController?.viewControllers.first as? PlacesViewController else { return }
+        // On the next turn of the main run loop, when Places is on screen and can present.
+        Task { @MainActor [weak placesViewController] in
+            placesViewController?.promptForLocationAccessIfNeeded()
+        }
+    }
+
     // MARK: - App Shortcuts
 
     private func showRandomArticleFromShortcut(animated: Bool) {

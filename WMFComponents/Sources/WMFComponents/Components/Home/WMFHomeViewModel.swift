@@ -551,10 +551,17 @@ public final class WMFHomeViewModel: ObservableObject {
 
     private var placesLoadTask: Task<Void, Never>?
 
+    /// True when the reader allows the app to use their location. The coordinator sets it, because
+    /// the permission lives app-side.
+    public var hasLocationPermission: @MainActor @Sendable () -> Bool = { false }
+
+    /// The permission that the module on screen was loaded with. Nil while the module is off.
+    private var placesLocationPermission: Bool?
+
     /// The Places of interest module for the feed. A failure hides the module, as on Android: the
     /// rest of the feed still shows.
-    private func placesOfInterest(project: WMFProject) async -> WMFForYouPlacesOfInterest? {
-        try? await dataController.fetchPlacesOfInterest(project: project)
+    private func placesOfInterest(project: WMFProject, hasLocationPermission: Bool) async -> WMFForYouPlacesOfInterest? {
+        try? await dataController.fetchPlacesOfInterest(project: project, hasLocationPermission: hasLocationPermission)
     }
 
     /// Loads the Places of interest module into the feed on screen: after each load of the feed,
@@ -566,19 +573,30 @@ public final class WMFHomeViewModel: ObservableObject {
 
         // The reader turned the module off: no nearby search, and nothing of an old one stays.
         guard dataController.isForYouPlacesOfInterestVisible() else {
+            placesLocationPermission = nil
             forYouViewModel.setPlacesOfInterest(nil)
             return
         }
 
         let project = WMFProject.wikipedia(language)
+        let hasLocationPermission = hasLocationPermission()
+        placesLocationPermission = hasLocationPermission
         placesLoadTask = Task { [weak self] in
             guard let self else { return }
-            let places = await self.placesOfInterest(project: project)
+            let places = await self.placesOfInterest(project: project, hasLocationPermission: hasLocationPermission)
             // A feed of another language, or a newer load, replaced the feed in the meantime.
             guard !Task.isCancelled, let forYouViewModel = self.forYouViewModel, self.selectedLanguage == language else { return }
             forYouViewModel.setPlacesOfInterest(places)
             self.refreshSavedStates(where: { $0.module == .placesOfInterest })
         }
+    }
+
+    /// The reader can allow or deny location access in Places or in the Settings app while the
+    /// feed is loaded. Call this when the feed comes back on screen: the module loads again only
+    /// when the permission changed.
+    public func reloadPlacesOfInterestIfLocationPermissionChanged() {
+        guard let placesLocationPermission, hasLocationPermission() != placesLocationPermission else { return }
+        reloadPlacesOfInterest()
     }
 
     // MARK: - Community

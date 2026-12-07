@@ -116,17 +116,44 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
 
     // MARK: - Cards
 
-    func testPlaceCardsCarryThePlacesOfInterestLabelAndTheModule() throws {
+    func testPlaceCardsCarryTheirDistanceTheReasonAndTheModule() throws {
         let viewModel = makeViewModel(places: .places([place("Burnaby", meters: 1_000), place("Deer Lake", meters: 2_500)]))
 
         let page = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
         XCTAssertEqual(page.articleViewModels.map { $0.title }, ["Burnaby", "Deer Lake"])
-        for card in page.articleViewModels {
+        for (card, meters) in zip(page.articleViewModels, [1_000.0, 2_500]) {
             XCTAssertEqual(card.headerLabel.symbol, .mappinAndEllipse)
-            XCTAssertEqual(card.headerLabel.format, WMFForYouViewModel.placesReasonLabel)
-            XCTAssertEqual(card.headerLabel.accessibilityText, WMFForYouViewModel.placesReasonLabel, "No distance in the label")
+            XCTAssertEqual(card.headerLabel.format, WMFForYouViewModel.placesReasonFormat)
+            XCTAssertEqual(card.headerLabel.highlight, MeasurementFormatter.wmfShortDistance(meters: meters))
             XCTAssertEqual(card.module.loggingId, "PlacesOfInterestCard")
         }
+    }
+
+    func testThePlacesHeaderReadsAsTheDesign() {
+        let label = WMFForYouViewModel.placesHeaderLabel(distanceMeters: 1_000, locale: Locale(identifier: "en_CA"))
+        XCTAssertEqual(label.accessibilityText, "1 km • Based on your location in Places")
+    }
+
+    // MARK: - Distance
+
+    func testMetricDistancesUseMetersUnderAKilometer() {
+        let locale = Locale(identifier: "en_CA")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 80, locale: locale), "80 m")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 350.4, locale: locale), "350 m")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 999.7, locale: locale), "1 km", "Not 1,000 m")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 1_234, locale: locale), "1.2 km")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 9_999, locale: locale), "10 km")
+    }
+
+    func testDistancesUseMilesWhereTheLocaleDoes() {
+        let locale = Locale(identifier: "en_US")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 80, locale: locale), "262 ft")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 1_234, locale: locale), "0.8 mi")
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 4_567, locale: locale), "2.8 mi")
+    }
+
+    func testDistancesFollowTheLocaleDecimalSeparator() {
+        XCTAssertEqual(MeasurementFormatter.wmfShortDistance(meters: 1_234, locale: Locale(identifier: "de_DE")), "1,2 km")
     }
 
     func testAPlaceThatAnotherModuleShowsIsLeftOut() throws {

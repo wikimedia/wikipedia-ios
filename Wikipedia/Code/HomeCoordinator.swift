@@ -197,9 +197,12 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             guard let self, let articleURL = Self.articleURL(for: article) else { return }
             self.presentShareSheet(for: articleURL)
         }
+        viewModel.hasLocationPermission = {
+            LocationManagerFactory.coarseLocationManager().isAuthorized
+        }
         viewModel.didTapGoToPlaces = {
 #if !TEST
-            (UIApplication.shared.delegate as? AppDelegate)?.appViewController.switchToPlacesTab(animated: true)
+            (UIApplication.shared.delegate as? AppDelegate)?.appViewController.switchToPlacesTabAskingForLocationAccess(animated: true)
 #endif
         }
         viewModel.didTapForYouShuffle = { [weak self] article in
