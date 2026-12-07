@@ -74,6 +74,7 @@ struct WMFSearchResultRow: View {
         .padding(EdgeInsets(top: 10, leading: viewModel.horizontalPadding, bottom: 10, trailing: viewModel.horizontalPadding))
         .contentShape(Rectangle())
         .environment(\.layoutDirection, viewModel.isRightToLeft ? .rightToLeft : .leftToRight)
+        .typesettingLanguage(viewModel.typesettingLanguage)
         .task(id: result.thumbnailURL) {
             thumbnail = await viewModel.loadImage(url: result.thumbnailURL)
         }
