@@ -137,7 +137,7 @@ struct WMFHomeDataControllerSettingsTests {
     func theRandomModuleIsNotAvailableToTheControlGroup() {
         let controller = makeController(newForYouModulesAreEnabled: false)
 
-        #expect(controller.isForYouRandomAvailable() == false)
+        #expect(controller.areNewForYouModulesAvailable() == false)
         #expect(controller.forYouRandomIsOn() == true)
         #expect(controller.isForYouRandomVisible() == false)
     }
@@ -151,7 +151,7 @@ struct WMFHomeDataControllerSettingsTests {
         #expect(controller.isForYouPlacesOfInterestVisible() == false)
 
         let controlGroup = makeController(newForYouModulesAreEnabled: false)
-        #expect(controlGroup.isForYouPlacesOfInterestAvailable() == false)
+        #expect(controlGroup.areNewForYouModulesAvailable() == false)
         #expect(controlGroup.forYouPlacesOfInterestIsOn() == true)
         #expect(controlGroup.isForYouPlacesOfInterestVisible() == false)
     }
@@ -176,7 +176,7 @@ struct WMFHomeDataControllerSettingsTests {
     func theGamesModuleIsNotAvailableToTheControlGroup() {
         let controller = makeController(newForYouModulesAreEnabled: false)
 
-        #expect(controller.isForYouGamesAvailable() == false)
+        #expect(controller.areNewForYouModulesAvailable() == false)
         #expect(controller.forYouGamesIsOn() == true)
         #expect(controller.isForYouGamesVisible() == false)
     }

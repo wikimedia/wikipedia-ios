@@ -22,16 +22,9 @@ extension WMFContentGroupKind {
         [.relatedPages] + kindsReplacedByForYouModules
     }
 
+    /// Random is replaced by the Random article module, and the location kinds by Places of interest.
     private static var kindsReplacedByForYouModules: [WMFContentGroupKind] {
-        let homeDataController = WMFHomeDataController.shared
-        var kinds: [WMFContentGroupKind] = []
-        if homeDataController.isForYouRandomAvailable() {
-            kinds.append(.random)
-        }
-        if homeDataController.isForYouPlacesOfInterestAvailable() {
-            kinds += [.location, .locationPlaceholder]
-        }
-        return kinds
+        WMFHomeDataController.shared.areNewForYouModulesAvailable() ? [.random, .location, .locationPlaceholder] : []
     }
 
     var isInFeed: Bool {

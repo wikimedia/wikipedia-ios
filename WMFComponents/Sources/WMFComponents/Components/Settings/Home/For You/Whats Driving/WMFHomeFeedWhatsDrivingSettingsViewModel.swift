@@ -68,7 +68,7 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
         // The location drives only the Places of interest module, which is behind a developer
         // setting. Without it there is no row.
         var items = [yourInterests]
-        if homeDataController.isForYouPlacesOfInterestAvailable() {
+        if homeDataController.areNewForYouModulesAvailable() {
             items.append(yourLocation)
         }
         items += [readingHistory, languages]

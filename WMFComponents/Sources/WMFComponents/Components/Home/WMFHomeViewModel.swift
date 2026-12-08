@@ -595,8 +595,7 @@ public final class WMFHomeViewModel: ObservableObject {
 
         forYouLoadTask?.cancel()
         forYouLoadTask = nil
-        placesLoadTask?.cancel()
-        placesLoadTask = nil
+        placesLoader.cancel()
         isLoadingForYou = false
         forYouViewModel = nil
         forYouResponse = nil
@@ -651,71 +650,48 @@ public final class WMFHomeViewModel: ObservableObject {
 
     // MARK: - Places of interest
 
-    private var placesLoadTask: Task<Void, Never>?
+    private lazy var placesLoader = WMFForYouPlacesOfInterestLoader(dataController: dataController)
 
     /// True when the reader allows the app to use their location. The coordinator sets it, because
     /// the permission lives app-side.
-    public var hasLocationPermission: @MainActor @Sendable () -> Bool = { false }
+    public var hasLocationPermission: @MainActor @Sendable () -> Bool {
+        get { placesLoader.hasLocationPermission }
+        set { placesLoader.hasLocationPermission = newValue }
+    }
 
-    /// The permission that the module on screen was loaded with. Nil while the module is off.
-    private var placesLocationPermission: Bool?
+    /// The screen that shows the feed calls this when the feed comes on screen. The reader may
+    /// have picked a location in Places, or allowed or denied location access.
+    public func forYouFeedWillAppear() {
+        placesLoader.isFeedOnScreen = true
+        reloadPlacesOfInterestIfNeeded()
+    }
 
-    /// True when Places saved a new location after the module on screen loaded.
-    private var placesLocationDidChange = false
-    /// Set by the screen that shows the feed. A location that Places saves while the feed is on
-    /// screen (its search answered after the reader came back) loads at once.
-    public var isFeedOnScreen = false
+    public func forYouFeedDidDisappear() {
+        placesLoader.isFeedOnScreen = false
+    }
 
-    /// The last Places of interest module that loaded, and the language of its feed.
-    private var lastPlacesOfInterest: (language: WMFLanguage, placesOfInterest: WMFForYouPlacesOfInterest?)?
-
-    /// A new feed starts with the last Places of interest module of its language, and then
-    /// `reloadPlacesOfInterest` refreshes it. Without this the module would be gone until the
-    /// nearby search answers: the reader on it would be moved, and a feed of Places only would
-    /// look empty for a moment. Internal for tests.
+    /// The module a new feed starts with: the last one of its language. Internal for tests.
     func placesOfInterestForNewFeed() -> WMFForYouPlacesOfInterest? {
-        guard let lastPlacesOfInterest, lastPlacesOfInterest.language == selectedLanguage else { return nil }
-        return lastPlacesOfInterest.placesOfInterest
+        placesLoader.placesOfInterestForNewFeed(language: selectedLanguage)
     }
 
     /// Loads the Places of interest module into the feed on screen: after each load of the feed,
     /// and when the feed comes back on screen after the location in Places or the location
     /// permission changed. The rest of the feed stays.
     public func reloadPlacesOfInterest() {
-        guard let forYouViewModel, let language = selectedLanguage else { return }
-        placesLoadTask?.cancel()
-        placesLoadTask = nil
-
-        // The reader turned the module off: no nearby search, and nothing of an old one stays.
-        guard dataController.isForYouPlacesOfInterestVisible() else {
-            placesLocationPermission = nil
-            lastPlacesOfInterest = nil
-            forYouViewModel.setPlacesOfInterest(nil)
-            return
-        }
-
-        placesLocationDidChange = false
-        let project = WMFProject.wikipedia(language)
-        let hasLocationPermission = hasLocationPermission()
-        placesLocationPermission = hasLocationPermission
-        let dataController = dataController
-        placesLoadTask = Task { [weak self] in
-            // A failure hides the module, as on Android: the rest of the feed still shows.
-            let places = try? await dataController.fetchPlacesOfInterest(project: project, hasLocationPermission: hasLocationPermission)
-            // A feed of another language, or a newer load, replaced the feed in the meantime.
-            guard let self, !Task.isCancelled, let forYouViewModel = self.forYouViewModel, self.selectedLanguage == language else { return }
+        guard forYouViewModel != nil, let language = selectedLanguage else { return }
+        placesLoader.load(language: language) { [weak self] places in
+            // A feed of another language replaced the feed in the meantime.
+            guard let self, let forYouViewModel = self.forYouViewModel, self.selectedLanguage == language else { return }
             forYouViewModel.setPlacesOfInterest(places)
-            self.lastPlacesOfInterest = (language, places)
             self.refreshSavedStates(where: { $0.module == .placesOfInterest })
         }
     }
 
-    /// Call this when the feed comes back on screen. The module loads again only when the reader
-    /// picked a new location in Places, or allowed or denied location access there or in the
-    /// Settings app.
+    /// The module loads again only when the reader picked a new location in Places, or allowed or
+    /// denied location access there or in the Settings app.
     public func reloadPlacesOfInterestIfNeeded() {
-        guard let placesLocationPermission,
-              placesLocationDidChange || hasLocationPermission() != placesLocationPermission else { return }
+        guard placesLoader.needsReload else { return }
         reloadPlacesOfInterest()
     }
 
@@ -1020,8 +996,8 @@ public final class WMFHomeViewModel: ObservableObject {
     /// each move would be wasted, so the module waits for the feed to come back on screen. A save
     /// that arrives when the feed is already back loads at once.
     @objc private func handlePlacesLastLocationDidChange() {
-        placesLocationDidChange = true
-        if isFeedOnScreen {
+        placesLoader.placesLocationDidChange()
+        if placesLoader.isFeedOnScreen {
             reloadPlacesOfInterestIfNeeded()
         }
     }

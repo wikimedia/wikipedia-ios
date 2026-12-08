@@ -230,9 +230,10 @@ import Foundation
         NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
     }
 
-    /// True when the Places of interest module is part of the reader's feed: the developer setting
-    /// for the new For You modules is on. Without it there is no module and no setting for it.
-    public nonisolated func isForYouPlacesOfInterestAvailable() -> Bool {
+    /// True when the For You modules that are not released yet (Places of interest, Random and
+    /// Games) are part of the reader's feed: the developer setting for them is on. Without it there
+    /// are no such modules and no settings for them.
+    public nonisolated func areNewForYouModulesAvailable() -> Bool {
         newForYouModulesAreEnabled()
     }
 
@@ -243,18 +244,12 @@ import Foundation
     /// Whether the feed shows the Places of interest module: it is available to the reader and on
     /// in settings.
     public nonisolated func isForYouPlacesOfInterestVisible() -> Bool {
-        isForYouPlacesOfInterestAvailable() && forYouPlacesOfInterestIsOn()
+        areNewForYouModulesAvailable() && forYouPlacesOfInterestIsOn()
     }
 
     public nonisolated func setForYouPlacesOfInterestIsOn(_ newValue: Bool) {
         try? userDefaultsStore?.save(key: WMFUserDefaultsKey.homeFeedForYouPlacesOfInterestIsOn.rawValue, value: newValue)
         NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
-    }
-
-    /// True when the Random article module is part of the reader's feed: the developer setting
-    /// for the new For You modules is on. Without it there is no module and no setting for it.
-    public nonisolated func isForYouRandomAvailable() -> Bool {
-        newForYouModulesAreEnabled()
     }
 
     /// The setting for the Random article module. Hiding the module from its card menu does not
@@ -284,7 +279,7 @@ import Foundation
     /// Whether the feed shows the Random article module: it is available to the reader, it is on
     /// in settings, and the reader did not hide it today.
     public nonisolated func isForYouRandomVisible(now: Date = Date()) -> Bool {
-        isForYouRandomAvailable() && forYouRandomIsOn() && !isForYouRandomHiddenToday(now: now)
+        areNewForYouModulesAvailable() && forYouRandomIsOn() && !isForYouRandomHiddenToday(now: now)
     }
 
     private nonisolated func isForYouRandomHiddenToday(now: Date) -> Bool {
@@ -296,12 +291,6 @@ import Foundation
 
     // MARK: - Settings: Games module
 
-    /// True when the Games module is part of the reader's feed: the developer setting for the new
-    /// For You modules is on.
-    public nonisolated func isForYouGamesAvailable() -> Bool {
-        newForYouModulesAreEnabled()
-    }
-
     public nonisolated func forYouGamesIsOn() -> Bool {
         return (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.homeFeedForYouGamesIsOn.rawValue)) ?? true
     }
@@ -312,7 +301,7 @@ import Foundation
     }
 
     public nonisolated func isForYouGamesVisible() -> Bool {
-        isForYouGamesAvailable() && forYouGamesIsOn()
+        areNewForYouModulesAvailable() && forYouGamesIsOn()
     }
 
     /// The card of the Games module: the first question of the day's "Which came first?" game and
@@ -878,10 +867,10 @@ import Foundation
 
         return dailySeedOrder(unique, project: project, now: now, key: { $0.result.title })
             .prefix(placesOfInterestCardCount)
-            .map { result, place in
+            .map { result, coordinate in
                 WMFForYouPlace(
                     article: WMFForYouArticle(title: result.title, project: project, description: result.description, thumbnailURL: result.thumbnail?.url),
-                    distanceMeters: location.distance(to: place)
+                    distanceMeters: location.distance(to: coordinate)
                 )
             }
             .sorted { $0.distanceMeters < $1.distanceMeters }
@@ -916,7 +905,7 @@ import Foundation
     /// - Returns: nil when the module is off in settings, or when there is no article for today and
     ///   the fetch fails. The rest of the feed must not fail because of this module.
     private func fetchForYouRandomArticle(project: WMFProject, replacingToday: Bool) async -> WMFForYouArticle? {
-        guard isForYouRandomAvailable(), forYouRandomIsOn() else { return nil }
+        guard areNewForYouModulesAvailable(), forYouRandomIsOn() else { return nil }
 
         let todaysArticle = cachedRandomArticle(for: project)
         if !replacingToday {
@@ -932,7 +921,7 @@ import Foundation
     /// it is cached. Otherwise nil, and a fetch runs that posts `forYouRandomArticleDidLoad` when
     /// it caches the article.
     private func todaysRandomArticleOrStartFetch(project: WMFProject) -> WMFForYouArticle? {
-        guard isForYouRandomAvailable(), forYouRandomIsOn() else { return nil }
+        guard areNewForYouModulesAvailable(), forYouRandomIsOn() else { return nil }
         if let todaysArticle = cachedRandomArticle(for: project) { return todaysArticle }
 
         if randomArticleFetches[project] != nil {
