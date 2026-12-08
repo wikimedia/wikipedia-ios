@@ -1116,6 +1116,31 @@ final class WMFHomeViewModelTests: XCTestCase {
         }
     }
 
+    /// The reader changes the language during a pull to refresh. The feed that arrives belongs to
+    /// the old language: it must not show, and its latency must not be logged.
+    func testARefreshFinishingAfterALanguageChangeIsDropped() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+            vm.logForYouLatency = { logged.append($0) }
+            // On Community, the language change itself starts no For You load.
+            vm.selectedTab = .community
+
+            let refresh = Task { await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0) }
+            while !vm.isRefreshingForYou {
+                await Task.yield()
+            }
+            vm.selectedLanguage = WMFLanguage(languageCode: "es", languageVariantCode: nil)
+            await refresh.value
+
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertNil(vm.forYouFeedError)
+            XCTAssertTrue(logged.isEmpty)
+            let stopped = await waitUntil { !vm.isRefreshingForYou }
+            XCTAssertTrue(stopped)
+        }
+    }
+
     /// A failed fetch shows no feed, so there is no latency to log.
     func testAFailedLoadLogsNoLatency() async {
         await fixture.withConfiguredEnvironment(configure: removeCoreDataStore) {

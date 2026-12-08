@@ -438,12 +438,16 @@ public final class WMFHomeViewModel: ObservableObject {
 
         do {
             let response = try await dataController.fetchForYou(project: project, policy: policy)
-            self.forYouViewModel = WMFForYouViewModel(response: response)
-            self.forYouFeedError = nil
-            self.refreshSavedStates()
-            self.logLatency(of: response)
+            if selectedLanguage == language {
+                self.forYouViewModel = WMFForYouViewModel(response: response)
+                self.forYouFeedError = nil
+                self.refreshSavedStates()
+                self.logLatency(of: response)
+            }
         } catch {
-            self.forYouFeedError = error
+            if selectedLanguage == language {
+                self.forYouFeedError = error
+            }
         }
 
         let remaining = minimumIndicatorDuration - Date().timeIntervalSince(start)
