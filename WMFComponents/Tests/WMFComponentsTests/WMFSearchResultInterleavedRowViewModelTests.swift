@@ -251,22 +251,15 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         XCTAssertEqual(String(viewModel.accessibilityText.characters), "Chat")
     }
 
-    func testTheSectionLineShowsOnlyWithAnExtract() {
-        XCTAssertTrue(makeViewModel(result: makeResult(snippet: "Le chat est un félin.")).showsSectionRow)
-        XCTAssertTrue(makeViewModel(result: makeResult(snippet: "Le chat est un félin.", sectionTitle: "Vision")).showsSectionRow)
+    func testTheSectionLineAndReadInArticleShowOnlyWithAnExtract() {
+        XCTAssertTrue(makeViewModel(result: makeResult(snippet: "Le chat est un félin.")).hasExtract)
+        XCTAssertTrue(makeViewModel(result: makeResult(snippet: "Le chat est un félin.", sectionTitle: "Vision")).hasExtract)
     }
 
-    func testAnEmptyLeadHasNoSectionLine() {
-        XCTAssertFalse(makeViewModel(result: makeResult(snippet: nil)).showsSectionRow)
-        XCTAssertFalse(makeViewModel(result: makeResult(snippet: "")).showsSectionRow)
-        XCTAssertFalse(makeViewModel(result: makeResult(snippet: " \n ")).showsSectionRow)
-    }
-
-    func testReadInArticleShowsOnlyWithAnExtract() {
-        XCTAssertTrue(makeViewModel(result: makeResult(snippet: "Le chat est un félin.")).showsReadInArticle)
-        XCTAssertFalse(makeViewModel(result: makeResult(snippet: nil)).showsReadInArticle)
-        XCTAssertFalse(makeViewModel(result: makeResult(snippet: "")).showsReadInArticle)
-        XCTAssertFalse(makeViewModel(result: makeResult(snippet: " \n ")).showsReadInArticle)
+    func testAnEmptyLeadHasNoSectionLineOrReadInArticle() {
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: nil)).hasExtract)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: "")).hasExtract)
+        XCTAssertFalse(makeViewModel(result: makeResult(snippet: " \n ")).hasExtract)
     }
 
     // MARK: - Summary extract
@@ -279,13 +272,12 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
 
     func testResultWithoutExtractShowsTheSummaryExtractAsTheLead() async {
         let viewModel = makeViewModel(result: makeResult(needsSummaryExtract: true), summaryProvider: { [self] _, _ in await summary(extract: "Le chat est un félin.") })
-        XCTAssertFalse(viewModel.showsSectionRow, "Nothing to show until the summary arrives")
+        XCTAssertFalse(viewModel.hasExtract, "Nothing to show until the summary arrives")
 
         await viewModel.loadSummaryExtract()
 
         XCTAssertEqual(viewModel.displayedExtract, "Le chat est un félin.")
-        XCTAssertTrue(viewModel.showsSectionRow)
-        XCTAssertTrue(viewModel.showsReadInArticle)
+        XCTAssertTrue(viewModel.hasExtract)
         XCTAssertEqual(viewModel.displayedSectionTitle, "Lead")
     }
 
@@ -303,11 +295,11 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         let empty = makeViewModel(result: makeResult(needsSummaryExtract: true), summaryProvider: { [self] _, _ in await summary(extract: "  ") })
         await empty.loadSummaryExtract()
         XCTAssertNil(empty.displayedExtract)
-        XCTAssertFalse(empty.showsSectionRow)
+        XCTAssertFalse(empty.hasExtract)
 
         let missing = makeViewModel(result: makeResult(needsSummaryExtract: true), summaryProvider: { [self] _, _ in await summary(extract: nil) })
         await missing.loadSummaryExtract()
-        XCTAssertFalse(missing.showsReadInArticle)
+        XCTAssertFalse(missing.hasExtract)
 
         let failed = makeViewModel(result: makeResult(needsSummaryExtract: true))
         await failed.loadSummaryExtract()

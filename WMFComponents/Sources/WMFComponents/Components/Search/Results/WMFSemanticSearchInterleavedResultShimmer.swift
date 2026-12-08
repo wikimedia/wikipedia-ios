@@ -12,7 +12,6 @@ struct WMFSemanticSearchInterleavedResultShimmer: View {
     let accessibilityLabel: String
 
     private static let cardCount = 4
-    private static let thumbnailSize: CGFloat = 52
 
     @ScaledMetric(relativeTo: .subheadline) private var lineHeight: CGFloat = 14
 
@@ -46,7 +45,7 @@ struct WMFSemanticSearchInterleavedResultShimmer: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 WMFShimmerView()
-                    .frame(width: Self.thumbnailSize, height: Self.thumbnailSize)
+                    .frame(width: WMFSearchResultInterleavedCard.thumbnailSize, height: WMFSearchResultInterleavedCard.thumbnailSize)
             }
             divider
             WMFShimmerTextLines()

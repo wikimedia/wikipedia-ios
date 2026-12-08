@@ -20,7 +20,8 @@ struct WMFSearchResultInterleavedCard: View {
     @ScaledMetric(relativeTo: .caption) private var attributionPlaceholderHeight: CGFloat = 14
     @ScaledMetric(relativeTo: .caption) private var attributionPlaceholderWidth: CGFloat = 180
 
-    private static let thumbnailSize: CGFloat = 52
+    /// Also the size of the thumbnail placeholder of the loading list, so the two stay the same.
+    static let thumbnailSize: CGFloat = 52
     private static let extractLineLimit = 8
 
     private var theme: WMFTheme {
@@ -38,7 +39,7 @@ struct WMFSearchResultInterleavedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: WMFSpacing.small) {
             header
-            if rowViewModel.showsSectionRow, let extract = rowViewModel.displayedExtract {
+            if let extract = rowViewModel.displayedExtract {
                 divider
                 extractText(extract)
             }
@@ -46,7 +47,7 @@ struct WMFSearchResultInterleavedCard: View {
                 divider
                 WMFShimmerTextLines()
             }
-            if rowViewModel.showsReadInArticle {
+            if rowViewModel.hasExtract {
                 readInArticle
             }
             if rowViewModel.showsAttributionRow {
@@ -81,7 +82,7 @@ struct WMFSearchResultInterleavedCard: View {
                         .lineLimit(1)
                 }
 
-                if rowViewModel.showsSectionRow {
+                if rowViewModel.hasExtract {
                     sectionRow
                         .padding(.top, WMFSpacing.xSmall)
                 }

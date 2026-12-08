@@ -165,20 +165,12 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         result.needsSummaryExtract && !hasLoadedSummaryExtract && project != nil
     }
 
-    private var hasExtract: Bool {
+    /// Whether the card has text to show. The section line names the section the text comes from, and "Read in
+    /// article" invites the reader to continue it, so a result with no text, such as an article with an empty
+    /// lead, has neither. It shows its description under the title, as a result of the search without the
+    /// interleaved treatment does, and nothing more if it has no description.
+    var hasExtract: Bool {
         displayedExtract != nil
-    }
-
-    /// The section line names the section the text comes from, so a result with no text, such as an article
-    /// with an empty lead, has none. It shows its description under the title, as a result of the search without
-    /// the interleaved treatment does, and nothing more if it has no description.
-    var showsSectionRow: Bool {
-        hasExtract
-    }
-
-    /// "Read in article" invites the reader to continue the text, so a result with no text has none.
-    var showsReadInArticle: Bool {
-        hasExtract
     }
 
     /// The section the text comes from. A result without a section title shows Lead, as an extract is from the lead section.
@@ -246,11 +238,9 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         if let displayedDescription {
             parts.append(displayedDescription)
         }
-        if showsSectionRow, let extract = displayedExtract {
+        if let extract = displayedExtract {
             parts.append(displayedSectionTitle)
             parts.append(extract)
-        }
-        if showsReadInArticle {
             parts.append(localizedStrings.readInArticleTitle)
         }
         parts.append(contentsOf: [contributorsText, referencesText, lastUpdatedAccessibilityText].compactMap { $0 })
