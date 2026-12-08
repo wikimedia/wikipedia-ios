@@ -453,6 +453,19 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
         search(for: searchTerm)
     }
 
+    private static let regularSearchDebounceMilliseconds = 200
+
+    /// How long a search waits after the last keystroke. A search that shows the interleaved list uses the
+    /// wait from the remote feature config. Every other search keeps the regular wait.
+    private var searchDebounceMilliseconds: Int {
+        guard takesPartInSemanticSearchExperiment,
+              let languageCode = siteURL?.wmf_languageCode,
+              let milliseconds = WMFSemanticSearchInterleavedDataController.shared.searchDebounceMilliseconds(languageCode: languageCode) else {
+            return Self.regularSearchDebounceMilliseconds
+        }
+        return milliseconds
+    }
+
     private lazy var fetcher = WMFSearchFetcher()
     private lazy var resultsLoader = SearchResultsLoader(fetcher: fetcher)
     private lazy var interleavedLoader = SemanticSearchInterleavedLoader(lexicalLoader: resultsLoader)
@@ -650,17 +663,6 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
 
 extension SearchResultsViewController: UISearchResultsUpdating {
 
-    /// How long typing pauses before the search runs. The treatment arm of the semantic search interleaved
-    /// experiment waits longer, because each of its searches makes more requests.
-    private var searchDebounceDelay: Duration {
-        if takesPartInSemanticSearchExperiment,
-           let languageCode = siteURL?.wmf_languageCode,
-           WMFSemanticSearchInterleavedDataController.shared.shouldInterleave(languageCode: languageCode) {
-            return .milliseconds(500)
-        }
-        return .milliseconds(200)
-    }
-
     func updateSearchResults(for searchController: UISearchController) {
         let text = searchController.searchBar.text ?? ""
         needsAnimateLanguageBarMovement = false
@@ -677,10 +679,11 @@ extension SearchResultsViewController: UISearchResultsUpdating {
             searchTerm = text
             resultsViewModel.semanticSearchEntryPointViewModel?.update(query: text)
 
+            let debounceMilliseconds = searchDebounceMilliseconds
             searchTask?.cancel()
             searchTask = Task { @MainActor [weak self] in
                 guard let self else { return }
-                try? await Task.sleep(for: searchDebounceDelay)
+                try? await Task.sleep(for: .milliseconds(debounceMilliseconds))
                 guard !Task.isCancelled else { return }
                 search(for: text)
             }

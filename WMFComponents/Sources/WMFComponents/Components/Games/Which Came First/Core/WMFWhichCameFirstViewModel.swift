@@ -235,6 +235,13 @@ public final class WMFWhichCameFirstViewModel: ObservableObject, Identifiable {
         onDateChanged?()
     }
 
+    /// Loads the session without showing the game, so a screen outside the game can share the
+    /// score of a completed game.
+    public func loadForSharing() async {
+        load()
+        await loadTask?.value
+    }
+
     func load() {
         guard !hasLoaded else { return }
         hasLoaded = true

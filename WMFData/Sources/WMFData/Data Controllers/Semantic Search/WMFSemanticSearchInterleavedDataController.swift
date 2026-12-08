@@ -37,18 +37,22 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
 
     public static let shared = WMFSemanticSearchInterleavedDataController()
 
-    // MARK: - TODO
+    // MARK: - Remote config
     //
-    // Remote config. Today only the local developer flag turns the experiment on. The remote feature
-    // config still needs to carry:
-    // - an on/off switch (the kill switch). Off returns every reader to lexical search and keeps
+    // The remote feature config (`iosv1.semanticSearchv3`) gives:
+    // - the on/off switch (the kill switch). Off returns every reader to lexical search and keeps
     //   their arm, so turning it back on restores the same readers.
-    // - the target languages (today fr, ar, ja from developer settings).
-    // - the control percentage (today 50), if capacity limits the treatment share.
+    // - the target languages.
+    // - the enrollment percentage: the share of installs in the experiment.
+    // - the numbers of the treatment arm. See `configuration`.
     //
-    // Treatment share. 50/50 for now. If capacity limits it below 50%, the control arm stays the same
-    // size as treatment and the remaining readers are in neither arm. The roll only has control and
-    // treatment, so that needs a third outcome.
+    // Enrollment. Each install gets one random enrollment value, which stays. An install is in the
+    // experiment when its value is below the enrollment percentage. Then it gets an arm, 50/50. An install
+    // that has an arm keeps it. The percentage only goes up, so an install never leaves the experiment and
+    // the two arms stay the same size.
+    //
+    // Developer settings. The local flag also turns the experiment on, for every install. With no remote
+    // languages, the flag gives fr, ar and ja.
     //
     // Dive. This experiment stays off while Dive (`isSemanticSearchEnabled`) is on. The Dive remote flag
     // is already off, so this only matters if both flags get turned on.
@@ -71,15 +75,43 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
 
     // MARK: - Availability
 
+    private var remoteConfiguration: WMFFeatureConfigResponse.IOS.SemanticSearchInterleaved? {
+        WMFDeveloperSettingsDataController.shared.loadFeatureConfig()?.ios.semanticSearchInterleaved
+    }
+
+    private var isEnabledInDeveloperSettings: Bool {
+        WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved
+    }
+
     public var isEnabled: Bool {
-        let developerSettingsDataController = WMFDeveloperSettingsDataController.shared
-        return !developerSettingsDataController.isSemanticSearchEnabled && developerSettingsDataController.enableSemanticSearchInterleaved
+        guard !WMFDeveloperSettingsDataController.shared.isSemanticSearchEnabled else { return false }
+        return isEnabledInDeveloperSettings || (remoteConfiguration?.enabled ?? false)
     }
 
     public var targetLanguageCodes: [String] {
         guard isEnabled else { return [] }
-        let added = WMFDeveloperSettingsDataController.shared.addSemanticSearchInterleavedTargetLanguageCode
-        return Self.developerSettingsTargetLanguageCodes + (added.map { [$0] } ?? [])
+        var languageCodes = remoteConfiguration?.languages ?? []
+        if languageCodes.isEmpty, isEnabledInDeveloperSettings {
+            languageCodes = Self.developerSettingsTargetLanguageCodes
+        }
+        if let added = WMFDeveloperSettingsDataController.shared.addSemanticSearchInterleavedTargetLanguageCode {
+            languageCodes.append(added)
+        }
+        return languageCodes
+    }
+
+    /// The numbers of the treatment arm, from the remote feature config. The defaults apply when the config
+    /// has none.
+    public var configuration: WMFSemanticSearchInterleavedConfiguration {
+        guard let remoteConfiguration else { return .default }
+        return WMFSemanticSearchInterleavedConfiguration(remote: remoteConfiguration)
+    }
+
+    /// How long a search on this wiki waits after the last keystroke. Nil for a search that does not
+    /// interleave, which keeps the wait of the regular search.
+    public func searchDebounceMilliseconds(languageCode: String) -> Int? {
+        guard shouldInterleave(languageCode: languageCode) else { return nil }
+        return configuration.debounceMilliseconds
     }
 
     public func isTargetLanguage(languageCode: String) -> Bool {
@@ -153,6 +185,12 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
         }
 
         let experimentsDataController = WMFExperimentsDataController(store: experimentStore)
+        if experimentsDataController.bucketForExperiment(.semanticSearchInterleaved) == nil {
+            guard try isInEnrollmentShare() else {
+                return nil
+            }
+        }
+
         let bucketValue = try experimentsDataController.determineBucketForExperiment(.semanticSearchInterleaved, withPercentage: Self.controlPercentage)
 
         guard let assignment = ExperimentAssignment(bucketValue: bucketValue) else {
@@ -160,6 +198,36 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
         }
 
         return developerSettingsForcedAssignment ?? assignment
+    }
+
+    /// True when this install can get an arm. The developer flag lets every install in.
+    private func isInEnrollmentShare() throws -> Bool {
+        if isEnabledInDeveloperSettings {
+            return true
+        }
+
+        let enrollmentPercentage = remoteConfiguration?.enrollmentPercentage ?? 0
+        guard (0...1).contains(enrollmentPercentage) else {
+            return false
+        }
+
+        return try enrollmentValue() < enrollmentPercentage
+    }
+
+    /// The random value of this install, from 0 up to but not including 1. The first call makes it.
+    private func enrollmentValue() throws -> Double {
+        guard let userDefaultsStore else {
+            throw ExperimentError.missingUserDefaultsStore
+        }
+
+        let key = WMFUserDefaultsKey.semanticSearchInterleavedEnrollmentValue.rawValue
+        if let value: Double = try? userDefaultsStore.load(key: key) {
+            return value
+        }
+
+        let value = Double.random(in: 0..<1)
+        try userDefaultsStore.save(key: key, value: value)
+        return value
     }
 
     public var experimentAssignment: ExperimentAssignment? {

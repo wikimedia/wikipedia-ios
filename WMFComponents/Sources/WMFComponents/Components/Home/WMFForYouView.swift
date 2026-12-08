@@ -85,10 +85,9 @@ extension WMFForYouViewModel {
     /// the settings empty state, so the two can never disagree about whether the feed is empty.
     var visibleArticlesByPage: [(page: WMFForYouPageViewModel, articles: [WMFForYouArticleCardViewModel])] {
         pages.compactMap { page in
-            guard moduleVisibility.isVisible(page.module) else { return nil }
-            let articles = page.articleViewModels.filter { !hiddenCardKeys.contains($0.cardUniqueKey) }
-            guard !articles.isEmpty else { return nil }
-            return (page, articles)
+            guard isShown(page) else { return nil }
+            // A Games page has no article cards: its card is `page.gamesTeaser`.
+            return (page, page.articleViewModels.filter { !hiddenCardKeys.contains($0.cardUniqueKey) })
         }
     }
 
@@ -214,7 +213,7 @@ public struct WMFForYouView: View {
         // has settled. Without this hop VoiceOver keeps reading the card the user just left. The
         // end of feed card has no carousel, so it needs no hop.
         guard let targetPage = visiblePages.first(where: { $0.id == targetID }),
-              let firstCardKey = targetPage.articles.first?.cardUniqueKey else { return }
+              let firstCardKey = targetPage.articles.first?.cardUniqueKey ?? targetPage.page.gamesTeaser?.cardUniqueKey else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
             focusedCardKey = firstCardKey
@@ -341,7 +340,25 @@ public struct WMFForYouView: View {
     /// `isCopy` marks the duplicate of the first module that follows the end of feed card. It is on
     /// screen only for the length of one swipe, so it remembers nothing and logs nothing: the real
     /// module it hands over to does both.
+    @ViewBuilder
     private func modulePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool = false) -> some View {
+        if let gamesTeaser = visiblePage.page.gamesTeaser {
+            WMFForYouGamesTeaserView(
+                viewModel: gamesTeaser,
+                isOnScreen: isCopy ? false : visiblePage.id == moduleOnScreen?.id,
+                onShow: { if !isCopy { viewModel.onShowGamesTeaser?(gamesTeaser) } },
+                focusedCardKey: $focusedCardKey,
+                canGoToPreviousModule: index > 0,
+                onGoToPreviousModule: { moveModule(by: -1) },
+                onGoToNextModule: { moveModule(by: 1) }
+            )
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        } else {
+            articleModulePage(visiblePage, index: index, geometry: geometry, isCopy: isCopy)
+        }
+    }
+
+    private func articleModulePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool) -> some View {
         WMFForYouPageView(
             articleViewModels: visiblePage.articles,
             theme: theme,

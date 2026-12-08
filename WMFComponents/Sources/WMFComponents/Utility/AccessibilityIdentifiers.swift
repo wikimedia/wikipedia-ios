@@ -103,6 +103,8 @@ public enum AccessibilityIdentifiers {
         public static let endOfFeedCommunityButton = "For You End Of Feed Community Button"
         public static let errorRetryButton = "For You Error Retry Button"
         public static let feed = "For You Feed"
+        public static let gamesCard = "For You Games Card"
+        public static let gamesPlayButton = "For You Games Play Button"
         public static let loadingIndicator = "For You Loading Indicator"
         public static let menuCustomizeInterestsItem = "For You Menu Customize Interests Item"
         public static let menuHideCardItem = "For You Menu Hide Card Item"

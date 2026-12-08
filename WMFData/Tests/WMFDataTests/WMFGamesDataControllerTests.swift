@@ -221,11 +221,68 @@ final class WMFGamesDataControllerTests: XCTestCase {
         let first = WMFGamesDataController.makeWhichCameFirstQuestions(from: events, month: 5, day: 7, year: 2026, count: 5)
         let second = WMFGamesDataController.makeWhichCameFirstQuestions(from: events, month: 5, day: 7, year: 2026, count: 5)
 
-        // Compare the unordered pair of titles per question — optionA/B assignment uses Bool.random()
-        // so we can't compare positionally, but the paired events themselves must be identical.
-        let firstPairs = first.map { Set([$0.optionA.title, $0.optionB.title]) }
-        let secondPairs = second.map { Set([$0.optionA.title, $0.optionB.title]) }
-        XCTAssertEqual(firstPairs, secondPairs, "Same date should always produce the same question pairings")
+        // The slots come from the date-seeded generator too, so the order is the same.
+        let firstPairs = first.map { [$0.optionA.title, $0.optionB.title] }
+        let secondPairs = second.map { [$0.optionA.title, $0.optionB.title] }
+        XCTAssertEqual(firstPairs, secondPairs, "Same date should always produce the same questions, with the events in the same slots")
+    }
+
+    func testFirstQuestionIsTheSameWhenFewerQuestionsAreBuilt() {
+        let names = ["Alpha","Beta","Gamma","Delta","Epsilon","Zeta","Eta","Theta","Iota","Kappa","Lambda","Mu","Nu","Xi","Omicron","Pi","Rho","Sigma","Tau","Upsilon","Phi","Chi","Psi","Omega","Ares","Zeus","Hera","Athena","Apollo","Hermes"]
+        let events = (1...30).map { makeEvent(text: "Event \(names[$0 - 1])", year: $0 * 50) }
+
+        // The feed preview builds one question and the game five. Both show the first question.
+        for day in 1...28 {
+            let preview = WMFGamesDataController.makeWhichCameFirstQuestions(from: events, month: 3, day: day, year: 2026, count: 1)
+            let game = WMFGamesDataController.makeWhichCameFirstQuestions(from: events, month: 3, day: day, year: 2026, count: 5)
+            XCTAssertEqual(preview.first?.optionA.title, game.first?.optionA.title, "Day \(day)")
+            XCTAssertEqual(preview.first?.optionB.title, game.first?.optionB.title, "Day \(day)")
+        }
+    }
+
+    // MARK: - fetchWhichCameFirstDailyContentPreview Tests
+
+    func testContentPreviewBeforeTheGameStartsIsNotStartedAndMatchesTheGame() async throws {
+        let dataController = try XCTUnwrap(dataController)
+        let onThisDay = onThisDayControllerWithEnoughEvents()
+
+        let preview = try await dataController.fetchWhichCameFirstDailyContentPreview(date: dateWithEnoughEvents, project: enProject, onThisDayDataController: onThisDay)
+        let unwrapped = try XCTUnwrap(preview)
+        XCTAssertEqual(unwrapped.state, .notStarted)
+
+        let (gameState, _) = try await dataController.fetchOrStartWhichCameFirstDailySession(date: dateWithEnoughEvents, project: enProject, onThisDayDataController: onThisDay)
+        let firstQuestion = try XCTUnwrap(gameState.questions.first)
+        XCTAssertEqual(unwrapped.optionA?.title, firstQuestion.optionA.title, "The preview must show the events in the slots of the game")
+        XCTAssertEqual(unwrapped.optionB?.title, firstQuestion.optionB.title)
+    }
+
+    func testContentPreviewFollowsTheSession() async throws {
+        let dataController = try XCTUnwrap(dataController)
+        let onThisDay = onThisDayControllerWithEnoughEvents()
+
+        let (gameState, sessionID) = try await dataController.fetchOrStartWhichCameFirstDailySession(date: dateWithEnoughEvents, project: enProject, onThisDayDataController: onThisDay)
+        let started = try await dataController.fetchWhichCameFirstDailyContentPreview(date: dateWithEnoughEvents, project: enProject, onThisDayDataController: onThisDay)
+        XCTAssertEqual(started?.state, .inProgress(questionsAnswered: 0, score: 0))
+
+        for question in gameState.questions {
+            _ = try await dataController.submitWhichCameFirstAnswer(sessionIdentifier: sessionID, questionIdentifier: question.id, pickedOption: question.correctAnswer)
+        }
+
+        let completed = try await dataController.fetchWhichCameFirstDailyContentPreview(date: dateWithEnoughEvents, project: enProject, onThisDayDataController: onThisDay)
+        XCTAssertEqual(completed?.state, .completed(score: 5, totalQuestions: WMFGamesDataController.whichCameFirstQuestionCount))
+    }
+
+    func testContentPreviewIsNilWithoutEnoughEvents() async throws {
+        let dataController = try XCTUnwrap(dataController)
+        let preview = try await dataController.fetchWhichCameFirstDailyContentPreview(date: dateWithFewEvents, project: enProject, onThisDayDataController: onThisDayControllerWithFewEvents())
+        XCTAssertNil(preview)
+    }
+
+    func testContentPreviewIsNilForAWikiWithoutGames() async throws {
+        let dataController = try XCTUnwrap(dataController)
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "it", languageVariantCode: nil))
+        let preview = try await dataController.fetchWhichCameFirstDailyContentPreview(date: dateWithEnoughEvents, project: project, onThisDayDataController: onThisDayControllerWithEnoughEvents())
+        XCTAssertNil(preview)
     }
 
     func testPoolFiltersEventsWithYearInText() {
