@@ -1305,7 +1305,9 @@
 "settings-on" = "вкл.";
 "settings-primary-language" = "Основной";
 "settings-primary-language-details" = "Первый язык в этом списке используется как основной язык приложения.";
+// Fuzzy
 "settings-search-footer-text" = "Открывать при запуске приложения вкладку «Поиск» вместо вкладки «Лента»";
+// Fuzzy
 "settings-search-footer-text-home" = "Открывать при запуске приложения вкладку «Поиск» вместо вкладки «Главная»";
 "settings-search-open-app-on-search" = "Открыть приложение на вкладке «Поиск»";
 "settings-storage-and-syncing-disable-sync-alert-no" = "Нет";

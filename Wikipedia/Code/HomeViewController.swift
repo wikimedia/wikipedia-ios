@@ -177,6 +177,8 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         // The notification does not always arrive for changes made by a background sync, so also
         // reconcile whenever the feed comes back on screen.
         viewModel.refreshSavedStates()
+        // The reader can leave the game before the first answer, which posts no change.
+        viewModel.refreshGameState()
 
         apply(theme: theme)
     }

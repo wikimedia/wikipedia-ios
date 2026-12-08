@@ -934,6 +934,7 @@
 "settings-notifications-echo-failure-try-again" = "Spróbuj ponownie";
 "settings-primary-language" = "Główny";
 "settings-primary-language-details" = "Pierwszy język na tej liście jest używany jako podstawowy język aplikacji.";
+// Fuzzy
 "settings-search-footer-text" = "Ustaw aplikację tak, aby otwierała się na karcie Szukaj zamiast na karcie Eksploruj";
 "settings-search-open-app-on-search" = "Otwórz aplikację na karcie Szukaj";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Zezwalaj Wikimedia na zapisywanie zapisanych artykułów i list do czytania zgodnie z preferencjami użytkownika podczas logowania i synchronizacji.";

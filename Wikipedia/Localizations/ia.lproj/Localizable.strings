@@ -1126,6 +1126,7 @@
 "settings-on" = "Active";
 "settings-primary-language" = "Principal";
 "settings-primary-language-details" = "Le prime lingua in iste lista es usate como le lingua principal del application.";
+// Fuzzy
 "settings-search-footer-text" = "Configurar le application pro aperir le scheda Cercar in loco del scheda Explorar";
 "settings-search-open-app-on-search" = "Aperir application in scheda Cercar";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Permitter a Wikimedia immagazinar tu articulos salveguardate e listas de lectura in tu preferentias de usator quando tu aperi session e synchronisa.";

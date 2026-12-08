@@ -769,6 +769,7 @@
 "settings-notifications-header" = "Sužinokite apie veiklą, susijusią su jūsų paskyra, kaip žinutės iš kitų naudotojų, įspėjimai ir pranešimai. Visi pateikiami gerbiant privatumą ir minutės tikslumu.";
 "settings-primary-language" = "Pagrindinis";
 "settings-primary-language-details" = "Pirmoji šio sąrašo kalba naudojama kaip programėlės numatytoji.";
+// Fuzzy
 "settings-search-footer-text" = "Nustatyti, kad programėlė atsidarytu paieškos skirtuke, o ne Tyrinėjimo skirtuke.";
 "settings-search-open-app-on-search" = "Atidaryti programėlę paieškos skirtuke";
 "settings-storage-and-syncing-enable-sync-title" = "Sinchronizuoti išsaugotos straipsnius ir sąrašus";

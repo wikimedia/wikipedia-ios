@@ -1386,7 +1386,9 @@
 "settings-on" = "På";
 "settings-primary-language" = "Primärt";
 "settings-primary-language-details" = "Det första språket i denna lista används som appens primära språk.";
+// Fuzzy
 "settings-search-footer-text" = "Låt appen öppna sökfliken istället för utforskarfliken";
+// Fuzzy
 "settings-search-footer-text-home" = "Låt appen öppna sökfliken istället för hemfliken";
 "settings-search-open-app-on-search" = "Öppna appen på sökfliken";
 "settings-search-semantic-search-subtitle" = "Hoppa direkt till relevant stycke";

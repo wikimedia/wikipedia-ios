@@ -1419,7 +1419,9 @@
 "settings-primary-language" = "Primär";
 "settings-primary-language-details" = "Die erste Sprache in dieser Liste wird als primäre Sprache für die App verwendet.";
 "settings-recommendations-header" = "Empfehlungen";
+// Fuzzy
 "settings-search-footer-text" = "Konfiguriere die App so, dass beim Start der Suchreiter anstelle des Entdecken-Reiters angezeigt wird.";
+// Fuzzy
 "settings-search-footer-text-home" = "Die App beim Öffnen den Reiter „Suchen“ statt „Start“ anzeigen lassen";
 "settings-search-open-app-on-search" = "App mit dem Suchreiter öffnen";
 "settings-search-semantic-search-subtitle" = "Direkt zur passenden Textstelle springen";

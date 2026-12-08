@@ -982,6 +982,7 @@
 "settings-notifications-header" = "Bli varslet om aktiviteter som angår kontoen din, som f.eks. meldinger fra andre bidragsytere. Alt gis med hensyn til personvern og oppdaterte data.";
 "settings-primary-language" = "Primær";
 "settings-primary-language-details" = "Det første språket i denne lista brukes som primærspråk for appen.";
+// Fuzzy
 "settings-search-footer-text" = "Still inn appen til å starte i søkefanen i stedet for utforskingsfanen";
 "settings-search-open-app-on-search" = "Start appen i søkefanen";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Tillat at Wikimedia lagrer de lagrede artiklene og leselistene dine i brukerkontoen din når du logger inn og synkroniserer.";

@@ -210,6 +210,38 @@
 			<string>%1$d پيغامونه</string>
 		</dict>
 	</dict>
+	<key>notifications-center-status-in-projects-plain</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@v1@</string>
+		<key>v1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>1 پروژه</string>
+			<key>other</key>
+			<string>%1$d پروژې</string>
+		</dict>
+	</dict>
+	<key>notifications-center-status-in-types</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@v1@</string>
+		<key>v1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>1 ډول</string>
+			<key>other</key>
+			<string>%1$d ډولونه</string>
+		</dict>
+	</dict>
 	<key>notifications-push-talk-body-format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -458,6 +490,22 @@
 			<string>%1$d ريښکه</string>
 			<key>other</key>
 			<string>%1$d ريښکې</string>
+		</dict>
+	</dict>
+	<key>year-in-review-2026-top-topic-subtitle</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>له %1$@ څخه تر %2$@ %3$#@v3@.</string>
+		<key>v3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>ستاسو %3$d ليکنه دې پوښۍ سره تړلې ده</string>
+			<key>other</key>
+			<string>%3$d ليکنې دې پوښۍ سره تړلې دي</string>
 		</dict>
 	</dict>
 </dict>

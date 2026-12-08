@@ -818,6 +818,7 @@
 "settings-notifications-header" = "Fiți avertizat cu privire la activități legate de contul dvs., cum ar fi mesaje de la colegii colaboratori, alerte și notificări. Toate furnizate cu respectarea confidențialității și a datelor de până la minut.";
 "settings-primary-language" = "Principală";
 "settings-primary-language-details" = "Prima limbă din această listă reprezintă limba principală a aplicației.";
+// Fuzzy
 "settings-search-footer-text" = "Setați aplicația să se deschidă în fila Căutare în loc de fila Explore";
 "settings-search-open-app-on-search" = "Deschideți aplicația din fila Căutare";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Permiteți Wikimedia să salveze articolele salvate și listele de citire la preferințele utilizatorului dvs. atunci când vă autentificați și sincronizați.";
