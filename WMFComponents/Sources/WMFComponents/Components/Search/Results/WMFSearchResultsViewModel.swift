@@ -285,6 +285,11 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         WMFLocalizedString("search-interleaved-results-info-accessibility-label", languageCode: languageCode, value: "About these results", comment: "Accessibility label of the info button above the search results that can include passages from inside articles. The button opens a sheet that explains the experiment.")
     }
 
+    /// What VoiceOver says for the placeholder cards that stand in for the list while its first requests are out.
+    var loadingAccessibilityLabel: String {
+        CommonStrings.loadingAccessibilityLabel(languageCode: languageCode)
+    }
+
     func showInterleavedInfo() {
         interleavedInfoAction?()
     }

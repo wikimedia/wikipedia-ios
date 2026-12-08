@@ -25,7 +25,7 @@ public struct WMFSearchResultsView: View {
                             // Measured against the list: its header sits this far lower than the top of the content.
                             .padding(.top, WMFSpacing.xSmall)
                     }
-                    WMFSemanticSearchInterleavedResultShimmer(horizontalPadding: viewModel.horizontalPadding, isRightToLeft: viewModel.isRightToLeft)
+                    WMFSemanticSearchInterleavedResultShimmer(horizontalPadding: viewModel.horizontalPadding, isRightToLeft: viewModel.isRightToLeft, accessibilityLabel: viewModel.loadingAccessibilityLabel)
                 }
                 .padding(.top, viewModel.topPadding)
             } else if let emptyState = viewModel.emptyState, !viewModel.showsSemanticSearchEntryPointInsteadOfEmptyState {

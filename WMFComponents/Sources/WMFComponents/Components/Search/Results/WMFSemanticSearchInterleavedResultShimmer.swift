@@ -8,6 +8,8 @@ struct WMFSemanticSearchInterleavedResultShimmer: View {
 
     let horizontalPadding: CGFloat
     let isRightToLeft: Bool
+    /// What VoiceOver says for the whole list of placeholders, which is one element.
+    let accessibilityLabel: String
 
     private static let cardCount = 4
     private static let thumbnailSize: CGFloat = 52
@@ -30,7 +32,8 @@ struct WMFSemanticSearchInterleavedResultShimmer: View {
         }
         .scrollDisabled(true)
         .environment(\.layoutDirection, isRightToLeft ? .rightToLeft : .leftToRight)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
     }
 
     private var card: some View {

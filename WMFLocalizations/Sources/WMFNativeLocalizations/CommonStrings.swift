@@ -722,6 +722,11 @@ public class CommonStrings: NSObject {
     public static func betaLabel(languageCode: String? = nil) -> String {
         WMFLocalizedString("beta-badge-label", languageCode: languageCode, value: "Beta", comment: "Label indicating a feature is in beta.")
     }
+    /// Pass `languageCode` when the placeholder stands in for content in a specific wiki language. Without
+    /// it, the label follows the app language like every other string.
+    public static func loadingAccessibilityLabel(languageCode: String? = nil) -> String {
+        WMFLocalizedString("loading-accessibility-label", languageCode: languageCode, value: "Loading", comment: "Accessibility label of a placeholder that stands in for content that is still loading. VoiceOver reads it in place of a loading indicator.")
+    }
     public static let donationRemindersTitle = WMFLocalizedString("settings-donation-reminders-title", value: "Donation reminders", comment: "Title of the donation reminders row on the settings screen.")
     public static let shareFeedbackTitle = WMFLocalizedString("donation-reminder-wrap-up-card-share-feedback", value: "Share feedback", comment: "Title of the button that opens the feedback survey, on the in-article card shown at the end of the donation reminder experiment.")
     public static let continueWithoutLoggingIn = WMFLocalizedString("ip-account-cta-bottom", value: "Continue without logging in", comment: "Continue without logging in button title")
