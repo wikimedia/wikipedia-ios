@@ -87,8 +87,10 @@ extension SearchResultsViewController {
                 return true
             },
             interleavedInfoAction: { [weak self] in
-                // The site of the search, not the displayed one: the header also shows while the first results load, before anything is displayed.
-                guard let self, let languageCode = (self.siteURL ?? self.displayedSiteURL)?.wmf_languageCode else { return }
+                guard let self else { return }
+                // The header belongs to the list on screen. While the first results load nothing is displayed yet, so it belongs to the search that loads.
+                let headerSiteURL = self.resultsViewModel.isLoading ? self.siteURL : self.displayedSiteURL
+                guard let languageCode = headerSiteURL?.wmf_languageCode else { return }
                 self.interleavedResultsInfoTappedAction?(languageCode)
             })
     }
