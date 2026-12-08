@@ -1,17 +1,20 @@
 import SwiftUI
 
-public struct WMFWikiRunView: View {
+public struct WMFWebGameView: View {
 
-    @ObservedObject private var viewModel: WMFWikiRunViewModel
+    @ObservedObject private var viewModel: WMFWebGameViewModel
     @ObservedObject private var appEnvironment = WMFAppEnvironment.current
 
-    public init(viewModel: WMFWikiRunViewModel) {
+    public init(viewModel: WMFWebGameViewModel) {
         self.viewModel = viewModel
     }
 
     public var body: some View {
         ZStack {
-            WMFWikiRunWebView(viewModel: viewModel)
+            Color(uiColor: viewModel.pageBackgroundColor)
+                .ignoresSafeArea()
+
+            WMFWebGameWebView(viewModel: viewModel)
                 .ignoresSafeArea(edges: .bottom)
 
             if viewModel.loadState == .failed {

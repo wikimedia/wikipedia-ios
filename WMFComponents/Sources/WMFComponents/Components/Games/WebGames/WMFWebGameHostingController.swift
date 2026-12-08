@@ -1,12 +1,12 @@
 import UIKit
 
-public final class WMFWikiRunHostingController: WMFComponentHostingController<WMFWikiRunView> {
+public final class WMFWebGameHostingController: WMFComponentHostingController<WMFWebGameView> {
 
-    public let viewModel: WMFWikiRunViewModel
+    public let viewModel: WMFWebGameViewModel
 
-    public init(viewModel: WMFWikiRunViewModel) {
+    public init(viewModel: WMFWebGameViewModel) {
         self.viewModel = viewModel
-        super.init(rootView: WMFWikiRunView(viewModel: viewModel))
+        super.init(rootView: WMFWebGameView(viewModel: viewModel))
     }
 
     @MainActor required init?(coder: NSCoder) {

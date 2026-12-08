@@ -1,10 +1,10 @@
 import SwiftUI
 import WebKit
 
-/// Hosts the WikiRun web game and translates its bridge messages into view model calls.
-struct WMFWikiRunWebView: UIViewRepresentable {
+/// Hosts a web game and translates its bridge messages into view model calls.
+struct WMFWebGameWebView: UIViewRepresentable {
 
-    @ObservedObject var viewModel: WMFWikiRunViewModel
+    @ObservedObject var viewModel: WMFWebGameViewModel
 
     func makeCoordinator() -> Coordinator {
         Coordinator(viewModel: viewModel)
@@ -14,7 +14,7 @@ struct WMFWikiRunWebView: UIViewRepresentable {
         let userContentController = WKUserContentController()
         userContentController.add(context.coordinator, name: Coordinator.messageHandlerName)
         userContentController.addUserScript(WKUserScript(
-            source: "window.__wikiRunEmbed = true;",
+            source: "window.__wikiGamesEmbed = true;",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
@@ -28,6 +28,11 @@ struct WMFWikiRunWebView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         // CSS cannot stop the scroll view itself from rubber-banding.
         webView.scrollView.bounces = false
+        // Let the page color behind the safe areas show through.
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        webView.underPageBackgroundColor = .clear
 #if DEBUG
         webView.isInspectable = true
 #endif
@@ -38,6 +43,7 @@ struct WMFWikiRunWebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.pushDarkModeIfNeeded(viewModel.isDarkMode)
+        context.coordinator.pushAuthIfNeeded(viewModel.isLoggedIn)
         context.coordinator.reloadIfNeeded()
     }
 
@@ -51,18 +57,19 @@ struct WMFWikiRunWebView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
 
-        static let messageHandlerName = "wikirun"
+        static let messageHandlerName = "wikigames"
 
-        private static let invalidSnapshotError = "Invalid WikiRun snapshot"
-        private static let saveFailedError = "Could not save WikiRun progress"
-        private static let unsupportedRequestError = "Unsupported WikiRun bridge request"
+        private static let invalidSnapshotError = "Invalid game snapshot"
+        private static let saveFailedError = "Could not save game progress"
+        private static let unsupportedRequestError = "Unsupported game bridge request"
 
-        private let viewModel: WMFWikiRunViewModel
+        private let viewModel: WMFWebGameViewModel
         weak var webView: WKWebView?
         private var lastPushedDarkMode: Bool?
+        private var lastPushedAuth: Bool?
         private var lastReloadToken: Int
 
-        init(viewModel: WMFWikiRunViewModel) {
+        init(viewModel: WMFWebGameViewModel) {
             self.viewModel = viewModel
             self.lastReloadToken = viewModel.reloadToken
         }
@@ -87,7 +94,11 @@ struct WMFWikiRunWebView: UIViewRepresentable {
                 Task {
                     let snapshot = await viewModel.loadSnapshot()
                     let snapshotValue: Any = snapshot.map { ["version": $0.version, "values": $0.values] } ?? NSNull()
-                    reply(id: id, payload: ["snapshot": snapshotValue, "darkMode": viewModel.isDarkMode])
+                    reply(id: id, payload: [
+                        "snapshot": snapshotValue,
+                        "darkMode": viewModel.isDarkMode,
+                        "loggedIn": viewModel.isLoggedIn
+                    ])
                 }
             case "saveSnapshot":
                 let version = payload["version"] as? Int
@@ -108,6 +119,8 @@ struct WMFWikiRunWebView: UIViewRepresentable {
                 if let url = safeWebURL(payload["url"] as? String) { viewModel.openArticle(url) }
             case "share":
                 viewModel.share(text: payload["text"] as? String, url: safeWebURL(payload["url"] as? String))
+            case "login":
+                viewModel.login()
             case "close":
                 viewModel.close()
             default:
@@ -130,6 +143,22 @@ struct WMFWikiRunWebView: UIViewRepresentable {
             } else {
                 decisionHandler(.cancel)
             }
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationResponse: WKNavigationResponse,
+            decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+        ) {
+            if navigationResponse.isForMainFrame,
+               let response = navigationResponse.response as? HTTPURLResponse,
+               response.statusCode >= 400 {
+                viewModel.didFailToLoad()
+                decisionHandler(.cancel)
+                return
+            }
+
+            decisionHandler(.allow)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -175,7 +204,13 @@ struct WMFWikiRunWebView: UIViewRepresentable {
         func pushDarkModeIfNeeded(_ isDarkMode: Bool) {
             guard let webView, lastPushedDarkMode != isDarkMode else { return }
             lastPushedDarkMode = isDarkMode
-            webView.evaluateJavaScript("window.__wikiRunSetDarkMode?(\(isDarkMode))")
+            webView.evaluateJavaScript("window.__wikiGamesSetDarkMode?.(\(isDarkMode))")
+        }
+
+        func pushAuthIfNeeded(_ isLoggedIn: Bool) {
+            guard let webView, lastPushedAuth != isLoggedIn else { return }
+            lastPushedAuth = isLoggedIn
+            webView.evaluateJavaScript("window.__wikiGamesSetAuth?.(\(isLoggedIn))")
         }
 
         private func reply(id: String, payload: Any? = nil, error: String? = nil) {
@@ -187,7 +222,7 @@ struct WMFWikiRunWebView: UIViewRepresentable {
                   let responseJSON = String(data: responseData, encoding: .utf8),
                   let argumentData = try? JSONEncoder().encode(responseJSON),
                   let argument = String(data: argumentData, encoding: .utf8) else { return }
-            webView.evaluateJavaScript("window.__wikiRunReceive?.(\(argument))")
+            webView.evaluateJavaScript("window.__wikiGamesReceive?.(\(argument))")
         }
 
         private func safeWebURL(_ string: String?) -> URL? {

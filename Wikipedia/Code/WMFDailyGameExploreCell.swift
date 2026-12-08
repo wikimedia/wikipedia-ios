@@ -16,7 +16,7 @@ class WMFDailyGameExploreCell: CollectionViewCell {
     var tappedContinueTodaysGame: (() -> Void)?
     var tappedReviewResults: (() -> Void)?
     var tappedPlayTheArchive: (() -> Void)?
-    var tappedPlayWikiRun: (() -> Void)?
+    var tappedPlayWebGame: (() -> Void)?
     var sessionFetchTask: Task<Void, Never>?
 
     // Countdown timer for the completed state.
@@ -44,8 +44,8 @@ class WMFDailyGameExploreCell: CollectionViewCell {
     private let descriptionLabel = UILabel()
     private let button1 = UIButton(type: .system)
     private let button2 = UIButton(type: .system)
-    private let wikiRunButton = UIButton(type: .system)
-    private let wikiRunSeparator = UIView()
+    private let webGameButton = UIButton(type: .system)
+    private let webGameSeparator = UIView()
 
     // Event rows — shown (possibly transparent) when event data is available
     private let eventRowA = WMFDailyGameEventRowView()
@@ -84,15 +84,14 @@ class WMFDailyGameExploreCell: CollectionViewCell {
         button2.titleLabel?.lineBreakMode = .byTruncatingTail
         addSubview(button2)
 
-        wikiRunSeparator.isUserInteractionEnabled = false
-        addSubview(wikiRunSeparator)
+        webGameSeparator.isUserInteractionEnabled = false
+        addSubview(webGameSeparator)
 
-        let wikiRunTitle = WMFLocalizedString("wikirun-feed-card-title", value: "WikiRun", comment: "Title for the WikiRun button in the Games card.")
-        wikiRunButton.setTitle(wikiRunTitle, for: .normal)
-        wikiRunButton.titleLabel?.text = wikiRunTitle
-        wikiRunButton.contentHorizontalAlignment = .leading
-        wikiRunButton.addTarget(self, action: #selector(didTapWikiRun), for: .touchUpInside)
-        addSubview(wikiRunButton)
+        webGameButton.titleLabel?.numberOfLines = 1
+        webGameButton.titleLabel?.lineBreakMode = .byTruncatingTail
+        webGameButton.contentHorizontalAlignment = .leading
+        webGameButton.addTarget(self, action: #selector(didTapWebGame), for: .touchUpInside)
+        addSubview(webGameButton)
 
         configure(state: .notStarted(optionA: nil, optionB: nil), theme: nil)
     }
@@ -152,9 +151,7 @@ class WMFDailyGameExploreCell: CollectionViewCell {
             startCountdownTimer()
         }
         self.lastState = state
-        let isWikiRunAvailable = WMFWikiRunDataController.isWikiRunAvailable
-        wikiRunSeparator.isHidden = !isWikiRunAvailable
-        wikiRunButton.isHidden = !isWikiRunAvailable
+        updateWebGameEntry()
         if let theme {
             apply(theme: theme)
         }
@@ -187,8 +184,34 @@ class WMFDailyGameExploreCell: CollectionViewCell {
         tappedPlayTheArchive?()
     }
 
-    @objc private func didTapWikiRun() {
-        tappedPlayWikiRun?()
+    @objc private func didTapWebGame() {
+        tappedPlayWebGame?()
+    }
+
+    /// The web game this build offers, from the experiment arm the app is on. The kill switch is
+    /// consulted first, so no reader is assigned to an arm while the games are off.
+    private var webGame: WMFWebGame? {
+        guard WMFWebGamesAvailability.isEnabled else {
+            return nil
+        }
+        return WMFWebGamesAvailability.experimentGroup.webGame
+    }
+
+    /// Shows this arm's game under the Which Came First entry, with that game's title.
+    private func updateWebGameEntry() {
+        let game = webGame
+        webGameSeparator.isHidden = game == nil
+        webGameButton.isHidden = game == nil
+        guard let game else { return }
+        let title: String
+        switch game {
+        case .wikiRun:
+            title = WMFLocalizedString("web-game-wikirun-game-title", value: "WikiRun", comment: "Title for the WikiRun button in the Games card.")
+        case .worldOfWikipedia:
+            title = WMFLocalizedString("web-game-world-of-wikipedia-game-title", value: "World of Wikipedia", comment: "Title for the World of Wikipedia button in the Games card.")
+        }
+        webGameButton.setTitle(title, for: .normal)
+        webGameButton.titleLabel?.text = title
     }
 
     // MARK: - Countdown Timer
@@ -234,7 +257,7 @@ class WMFDailyGameExploreCell: CollectionViewCell {
         descriptionLabel.font = WMFFont.for(.subheadline, compatibleWith: traitCollection)
         button1.titleLabel?.font = WMFFont.for(.mediumSubheadline, compatibleWith: buttonTraitCollection)
         button2.titleLabel?.font = WMFFont.for(.mediumSubheadline, compatibleWith: buttonTraitCollection)
-        wikiRunButton.titleLabel?.font = WMFFont.for(.mediumSubheadline, compatibleWith: buttonTraitCollection)
+        webGameButton.titleLabel?.font = WMFFont.for(.mediumSubheadline, compatibleWith: buttonTraitCollection)
         eventRowA.updateFonts(with: traitCollection)
         eventRowB.updateFonts(with: traitCollection)
     }
@@ -390,17 +413,16 @@ class WMFDailyGameExploreCell: CollectionViewCell {
             }
         }
 
-        // A rule keeps the WikiRun entry from reading as part of Which Came First.
-        let isWikiRunAvailable = WMFWikiRunDataController.isWikiRunAvailable
-        if isWikiRunAvailable {
+        // A rule keeps the web game entry from reading as part of Which Came First.
+        if webGame != nil {
             let separatorHeight = 1 / max(traitCollection.displayScale, 1)
             y += 18
             if apply {
-                wikiRunSeparator.frame = CGRect(x: layoutMargins.left, y: y, width: availableWidth, height: separatorHeight)
+                webGameSeparator.frame = CGRect(x: layoutMargins.left, y: y, width: availableWidth, height: separatorHeight)
             }
             y += separatorHeight + 14
 
-            y = wikiRunButton.wmf_preferredFrame(
+            y = webGameButton.wmf_preferredFrame(
                 at: CGPoint(x: layoutMargins.left, y: y),
                 maximumSize: CGSize(width: availableWidth, height: UIView.noIntrinsicMetric),
                 minimumSize: CGSize(width: availableWidth, height: 44),
@@ -433,8 +455,8 @@ extension WMFDailyGameExploreCell: Themeable {
         descriptionLabel.textColor = theme.colors.secondaryText
         button1.tintColor = theme.colors.link
         button2.tintColor = theme.colors.link
-        wikiRunButton.tintColor = theme.colors.link
-        wikiRunSeparator.backgroundColor = theme.colors.border
+        webGameButton.tintColor = theme.colors.link
+        webGameSeparator.backgroundColor = theme.colors.border
         eventRowA.apply(theme: theme)
         eventRowB.apply(theme: theme)
         if let lastState {

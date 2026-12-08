@@ -1616,6 +1616,11 @@
 "watchlist-user-button-user-talk-page" = "User talk page";
 "watchlist-watch-subtitle" = "By tapping the star or \"Watch\" action in the bottom toolbar of an article, you can add that page to your Watchlist.";
 "watchlist-watch-title" = "Watch articles";
+"web-game-error-close-button" = "Close";
+"web-game-error-message" = "The game could not load. Check your connection and try again.";
+"web-game-error-title" = "Something went wrong";
+"web-game-wikirun-game-title" = "WikiRun";
+"web-game-world-of-wikipedia-game-title" = "World of Wikipedia";
 "welcome-exploration-explore-feed-title" = "Explore feed";
 "welcome-explore-continue-button" = "Get started";
 "welcome-explore-tell-me-more-done-button" = "Got it";
@@ -1705,10 +1710,6 @@
 "wikimedia-articletopics-topic-tv-and-film" = "TV and film";
 "wikimedia-articletopics-topic-video-games" = "Video games";
 "wikimedia-articletopics-topic-women" = "Biography (women)";
-"wikirun-error-close-button" = "Close";
-"wikirun-error-message" = "The game could not load. Check your connection and try again.";
-"wikirun-error-title" = "Something went wrong";
-"wikirun-feed-card-title" = "WikiRun";
 "wikitext-preview-changes" = "Retrieving preview of your changes...";
 "wikitext-preview-link-external-preview-description" = "This link leads to an external website: $1";
 "wikitext-preview-link-external-preview-title" = "External link";

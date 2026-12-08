@@ -188,16 +188,24 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
-    @Published public var wikiRunBaseURL: String = WMFDeveloperSettingsDataController.shared.wikiRunBaseURLOverride ?? "" {
+    /// The experiment arm forced for testing. Nil leaves the app's own assignment in place.
+    @Published public var webGamesExperimentGroup: WMFWebGamesExperimentGroup? = WMFDeveloperSettingsDataController.shared.webGamesExperimentGroup {
         didSet {
-            let trimmed = wikiRunBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-            WMFDeveloperSettingsDataController.shared.wikiRunBaseURLOverride = trimmed.isEmpty ? nil : trimmed
+            WMFDeveloperSettingsDataController.shared.webGamesExperimentGroup = webGamesExperimentGroup
         }
     }
 
-    @Published public var enableWikiRunPrototype: Bool = WMFDeveloperSettingsDataController.shared.enableWikiRunPrototype {
+    /// Forces the web games kill switch for testing. Nil follows the remote flag.
+    @Published public var webGamesEnabled: Bool? = WMFDeveloperSettingsDataController.shared.webGamesEnabled {
         didSet {
-            WMFDeveloperSettingsDataController.shared.enableWikiRunPrototype = enableWikiRunPrototype
+            WMFDeveloperSettingsDataController.shared.webGamesEnabled = webGamesEnabled
+        }
+    }
+
+    @Published public var webGamesBaseURL: String = WMFDeveloperSettingsDataController.shared.webGamesBaseURL ?? "" {
+        didSet {
+            let trimmed = webGamesBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            WMFDeveloperSettingsDataController.shared.webGamesBaseURL = trimmed.isEmpty ? nil : trimmed
         }
     }
 
