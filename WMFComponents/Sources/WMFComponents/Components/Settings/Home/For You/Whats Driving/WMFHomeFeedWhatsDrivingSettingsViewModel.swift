@@ -9,7 +9,7 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
     let headerText = WMFLocalizedString("home-feed-whats-driving-settings-header", value: "These topics and articles shape what appears in your \"For You\" feed. Remove any you no longer want or add new interests.", comment: "Header text describing what the topics and articles on the What's driving your feed screen control.")
 
     public var didTapYourInterests: (() -> Void)?
-    public var didTapYourLocation: (() -> Void)?
+    public var didTapYourLocation: (@MainActor @Sendable () -> Void)?
     public var didTapReadingHistory: (() -> Void)?
     public var didTapLanguages: (() -> Void)?
 
@@ -17,7 +17,7 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
 
     private let homeDataController: WMFHomeDataController
 
-    public init(homeDataController: WMFHomeDataController = .shared, didTapYourInterests: (() -> Void)? = nil, didTapYourLocation: (() -> Void)? = nil, didTapReadingHistory: (() -> Void)? = nil, didTapLanguages: (() -> Void)? = nil) {
+    public init(homeDataController: WMFHomeDataController = .shared, didTapYourInterests: (() -> Void)? = nil, didTapYourLocation: (@MainActor @Sendable () -> Void)? = nil, didTapReadingHistory: (() -> Void)? = nil, didTapLanguages: (() -> Void)? = nil) {
         self.homeDataController = homeDataController
         self.didTapYourInterests = didTapYourInterests
         self.didTapYourLocation = didTapYourLocation
@@ -44,7 +44,7 @@ public final class WMFHomeFeedWhatsDrivingSettingsViewModel: ObservableObject {
             subtitle: WMFLocalizedString("home-feed-whats-driving-your-location-subtitle", value: "Update your location in Places to see articles nearby", comment: "Subtitle for the Your location row on the What's driving your feed screen."),
             accessory: .chevron(label: nil),
             accessibilityIdentifier: AccessibilityIdentifiers.HomeFeedSettings.yourLocationRow,
-            action: didTapYourLocation
+            action: { [weak self] in self?.didTapYourLocation?() }
         )
 
         let readingHistory = SettingsItem(

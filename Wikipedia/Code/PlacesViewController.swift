@@ -786,7 +786,9 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     /// looked at here, so remember the center of each top-articles search that found articles.
     private func saveLastLocationForHomeFeed(region: MKCoordinateRegion) {
         let location = WMFLocationCoordinate(latitude: region.center.latitude, longitude: region.center.longitude)
-        WMFPlacesLocationDataController.shared.saveLastLocation(location)
+        Task {
+            await WMFPlacesLocationDataController.shared.saveLastLocation(location)
+        }
     }
 
     func showDidYouMeanButton(search: PlaceSearch) {

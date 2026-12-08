@@ -10,8 +10,13 @@ extension WMFContentGroupKind {
     /// on, the list leaves out the kinds that For You modules replace: random (Random article module)
     /// and Places (Places of interest module, T430744).
     static var communityFeedCardKinds: [WMFContentGroupKind] {
+        communityFeedCardKinds(newForYouModulesAreAvailable: WMFHomeDataController.shared.areNewForYouModulesAvailable())
+    }
+
+    /// Internal for tests.
+    static func communityFeedCardKinds(newForYouModulesAreAvailable: Bool) -> [WMFContentGroupKind] {
         let kinds: [WMFContentGroupKind] = [.news, .onThisDay, .featuredArticle, .dailyGame, .topRead, .location, .random, .pictureOfTheDay]
-        let replaced = kindsReplacedByForYouModules
+        let replaced = kindsReplacedByForYouModules(newForYouModulesAreAvailable: newForYouModulesAreAvailable)
         return kinds.filter { !replaced.contains($0) }
     }
 
@@ -19,12 +24,17 @@ extension WMFContentGroupKind {
     /// Because you read module and, when its developer setting is on, the modules that replace
     /// other cards.
     static var kindsExcludedFromCommunityFeed: [WMFContentGroupKind] {
-        [.relatedPages] + kindsReplacedByForYouModules
+        kindsExcludedFromCommunityFeed(newForYouModulesAreAvailable: WMFHomeDataController.shared.areNewForYouModulesAvailable())
+    }
+
+    /// Internal for tests.
+    static func kindsExcludedFromCommunityFeed(newForYouModulesAreAvailable: Bool) -> [WMFContentGroupKind] {
+        [.relatedPages] + kindsReplacedByForYouModules(newForYouModulesAreAvailable: newForYouModulesAreAvailable)
     }
 
     /// Random is replaced by the Random article module, and the location kinds by Places of interest.
-    private static var kindsReplacedByForYouModules: [WMFContentGroupKind] {
-        WMFHomeDataController.shared.areNewForYouModulesAvailable() ? [.random, .location, .locationPlaceholder] : []
+    private static func kindsReplacedByForYouModules(newForYouModulesAreAvailable: Bool) -> [WMFContentGroupKind] {
+        newForYouModulesAreAvailable ? [.random, .location, .locationPlaceholder] : []
     }
 
     var isInFeed: Bool {

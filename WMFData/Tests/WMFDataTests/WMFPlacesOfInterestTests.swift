@@ -47,37 +47,37 @@ struct WMFPlacesOfInterestTests {
     // MARK: - WMFPlacesLocationDataController
 
     @Test
-    func savedLocationLoadsBack() {
+    func savedLocationLoadsBack() async {
         let controller = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
-        #expect(controller.lastLocation() == nil)
+        #expect(await controller.lastLocation() == nil)
 
-        controller.saveLastLocation(burnaby)
+        await controller.saveLastLocation(burnaby)
 
-        #expect(controller.lastLocation() == burnaby)
+        #expect(await controller.lastLocation() == burnaby)
     }
 
     @Test
-    func invalidLocationIsNotSaved() {
+    func invalidLocationIsNotSaved() async {
         let controller = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
-        controller.saveLastLocation(WMFLocationCoordinate(latitude: 120, longitude: 0))
-        #expect(controller.lastLocation() == nil)
+        await controller.saveLastLocation(WMFLocationCoordinate(latitude: 120, longitude: 0))
+        #expect(await controller.lastLocation() == nil)
     }
 
     @Test
     func smallMoveKeepsTheSavedLocationAndPostsNothing() async {
         let controller = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
-        controller.saveLastLocation(burnaby)
+        await controller.saveLastLocation(burnaby)
 
         let posts = PostCounter(name: WMFNSNotification.placesLastLocationDidChange)
         // About 11 m north.
-        controller.saveLastLocation(WMFLocationCoordinate(latitude: burnaby.latitude + 0.0001, longitude: burnaby.longitude))
-        #expect(controller.lastLocation() == burnaby)
+        await controller.saveLastLocation(WMFLocationCoordinate(latitude: burnaby.latitude + 0.0001, longitude: burnaby.longitude))
+        #expect(await controller.lastLocation() == burnaby)
         #expect(posts.count == 0)
 
         // About 1.1 km north.
         let moved = WMFLocationCoordinate(latitude: burnaby.latitude + 0.01, longitude: burnaby.longitude)
-        controller.saveLastLocation(moved)
-        #expect(controller.lastLocation() == moved)
+        await controller.saveLastLocation(moved)
+        #expect(await controller.lastLocation() == moved)
         #expect(posts.count == 1)
     }
 
@@ -132,10 +132,10 @@ struct WMFPlacesOfInterestTests {
 
     // MARK: - fetchPlacesOfInterest
 
-    private func makeHomeDataController(json: String, location: WMFLocationCoordinate?) -> WMFHomeDataController {
+    private func makeHomeDataController(json: String, location: WMFLocationCoordinate?) async -> WMFHomeDataController {
         let locationController = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
         if let location {
-            locationController.saveLastLocation(location)
+            await locationController.saveLastLocation(location)
         }
         return WMFHomeDataController(
             userDefaultsStore: WMFMockKeyValueStore(),
@@ -146,7 +146,7 @@ struct WMFPlacesOfInterestTests {
 
     @Test
     func withoutASavedLocationTheModuleAsksForALocation() async throws {
-        let controller = makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: nil)
+        let controller = await makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: nil)
 
         let result = try await controller.fetchPlacesOfInterest(project: project, hasLocationPermission: true)
 
@@ -159,7 +159,7 @@ struct WMFPlacesOfInterestTests {
     /// As on Android: a saved location is not enough without location access.
     @Test
     func withoutLocationPermissionTheModuleAsksForALocation() async throws {
-        let controller = makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: burnaby)
+        let controller = await makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: burnaby)
 
         let result = try await controller.fetchPlacesOfInterest(project: project, hasLocationPermission: false)
 
@@ -171,7 +171,7 @@ struct WMFPlacesOfInterestTests {
 
     @Test
     func withNoNearbyArticlesTheModuleIsHidden() async throws {
-        let controller = makeHomeDataController(json: geosearchJSON([], at: burnaby), location: burnaby)
+        let controller = await makeHomeDataController(json: geosearchJSON([], at: burnaby), location: burnaby)
 
         let result = try await controller.fetchPlacesOfInterest(project: project, hasLocationPermission: true)
 
@@ -180,7 +180,7 @@ struct WMFPlacesOfInterestTests {
 
     @Test
     func withNearbyArticlesTheModuleShowsThem() async throws {
-        let controller = makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: burnaby)
+        let controller = await makeHomeDataController(json: geosearchJSON(["Burnaby"], at: burnaby), location: burnaby)
 
         let result = try await controller.fetchPlacesOfInterest(project: project, hasLocationPermission: true)
 

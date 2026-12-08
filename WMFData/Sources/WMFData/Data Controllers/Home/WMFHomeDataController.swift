@@ -838,7 +838,7 @@ import Foundation
     /// - Parameter hasLocationPermission: True when the reader allows the app to use their
     ///   location. WMFData does not read it itself: the permission lives app-side.
     public func fetchPlacesOfInterest(project: WMFProject, hasLocationPermission: Bool, now: Date = Date()) async throws -> WMFForYouPlacesOfInterest? {
-        guard hasLocationPermission, let location = placesLocationDataController.lastLocation() else {
+        guard hasLocationPermission, let location = await placesLocationDataController.lastLocation() else {
             return .needsLocation
         }
 

@@ -400,7 +400,7 @@ final class WMFHomeViewModelTests: XCTestCase {
     func testPlacesOfInterestShowsCardsOnlyWithLocationPermission() async {
         let burnaby = WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805)
         let locationController = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
-        locationController.saveLastLocation(burnaby)
+        await locationController.saveLastLocation(burnaby)
         let json = "{\"batchcomplete\": true, \"query\": {\"pages\": [{\"pageid\": 1, \"ns\": 0, \"title\": \"Burnaby\", \"coordinates\": [{\"lat\": 49.25, \"lon\": -122.98, \"dist\": 0}]}]}}"
         let dataController = WMFHomeDataController(
             userDefaultsStore: WMFMockKeyValueStore(),
@@ -457,7 +457,7 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertTrue(promptShows)
 
         // Posts the location notification.
-        locationController.saveLastLocation(WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805))
+        await locationController.saveLastLocation(WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805))
         await Task.yield()
         XCTAssertNotNil(vm.forYouViewModel?.pages.first?.locationPrompt)
         XCTAssertTrue(searchService.requestedURLs.isEmpty, "No search while the feed is away")

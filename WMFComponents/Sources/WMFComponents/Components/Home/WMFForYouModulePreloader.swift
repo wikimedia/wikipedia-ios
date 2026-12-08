@@ -25,17 +25,20 @@ final class WMFForYouModulePreloader {
         self.preloadsImages = preloadsImages
     }
 
+    /// Pages with no article cards, such as the Places prompt and the Games card, have nothing to
+    /// preload, so they do not take one of the two places.
     func preloadInitialModules(in pages: [WMFForYouPageViewModel], hiddenCardKeys: Set<String> = []) {
-        preload(pages: Array(pages.prefix(2)), hiddenCardKeys: hiddenCardKeys)
+        preload(pages: Array(pages.filter { !$0.articleViewModels.isEmpty }.prefix(2)), hiddenCardKeys: hiddenCardKeys)
     }
 
+    /// Preloads the next page with article cards after `moduleID`.
     func preloadModule(after moduleID: UUID?, in pages: [WMFForYouPageViewModel], hiddenCardKeys: Set<String> = []) {
         guard let moduleID,
               let index = pages.firstIndex(where: { $0.id == moduleID }),
-              index + 1 < pages.count else {
+              let nextPage = pages[(index + 1)...].first(where: { !$0.articleViewModels.isEmpty }) else {
             return
         }
-        preload(pages: [pages[index + 1]], hiddenCardKeys: hiddenCardKeys)
+        preload(pages: [nextPage], hiddenCardKeys: hiddenCardKeys)
     }
 
     private func preload(pages: [WMFForYouPageViewModel], hiddenCardKeys: Set<String>) {
