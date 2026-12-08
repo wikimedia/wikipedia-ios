@@ -11,6 +11,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         case continueReading
         case placesOfInterest
         case random
+        case games
     }
 
     let title = WMFLocalizedString("home-feed-for-you-settings-title", value: "Modules", comment: "Navigation bar title for the For You modules settings screen.")
@@ -23,6 +24,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
     @Published public var continueReadingIsOn: Bool
     @Published public var placesOfInterestIsOn: Bool
     @Published public var randomIsOn: Bool
+    @Published public var gamesIsOn: Bool
 
     public var onToggleModule: ((Module, Bool) -> Void)?
     private let logToggleModule: ((Module, Bool) -> Void)
@@ -36,6 +38,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         self.continueReadingIsOn = homeDataController.forYouContinueReadingIsOn()
         self.placesOfInterestIsOn = homeDataController.forYouPlacesOfInterestIsOn()
         self.randomIsOn = homeDataController.forYouRandomIsOn()
+        self.gamesIsOn = homeDataController.forYouGamesIsOn()
         self.logToggleModule = logToggleModule
         self.onToggleModule = { [weak self] module, isOn in
             guard let self else { return }
@@ -45,6 +48,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             case .continueReading: self.homeDataController.setForYouContinueReadingIsOn(isOn)
             case .placesOfInterest: self.homeDataController.setForYouPlacesOfInterestIsOn(isOn)
             case .random: self.homeDataController.setForYouRandomIsOn(isOn)
+            case .games: self.homeDataController.setForYouGamesIsOn(isOn)
             }
             self.logToggleModule(module, isOn)
         }
@@ -97,16 +101,22 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             action: nil
         )
 
+        let games = SettingsItem(
+            image: nil,
+            color: nil,
+            title: WMFLocalizedString("home-feed-for-you-games-title", value: "Games", comment: "Title for the Games module toggle in the For You feed settings. The module shows the first question of the day's \"Which came first?\" game."),
+            subtitle: WMFLocalizedString("home-feed-for-you-games-subtitle", value: "A preview of today's game", comment: "Subtitle describing the Games module in the For You feed settings."),
+            accessory: .toggle(binding(for: .games)),
+            action: nil
+        )
+
         // The order the modules are specified in: Based on your interests, Because you read,
         // Continue reading, Places of interest, Discover recommendations, Random, Games. Discover
-        // recommendations and Games go in their places when they ship.
-        // Places of interest and Random are behind a developer setting. Without it they have no row.
+        // recommendations goes in its place when it ships.
+        // Places of interest, Random and Games are behind a developer setting. Without it they have no row.
         var items = [basedOnYourInterests, becauseYouRead, continueReading]
-        if homeDataController.isForYouPlacesOfInterestAvailable() {
-            items.append(placesOfInterest)
-        }
-        if homeDataController.isForYouRandomAvailable() {
-            items.append(random)
+        if homeDataController.areNewForYouModulesAvailable() {
+            items += [placesOfInterest, random, games]
         }
         return [
             SettingsSection(header: headerText, footer: nil, items: items)
@@ -123,6 +133,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
                 case .continueReading: return self.continueReadingIsOn
                 case .placesOfInterest: return self.placesOfInterestIsOn
                 case .random: return self.randomIsOn
+                case .games: return self.gamesIsOn
                 }
             },
             set: { [weak self] newValue in
@@ -133,6 +144,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
                 case .continueReading: self.continueReadingIsOn = newValue
                 case .placesOfInterest: self.placesOfInterestIsOn = newValue
                 case .random: self.randomIsOn = newValue
+                case .games: self.gamesIsOn = newValue
                 }
                 self.onToggleModule?(module, newValue)
             }

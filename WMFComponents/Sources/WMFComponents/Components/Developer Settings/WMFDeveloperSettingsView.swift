@@ -277,7 +277,7 @@ struct WMFDeveloperSettingsView: View {
             .listRowBackground(rowBackground)
 
             Section {
-                captionedRow(caption: "Turns on the For You modules that are not released yet (T446651). Includes: Random article module (T431051)") {
+                captionedRow(caption: "Turns on the For You modules that are not released yet (T446651). Includes: Random article module (T431051), Games module (T430755). Hides the Explore game card.") {
                     Toggle("Enable New For You Modules", isOn: $viewModel.enableNewForYouModules)
                 }
             } header: {

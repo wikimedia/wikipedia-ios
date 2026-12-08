@@ -17,7 +17,8 @@ public enum WMFForYouModule {
     case continueReading
     case placesOfInterest
     case random
-    
+    case games
+
     public var loggingId: String {
         switch self {
         case .basedOnInterests: return "BasedOnInterestCard"
@@ -25,6 +26,7 @@ public enum WMFForYouModule {
         case .continueReading: return "ContinueReadingCard"
         case .placesOfInterest: return "PlacesOfInterestCard"
         case .random: return "RandomCard"
+        case .games: return "WikiGameCard"
         }
     }
 }
@@ -39,13 +41,15 @@ public nonisolated struct WMFForYouModuleVisibility {
 
     /// False when the module is off in settings, or when the reader hid it today.
     public var random: Bool
+    public var games: Bool
 
-    public init(basedOnInterests: Bool, becauseYouRead: Bool, continueReading: Bool, placesOfInterest: Bool, random: Bool) {
+    public init(basedOnInterests: Bool, becauseYouRead: Bool, continueReading: Bool, placesOfInterest: Bool, random: Bool, games: Bool = true) {
         self.basedOnInterests = basedOnInterests
         self.becauseYouRead = becauseYouRead
         self.continueReading = continueReading
         self.placesOfInterest = placesOfInterest
         self.random = random
+        self.games = games
     }
 
     public func isVisible(_ module: WMFForYouModule) -> Bool {
@@ -55,6 +59,7 @@ public nonisolated struct WMFForYouModuleVisibility {
         case .continueReading: return continueReading
         case .placesOfInterest: return placesOfInterest
         case .random: return random
+        case .games: return games
         }
     }
 }
@@ -122,6 +127,13 @@ public final class WMFForYouViewModel: ObservableObject {
     /// Called with a card that the user really sees on the screen.
     public var onShowCard: ((WMFForYouArticleCardViewModel) -> Void)?
 
+    /// Called when the Games card is on the screen.
+    public var onShowGamesTeaser: ((WMFForYouGamesTeaserViewModel) -> Void)?
+
+    /// The card of the Games module, if the feed has one. It comes from a fetch of its own, so it
+    /// can arrive after the feed: the home view model then builds the feed again with it.
+    public let gamesTeaser: WMFForYouGamesTeaserViewModel?
+
     var emptySubtitle: String {
         let format = WMFLocalizedString("home-empty-for-you-feed-subtitle", value: "Turn on the %1$@“For you”%2$@ modules to start seeing content based on your preferences.", comment: "Message shown on the Home tab's For You segment when the reader has turned off every For You module in settings. “For you” matches the segment name. %1$@ and %2$@ are opening and closing bold.")
         return String.localizedStringWithFormat(format, "<b>", "</b>")
@@ -150,29 +162,21 @@ public final class WMFForYouViewModel: ObservableObject {
             lastViewedModuleID = endOfFeedViewModel.id
             return
         }
-        guard let previousPage = previous.pages.first(where: { $0.id == previousModuleID }) else { return }
-        // The Places location prompt has no card to match by. A feed has at most one.
-        if previousPage.locationPrompt != nil {
-            lastViewedModuleID = pages.first { $0.locationPrompt != nil }?.id
-            return
-        }
-        guard let previousFirstCardKey = previousPage.articleViewModels.first?.cardUniqueKey else { return }
-        lastViewedModuleID = pages.first { $0.articleViewModels.first?.cardUniqueKey == previousFirstCardKey }?.id
+        guard let previousPageKey = previous.pages.first(where: { $0.id == previousModuleID })?.pageKey else { return }
+        lastViewedModuleID = pages.first { $0.pageKey == previousPageKey }?.id
     }
 
     private let preloader: WMFForYouModulePreloader
 
     private var preloadablePages: [WMFForYouPageViewModel] {
-        pages.filter { page in
-            guard moduleVisibility.isVisible(page.module) else { return false }
-            return page.articleViewModels.contains { !hiddenCardKeys.contains($0.cardUniqueKey) }
-        }
+        pages.filter { isShown($0) }
     }
 
     /// The preloader starts network requests when the feed is built, so tests must give a mocked
     /// `summaryDataController`.
     public init(
         response: WMFForYouResponse,
+        gamesTeaser: WMFForYouGamesTeaserViewModel? = nil,
         placesOfInterest: WMFForYouPlacesOfInterest? = nil,
         moduleVisibility: WMFForYouModuleVisibility = WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, placesOfInterest: true, random: true),
         hiddenCardKeys: Set<String> = [],
@@ -181,13 +185,14 @@ public final class WMFForYouViewModel: ObservableObject {
         self.moduleVisibility = moduleVisibility
         self.hiddenCardKeys = hiddenCardKeys
         self.preloader = WMFForYouModulePreloader(summaryDataController: summaryDataController)
+        self.gamesTeaser = gamesTeaser
 
-        let built = Self.makePages(from: response)
+        let built = Self.makePages(from: response, gamesTeaser: gamesTeaser)
         self.basePages = built.pages
         self.placesInsertionIndex = built.placesInsertionIndex
-        self.placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: built.pages, id: placesPageID, reusing: nil)
-        self.pages = Self.joined(basePages: built.pages, placesPage: placesPage, at: built.placesInsertionIndex)
         self.placesOfInterest = placesOfInterest
+        let placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: built.pages, id: placesPageID, reusing: nil)
+        self.pages = Self.joined(basePages: built.pages, placesPage: placesPage, at: built.placesInsertionIndex)
         self.hasRandomArticle = response.randomArticle != nil
 
         preloader.preloadInitialModules(in: preloadablePages, hiddenCardKeys: hiddenCardKeys)
@@ -202,19 +207,19 @@ public final class WMFForYouViewModel: ObservableObject {
     private let basePages: [WMFForYouPageViewModel]
     /// Where the Places of interest page goes in `basePages`: after Continue reading.
     private let placesInsertionIndex: Int
-    private var placesPage: WMFForYouPageViewModel?
     /// The id of the Places of interest page, whatever it shows. The feed view and
     /// `lastViewedModuleID` find the reader's module by its page id, so a reload that swaps the
     /// prompt for cards, or new cards for old ones, must not change it.
     private let placesPageID = UUID()
-    /// The module that `placesPage` shows, so a feed that replaces this one can keep it.
+    /// The module that the Places of interest page shows, so a feed that replaces this one can keep it.
     private(set) var placesOfInterest: WMFForYouPlacesOfInterest?
 
     /// Replaces the Places of interest module. Nil removes it: there is a location but no
     /// article near it, or the request failed.
     public func setPlacesOfInterest(_ placesOfInterest: WMFForYouPlacesOfInterest?) {
         self.placesOfInterest = placesOfInterest
-        placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: basePages, id: placesPageID, reusing: placesPage?.locationPrompt)
+        let currentPrompt = pages.lazy.compactMap(\.locationPrompt).first
+        let placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: basePages, id: placesPageID, reusing: currentPrompt)
         pages = Self.joined(basePages: basePages, placesPage: placesPage, at: placesInsertionIndex)
         // The preloader skips the pages it already loaded, so only a new Places page loads here.
         if lastViewedModuleID == nil {
@@ -266,7 +271,21 @@ public final class WMFForYouViewModel: ObservableObject {
 
     // MARK: - Building the feed
 
-    private static func makePages(from response: WMFForYouResponse) -> (pages: [WMFForYouPageViewModel], placesInsertionIndex: Int) {
+    /// Whether the feed shows the page: its module is on, and the reader has not hidden all of
+    /// its cards. The Places of interest location prompt has no card to hide.
+    func isShown(_ page: WMFForYouPageViewModel) -> Bool {
+        guard moduleVisibility.isVisible(page.module) else { return false }
+        switch page.content {
+        case .articles(let articleViewModels):
+            return articleViewModels.contains { !hiddenCardKeys.contains($0.cardUniqueKey) }
+        case .locationPrompt:
+            return true
+        case .gamesTeaser(let gamesTeaser):
+            return !hiddenCardKeys.contains(gamesTeaser.cardUniqueKey)
+        }
+    }
+
+    private static func makePages(from response: WMFForYouResponse, gamesTeaser: WMFForYouGamesTeaserViewModel?) -> (pages: [WMFForYouPageViewModel], placesInsertionIndex: Int) {
         var deduplicator = ArticleDeduplicator()
 
         // Built first, so that the random article keeps its card when another module has the same
@@ -281,9 +300,11 @@ public final class WMFForYouViewModel: ObservableObject {
         let leadingInterestPages = Array(interestPages.prefix(maxLeadingInterestPages))
         let trailingInterestPages = Array(interestPages.dropFirst(maxLeadingInterestPages))
 
+        let gamesPages = gamesTeaser.map { [WMFForYouPageViewModel(gamesTeaser: $0)] } ?? []
+
         // Places of interest goes after Continue reading and before Random, the order of the spec.
         let pagesBeforePlaces = leadingInterestPages + becauseYouReadPages + continueReadingPages
-        return (pagesBeforePlaces + randomPages + trailingInterestPages, pagesBeforePlaces.count)
+        return (pagesBeforePlaces + randomPages + gamesPages + trailingInterestPages, pagesBeforePlaces.count)
     }
 
     private static let maxLeadingInterestPages = 3
@@ -396,18 +417,19 @@ private struct ArticleDeduplicator {
 @MainActor
 public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
 
-    /// What a page shows: article cards, or, for Places of interest when Places has no saved
-    /// location, the prompt to pick one. Never both.
+    /// What a page shows: article cards, the Places of interest prompt to pick a location when
+    /// Places has none, or the Games card. One of them only.
     public enum Content {
         case articles([WMFForYouArticleCardViewModel])
         case locationPrompt(WMFForYouPlacesPromptViewModel)
+        case gamesTeaser(WMFForYouGamesTeaserViewModel)
     }
 
     public let id: UUID
     public let module: WMFForYouModule
     public let content: Content
 
-    /// The cards of the page. Empty for the location prompt.
+    /// The cards of the page. Empty for a page that shows something else.
     public var articleViewModels: [WMFForYouArticleCardViewModel] {
         guard case .articles(let articleViewModels) = content else { return [] }
         return articleViewModels
@@ -418,12 +440,38 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
         return locationPrompt
     }
 
+    public var gamesTeaser: WMFForYouGamesTeaserViewModel? {
+        guard case .gamesTeaser(let gamesTeaser) = content else { return nil }
+        return gamesTeaser
+    }
+
+    /// Identifies the page across two builds of the feed, which give the page a new `id`. A feed
+    /// has at most one Places of interest page, so that page keeps its key whatever it shows.
+    var pageKey: String? {
+        switch content {
+        case .articles(let articleViewModels):
+            return module == .placesOfInterest ? Self.placesOfInterestPageKey : articleViewModels.first?.cardUniqueKey
+        case .locationPrompt:
+            return Self.placesOfInterestPageKey
+        case .gamesTeaser(let gamesTeaser):
+            return gamesTeaser.cardUniqueKey
+        }
+    }
+
+    private static let placesOfInterestPageKey = "places-of-interest"
+
     /// - Parameter id: Pass the id of the page this one replaces, so the feed keeps its position
     ///   on it.
     public init(id: UUID = UUID(), locationPrompt: WMFForYouPlacesPromptViewModel) {
         self.id = id
         self.module = .placesOfInterest
         self.content = .locationPrompt(locationPrompt)
+    }
+
+    public init(gamesTeaser: WMFForYouGamesTeaserViewModel) {
+        self.id = UUID()
+        self.module = .games
+        self.content = .gamesTeaser(gamesTeaser)
     }
 
     public convenience init(module: WMFForYouModule, headerLabel: WMFForYouHeaderLabel, articles: [WMFForYouArticle]) {

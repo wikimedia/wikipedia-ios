@@ -805,6 +805,8 @@
 "home-feed-for-you-because-you-read-subtitle" = "Subtitle describing the Because you read module.";
 "home-feed-for-you-because-you-read-title" = "Title for the Because you read module toggle.";
 "home-feed-for-you-continue-reading-subtitle" = "Subtitle describing the Continue reading module.";
+"home-feed-for-you-games-subtitle" = "Subtitle describing the Games module in the For You feed settings.";
+"home-feed-for-you-games-title" = "Title for the Games module toggle in the For You feed settings. The module shows the first question of the day's \"Which came first?\" game.";
 "home-feed-for-you-places-of-interest-subtitle" = "Subtitle describing the Places of interest module, which shows articles near the last location the reader viewed in the Places tab.";
 "home-feed-for-you-places-of-interest-title" = "Title for the Places of interest module toggle.";
 "home-feed-for-you-random-subtitle" = "Subtitle describing the Random article module in the For You feed settings.";

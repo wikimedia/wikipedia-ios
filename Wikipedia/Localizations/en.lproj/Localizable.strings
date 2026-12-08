@@ -805,6 +805,8 @@
 "home-feed-for-you-because-you-read-subtitle" = "Suggestions based on a recent article from your history";
 "home-feed-for-you-because-you-read-title" = "Because you read";
 "home-feed-for-you-continue-reading-subtitle" = "Jump back into articles you didn't finish";
+"home-feed-for-you-games-subtitle" = "A preview of today's game";
+"home-feed-for-you-games-title" = "Games";
 "home-feed-for-you-places-of-interest-subtitle" = "Based on your location in Places";
 "home-feed-for-you-places-of-interest-title" = "Places of interest";
 "home-feed-for-you-random-subtitle" = "A new random article every day";

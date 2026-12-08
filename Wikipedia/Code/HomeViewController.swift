@@ -177,8 +177,9 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         // reconcile whenever the feed comes back on screen.
         viewModel.refreshSavedStates()
         // The reader may have picked a location in Places, or allowed or denied location access.
-        viewModel.isFeedOnScreen = true
-        viewModel.reloadPlacesOfInterestIfNeeded()
+        viewModel.forYouFeedWillAppear()
+        // The reader can leave the game before the first answer, which posts no change.
+        viewModel.refreshGameState()
 
         apply(theme: theme)
     }
@@ -199,7 +200,7 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        viewModel.isFeedOnScreen = false
+        viewModel.forYouFeedDidDisappear()
     }
 
     // MARK: - Chrome Appearance

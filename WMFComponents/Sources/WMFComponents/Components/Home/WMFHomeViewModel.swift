@@ -19,6 +19,16 @@ public final class WMFHomeViewModel: ObservableObject {
 
     public var didInteractWithForYouFeed: (() -> Void)?
 
+    /// The button or an event card of the Games card. The coordinator opens the game, or its
+    /// results when the reader completed it.
+    public var didTapForYouGame: (@MainActor @Sendable (WMFForYouGamesTeaserViewModel) -> Void)?
+    /// Share in the menu of a completed Games card. The coordinator shares the score.
+    public var didShareForYouGame: (@MainActor @Sendable (WMFForYouGamesTeaserViewModel) -> Void)?
+    /// A tap on the Games card, with the element ID to log: `play_click`, `continue_click` or
+    /// `review_click`.
+    public var logGamesCardDidTapPlay: (@MainActor @Sendable (_ elementID: String) -> Void)?
+    public var logGamesCardDidTapShare: (@MainActor @Sendable () -> Void)?
+
     public var didChangeTab: (@MainActor @Sendable (Tab) -> Void)?
     
     public var logDidTapLanguagePicker: (@MainActor @Sendable (String?) -> Void)?
@@ -119,6 +129,12 @@ public final class WMFHomeViewModel: ObservableObject {
     }
     @Published public var forYouFeedError: Error?
     private var randomArticleReloadTask: Task<Void, Never>?
+
+    /// The response of the feed on screen. The Games card arrives after it, and the feed is then
+    /// built again from it.
+    private var forYouResponse: WMFForYouResponse?
+    private var gamesTeaserViewModel: WMFForYouGamesTeaserViewModel?
+    private var gamesTeaserTask: Task<Void, Never>?
     @Published public var isLoadingForYou: Bool = false
     @Published public private(set) var isRefreshingForYou: Bool = false
     /// The days of the feed, newest first. Only `setCommunityFirstPage` replaces the first day and
@@ -372,6 +388,14 @@ public final class WMFHomeViewModel: ObservableObject {
         }
         
         forYouViewModel.onUserInteraction = { [weak self] in self?.didInteractWithForYouFeed?() }
+        forYouViewModel.onShowGamesTeaser = { [weak self] teaser in
+            guard let self, teaser.cardUniqueKey != self.lastLoggedImpressionCardKey else { return }
+            self.logCardImpression?(WMFForYouModule.games.loggingId, 0)
+            self.lastLoggedImpressionCardKey = teaser.cardUniqueKey
+        }
+        if let gamesTeaser = forYouViewModel.gamesTeaser {
+            configureGamesTeaser(gamesTeaser)
+        }
         forYouViewModel.onShowCard = { [weak self] card in
             
             // checking lastLoggedImpressionCardKey prevents duplicate impression events
@@ -384,7 +408,75 @@ public final class WMFHomeViewModel: ObservableObject {
         }
     }
 
+    private func configureGamesTeaser(_ teaser: WMFForYouGamesTeaserViewModel) {
+        teaser.onPlay = { [weak self] teaser in
+            self?.logGamesCardDidTapPlay?(teaser.playLoggingElementID)
+            self?.didTapForYouGame?(teaser)
+        }
+        teaser.onShare = { [weak self] teaser in
+            self?.logGamesCardDidTapShare?()
+            self?.didShareForYouGame?(teaser)
+        }
+        teaser.onHideCard = { [weak self] teaser in
+            self?.logCardDidTapHideCard?(WMFForYouModule.games.loggingId)
+            self?.hideCard(key: teaser.cardUniqueKey)
+        }
+        teaser.onHideModule = { [weak self] _ in
+            self?.logCardDidTapHideModule?(WMFForYouModule.games.loggingId)
+            self?.hideForYouModule(.games)
+        }
+    }
+
     // MARK: - For You
+
+    /// Builds the feed from a response, with the Games card when it has arrived.
+    /// The Places of interest module is not in the response either: pass the one the new feed
+    /// starts with.
+    private func makeForYouViewModel(response: WMFForYouResponse, placesOfInterest: WMFForYouPlacesOfInterest?) -> WMFForYouViewModel {
+        forYouResponse = response
+        return WMFForYouViewModel(response: response, gamesTeaser: gamesTeaserViewModel, placesOfInterest: placesOfInterest)
+    }
+
+    /// Fetches the Games card, unless the feed has today's card already. When it arrives after the
+    /// feed, the feed is built again with it, and the reader stays on their card.
+    private func loadGamesTeaserIfNeeded(project: WMFProject, now: Date = Date()) {
+        let dailyGameDate = DateFormatter.onThisDayAPIDateFormatter.string(from: now)
+        if let gamesTeaserViewModel, gamesTeaserViewModel.project == project, gamesTeaserViewModel.dailyGameDate == dailyGameDate {
+            return
+        }
+        guard dataController.isForYouGamesVisible(), gamesTeaserTask == nil else { return }
+
+        let dataController = self.dataController
+        gamesTeaserTask = Task { [weak self] in
+            let teaser = await dataController.fetchForYouGamesTeaser(project: project, date: now)
+            guard let self, !Task.isCancelled else { return }
+            self.gamesTeaserTask = nil
+            guard let teaser, self.selectedLanguage.map({ WMFProject.wikipedia($0) }) == project else { return }
+
+            let teaserViewModel = WMFForYouGamesTeaserViewModel(teaser: teaser, dataController: dataController)
+            self.gamesTeaserViewModel = teaserViewModel
+
+            guard let current = self.forYouViewModel, let response = self.forYouResponse else { return }
+            let updated = self.makeForYouViewModel(response: response, placesOfInterest: current.placesOfInterest)
+            updated.restorePosition(from: current)
+            self.forYouViewModel = updated
+            self.refreshSavedStates()
+            // This rebuild replaces the feed object, so a random article reload that was in
+            // progress drops its result. Check again for a cached random article.
+            self.handleForYouRandomArticleDidLoad()
+        }
+    }
+
+    /// Reads the state of today's game again, for the button of the Games card.
+    public func refreshGameState() {
+        gamesTeaserViewModel?.refreshState()
+    }
+
+    private func discardGamesTeaser() {
+        gamesTeaserTask?.cancel()
+        gamesTeaserTask = nil
+        gamesTeaserViewModel = nil
+    }
 
     public func refreshForYouModuleVisibility() {
         let wasPlacesOfInterestOn = forYouViewModel?.moduleVisibility.placesOfInterest
@@ -393,7 +485,8 @@ public final class WMFHomeViewModel: ObservableObject {
             becauseYouRead: dataController.forYouBecauseYouReadIsOn(),
             continueReading: dataController.forYouContinueReadingIsOn(),
             placesOfInterest: dataController.isForYouPlacesOfInterestVisible(),
-            random: dataController.isForYouRandomVisible()
+            random: dataController.isForYouRandomVisible(),
+            games: dataController.isForYouGamesVisible()
         )
         // The module loads nothing while it is off, so it loads when it is turned back on.
         if wasPlacesOfInterestOn == false, forYouViewModel?.moduleVisibility.placesOfInterest == true {
@@ -434,6 +527,8 @@ public final class WMFHomeViewModel: ObservableObject {
             // Only for today: the module comes back with tomorrow's article. The settings switch
             // turns it off for good.
             dataController.hideForYouRandomForToday()
+        case .games:
+            dataController.setForYouGamesIsOn(false)
         }
         withAnimation {
             refreshForYouModuleVisibility()
@@ -455,8 +550,9 @@ public final class WMFHomeViewModel: ObservableObject {
         let start = Date()
 
         do {
+            loadGamesTeaserIfNeeded(project: project)
             let response = try await dataController.fetchForYou(project: project, policy: policy)
-            self.forYouViewModel = WMFForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
+            self.forYouViewModel = makeForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
             self.forYouFeedError = nil
             self.refreshSavedStates()
             self.reloadPlacesOfInterest()
@@ -503,7 +599,9 @@ public final class WMFHomeViewModel: ObservableObject {
         placesLoadTask = nil
         isLoadingForYou = false
         forYouViewModel = nil
+        forYouResponse = nil
         forYouFeedError = nil
+        discardGamesTeaser()
 
         communityLoadTask?.cancel()
         communityLoadTask = nil
@@ -532,12 +630,13 @@ public final class WMFHomeViewModel: ObservableObject {
             return
         }
         let project = WMFProject.wikipedia(language)
+        loadGamesTeaserIfNeeded(project: project)
         forYouLoadTask = Task { [weak self] in
             guard let self else { return }
             do {
                 let response = try await self.dataController.fetchForYou(project: project)
                 guard !Task.isCancelled else { return }
-                self.forYouViewModel = WMFForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
+                self.forYouViewModel = self.makeForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
                 self.refreshSavedStates()
                 // The module needs the network on every load, while the rest of the feed is cached
                 // for the day, so the feed shows first and the module joins it when it arrives.
@@ -885,6 +984,13 @@ public final class WMFHomeViewModel: ObservableObject {
         if let forYouViewModel, !randomWasVisible, forYouViewModel.moduleVisibility.random, !forYouViewModel.hasRandomArticle {
             self.forYouViewModel = nil
             loadForYouFeedIfNeeded()
+            return
+        }
+
+        // The Games card is not fetched while the module is off, so fetch it when the reader turns
+        // the module on.
+        if forYouViewModel?.gamesTeaser == nil, dataController.isForYouGamesVisible(), let language = selectedLanguage {
+            loadGamesTeaserIfNeeded(project: WMFProject.wikipedia(language))
         }
     }
 
@@ -903,7 +1009,7 @@ public final class WMFHomeViewModel: ObservableObject {
             guard !Task.isCancelled, response.randomArticle != nil,
                   self.forYouViewModel === current, self.selectedLanguage == language else { return }
             // The Places of interest module is not in the response: it keeps the one on screen.
-            let updated = WMFForYouViewModel(response: response, placesOfInterest: current.placesOfInterest)
+            let updated = self.makeForYouViewModel(response: response, placesOfInterest: current.placesOfInterest)
             updated.restorePosition(from: current)
             self.forYouViewModel = updated
             self.refreshSavedStates()

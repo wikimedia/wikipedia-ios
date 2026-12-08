@@ -105,6 +105,7 @@ public enum WMFUserDefaultsKey: String {
     case homeFeedForYouRandomIsOn = "home-feed-for-you-random-is-on"
     /// The day the reader hid the Random article module from its menu. It comes back the next day.
     case homeFeedForYouRandomHiddenDate = "home-feed-for-you-random-hidden-date"
+    case homeFeedForYouGamesIsOn = "home-feed-for-you-games-is-on"
 
     // Places: the center of the map after the last search, which the For You feed uses
     case placesLastLocation = "places-last-location"

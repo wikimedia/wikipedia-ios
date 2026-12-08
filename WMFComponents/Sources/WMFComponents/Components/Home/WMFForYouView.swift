@@ -78,23 +78,17 @@ private enum WMFForYouSwipeOnboardingMetrics {
 extension WMFForYouViewModel {
 
     /// The modules the feed can show, each with the cards the user has not hidden. A module whose
-    /// cards are all hidden does not appear. The Places of interest location prompt has no cards,
-    /// and appears while its module is on.
+    /// cards are all hidden does not appear. The Places of interest location prompt and the Games
+    /// card are pages with no article cards.
     ///
     /// This is the one definition of what the feed shows. `WMFForYouView` builds its pages from
     /// it, and `WMFHomeView` reads `isFeedHiddenBySettings` to decide between the feed chrome and
     /// the settings empty state, so the two can never disagree about whether the feed is empty.
     var visibleArticlesByPage: [(page: WMFForYouPageViewModel, articles: [WMFForYouArticleCardViewModel])] {
         pages.compactMap { page in
-            guard moduleVisibility.isVisible(page.module) else { return nil }
-            switch page.content {
-            case .locationPrompt:
-                return (page, [])
-            case .articles(let articleViewModels):
-                let articles = articleViewModels.filter { !hiddenCardKeys.contains($0.cardUniqueKey) }
-                guard !articles.isEmpty else { return nil }
-                return (page, articles)
-            }
+            guard isShown(page) else { return nil }
+            // The Places prompt and the Games card are not article cards: their list is empty.
+            return (page, page.articleViewModels.filter { !hiddenCardKeys.contains($0.cardUniqueKey) })
         }
     }
 
@@ -219,11 +213,8 @@ public struct WMFForYouView: View {
         // The stack builds modules lazily, so the target's cards cannot take focus until the scroll
         // has settled. Without this hop VoiceOver keeps reading the card the user just left. The
         // end of feed card has no carousel, so it needs no hop.
-        // The Places location prompt has no card: VoiceOver goes to its text.
         guard let targetPage = visiblePages.first(where: { $0.id == targetID }),
-              let focusKey = targetPage.page.locationPrompt != nil
-                ? WMFForYouPlacesPromptView.accessibilityFocusKey
-                : targetPage.articles.first?.cardUniqueKey else { return }
+              let focusKey = accessibilityFocusKey(of: targetPage) else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
             focusedCardKey = focusKey
@@ -352,7 +343,10 @@ public struct WMFForYouView: View {
     /// module it hands over to does both.
     @ViewBuilder
     private func modulePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool = false) -> some View {
-        if case .locationPrompt(let locationPrompt) = visiblePage.page.content {
+        switch visiblePage.page.content {
+        case .articles:
+            articlePage(visiblePage, index: index, geometry: geometry, isCopy: isCopy)
+        case .locationPrompt(let locationPrompt):
             WMFForYouPlacesPromptView(
                 viewModel: locationPrompt,
                 theme: .forYou,
@@ -368,8 +362,29 @@ public struct WMFForYouView: View {
                     Button(WMFHomeLocalizedStrings.previousModule) { moveModule(by: -1) }
                 }
             }
-        } else {
-            articlePage(visiblePage, index: index, geometry: geometry, isCopy: isCopy)
+        case .gamesTeaser(let gamesTeaser):
+            WMFForYouGamesTeaserView(
+                viewModel: gamesTeaser,
+                isOnScreen: isCopy ? false : visiblePage.id == moduleOnScreen?.id,
+                onShow: { if !isCopy { viewModel.onShowGamesTeaser?(gamesTeaser) } },
+                focusedCardKey: $focusedCardKey,
+                canGoToPreviousModule: index > 0,
+                onGoToPreviousModule: { moveModule(by: -1) },
+                onGoToNextModule: { moveModule(by: 1) }
+            )
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+    }
+
+    /// The element that VoiceOver moves to when the feed moves to the page.
+    private func accessibilityFocusKey(of visiblePage: VisiblePage) -> String? {
+        switch visiblePage.page.content {
+        case .articles:
+            return visiblePage.articles.first?.cardUniqueKey
+        case .locationPrompt:
+            return WMFForYouPlacesPromptView.accessibilityFocusKey
+        case .gamesTeaser(let gamesTeaser):
+            return gamesTeaser.cardUniqueKey
         }
     }
 
