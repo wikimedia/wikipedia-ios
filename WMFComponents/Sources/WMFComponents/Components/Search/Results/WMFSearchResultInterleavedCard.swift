@@ -141,7 +141,8 @@ struct WMFSearchResultInterleavedCard: View {
         switch rowViewModel.attributionState {
         case .loading:
             WMFShimmerView(cornerRadius: WMFCornerRadius.small)
-                .frame(width: attributionPlaceholderWidth, height: attributionPlaceholderHeight)
+                .frame(maxWidth: attributionPlaceholderWidth)
+                .frame(height: attributionPlaceholderHeight)
         case .loaded:
             if let contributorsText = rowViewModel.contributorsText {
                 attributionLabel(symbol: .person2Fill, text: contributorsText)
