@@ -206,6 +206,42 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
         XCTAssertEqual(page.articleViewModels.map { $0.title }, ["Deer Lake"])
     }
 
+    /// A Places card the reader hid gives its place to the next nearby article.
+    func testAHiddenPlaceGivesItsPlaceToTheNextOne() throws {
+        let places: [WMFForYouPlace] = ["One", "Two", "Three", "Four", "Five"].enumerated().map { index, title in
+            place(title, meters: Double(index + 1) * 1_000)
+        }
+        let hiddenKey = WMFForYouArticleCardViewModel(article: article("Two"), headerLabel: WMFForYouViewModel.placesHeaderLabel(distanceMeters: 2_000), module: .placesOfInterest).cardUniqueKey
+        let viewModel = WMFForYouViewModel(response: fullResponse, placesOfInterest: .places(places), hiddenCardKeys: [hiddenKey], summaryDataController: MockArticleSummaryDataController())
+
+        let page = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
+        XCTAssertEqual(page.articleViewModels.map { $0.title }, ["One", "Three", "Four", "Five"])
+    }
+
+    /// Places leaves out only what the feed shows. An article in a module that is off can show
+    /// in Places, and it leaves when the module is turned back on.
+    func testAPlaceFollowsWhetherTheOtherModuleIsShown() throws {
+        let viewModel = makeViewModel(places: .places([place("C1"), place("Burnaby")]))
+        XCTAssertEqual(viewModel.pages.first { $0.module == .placesOfInterest }?.articleViewModels.map { $0.title }, ["Burnaby"])
+
+        viewModel.moduleVisibility.continueReading = false
+        XCTAssertEqual(Set(viewModel.pages.first { $0.module == .placesOfInterest }?.articleViewModels.map { $0.title } ?? []), ["C1", "Burnaby"])
+
+        viewModel.moduleVisibility.continueReading = true
+        XCTAssertEqual(viewModel.pages.first { $0.module == .placesOfInterest }?.articleViewModels.map { $0.title }, ["Burnaby"])
+    }
+
+    /// A hidden card's key names the article, not the module, so an article the reader hid in
+    /// another module stays out of Places too, and the next nearby article takes its place.
+    func testAnArticleHiddenInAnotherModuleStaysOutOfPlaces() throws {
+        let viewModel = makeViewModel(places: .places([place("C1"), place("Burnaby"), place("Deer Lake")]))
+        let continueReadingCard = try XCTUnwrap(viewModel.pages.first { $0.module == .continueReading }?.articleViewModels.first)
+
+        viewModel.hiddenCardKeys = [continueReadingCard.cardUniqueKey]
+
+        XCTAssertEqual(Set(viewModel.pages.first { $0.module == .placesOfInterest }?.articleViewModels.map { $0.title } ?? []), ["Burnaby", "Deer Lake"])
+    }
+
     func testPlacesThatOtherModulesAllShowLeaveTheModuleOut() {
         let viewModel = makeViewModel(places: .places([place("C1")]))
         XCTAssertFalse(viewModel.pages.contains { $0.module == .placesOfInterest })

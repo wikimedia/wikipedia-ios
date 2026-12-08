@@ -1705,11 +1705,25 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
     /// from the module's "Go to Places" button.
     func switchToPlacesTabAskingForLocationAccess(animated: Bool) {
         // On its first appearance Places asks by itself. A second question would stack on it.
+        guard UserDefaults.standard.wmf_placesDidPromptForLocationAuthorization() else {
+            switchToPlacesTab(animated: animated)
+            return
+        }
+
+        let placesViewController = tabBarCoordinator.places.viewController
+        // Places can already be on screen under a sheet, such as Settings opened from its profile
+        // button. Closing the sheet does not call `viewDidAppear`, so Places asks now.
+        let placesIsOnScreen = selectedIndex == WMFAppTabType.places.rawValue
+            && currentTabNavigationController?.topViewController === placesViewController
+        if placesIsOnScreen {
+            switchToPlacesTab(animated: animated)
+            placesViewController.promptForLocationAccessIfNeeded()
+            return
+        }
+
         // Set the flag before the switch: a tab switch can call `viewDidAppear` before it returns.
         // Places asks when it has appeared, after the pop of an article open in its tab too.
-        if UserDefaults.standard.wmf_placesDidPromptForLocationAuthorization() {
-            tabBarCoordinator.places.viewController.promptsForLocationAccessOnNextAppearance = true
-        }
+        placesViewController.promptsForLocationAccessOnNextAppearance = true
         switchToPlacesTab(animated: animated)
     }
 

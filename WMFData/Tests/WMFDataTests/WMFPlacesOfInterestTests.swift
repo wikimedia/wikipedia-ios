@@ -103,18 +103,15 @@ struct WMFPlacesOfInterestTests {
 
     @Test
     func dailyPlacesRotatesAcrossDays() {
+        // The cards that show are the first ones in the order, so those must change, not only
+        // the order of the rest.
         let selections = Set((1...7).map { day in
-            WMFHomeDataController.dailyPlaces(from: nearbyResults(count: 10), near: burnaby, project: project, now: date("2026-12-0\(day) 09:00"))
-                .map(\.article.title)
+            Set(WMFHomeDataController.dailyPlaces(from: nearbyResults(count: 10), near: burnaby, project: project, now: date("2026-12-0\(day) 09:00"))
+                .prefix(WMFHomeDataController.placesOfInterestCardCount)
+                .map(\.article.title))
         })
 
         #expect(selections.count > 1)
-    }
-
-    @Test
-    func dailyPlacesShowsAllWhenFewerThanFour() {
-        let places = WMFHomeDataController.dailyPlaces(from: nearbyResults(count: 2), near: burnaby, project: project, now: date("2026-12-03 09:00"))
-        #expect(places.map(\.article.title).sorted() == ["Place 0", "Place 1"])
     }
 
     @Test

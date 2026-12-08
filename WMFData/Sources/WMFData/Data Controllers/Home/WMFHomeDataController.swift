@@ -1327,7 +1327,8 @@ public struct WMFForYouPlace: Sendable {
 public enum WMFForYouPlacesOfInterest: Sendable {
     /// The reader does not allow location access, or Places has no saved location yet.
     case needsLocation
-    /// The nearby articles in today's order, more than the module shows. Never empty.
+    /// The nearby articles in today's order, up to `placesOfInterestCandidateLimit`. The module
+    /// shows the first ones that no other module shows. Never empty.
     case places([WMFForYouPlace])
 }
 
