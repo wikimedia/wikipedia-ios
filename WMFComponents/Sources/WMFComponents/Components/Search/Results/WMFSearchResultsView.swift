@@ -86,7 +86,7 @@ public struct WMFSearchResultsView: View {
             focusedElementID = viewModel.firstAccessibilityElementID
         }
         .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(viewModel.rowStyle == .interleaved ? .immediately : .never)
+        .scrollDismissesKeyboard(.never)
         .contentMargins(.top, viewModel.topPadding, for: .scrollContent)
     }
 }
