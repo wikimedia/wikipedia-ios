@@ -219,7 +219,7 @@ final class HomeFeedSettingsCoordinator: Coordinator {
         guard let appViewController = (UIApplication.shared.delegate as? AppDelegate)?.appViewController else {
             return
         }
-        appViewController.switchToPlacesTab(animated: true)
+        appViewController.switchToPlacesTabAskingForLocationAccess(animated: true)
 #endif
     }
 

@@ -148,6 +148,11 @@ public final class WMFForYouViewModel: ObservableObject {
         preloader.preloadModule(after: moduleID, in: preloadablePages, hiddenCardKeys: hiddenCardKeys)
     }
 
+    /// Lets a test wait until the preloads are complete.
+    func waitForPreloads() async {
+        await preloader.waitForAllPreloadTasks()
+    }
+
     func rememberViewedCard(_ cardKey: String?) {
         lastViewedCardKey = cardKey
     }
@@ -221,7 +226,11 @@ public final class WMFForYouViewModel: ObservableObject {
         let currentPrompt = pages.lazy.compactMap(\.locationPrompt).first
         let placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: basePages, id: placesPageID, reusing: currentPrompt)
         pages = Self.joined(basePages: basePages, placesPage: placesPage, at: placesInsertionIndex)
-        // The preloader skips the pages it already loaded, so only a new Places page loads here.
+        // The preloader skips the cards it already loaded, so only new Places cards load here.
+        // The Places page keeps its id, so a reader on it gets its new cards preloaded too.
+        if lastViewedModuleID == placesPageID, let placesPage {
+            preloader.preload(page: placesPage, hiddenCardKeys: hiddenCardKeys)
+        }
         if lastViewedModuleID == nil {
             preloader.preloadInitialModules(in: preloadablePages, hiddenCardKeys: hiddenCardKeys)
         } else {
@@ -259,11 +268,19 @@ public final class WMFForYouViewModel: ObservableObject {
             return WMFForYouPageViewModel(id: id, locationPrompt: currentPrompt ?? WMFForYouPlacesPromptViewModel())
         case .places(let places):
             // An article that another module already shows is left out, as in the rest of the feed.
-            let usedKeys = Set(otherPages.flatMap { $0.articleViewModels.map(\.cardUniqueKey) })
-            let cards = places.compactMap { place -> WMFForYouArticleCardViewModel? in
-                let card = WMFForYouArticleCardViewModel(article: place.article, headerLabel: placesHeaderLabel(distanceMeters: place.distanceMeters), module: .placesOfInterest)
-                return usedKeys.contains(card.cardUniqueKey) ? nil : card
-            }
+            // The places come in today's order, so the next one takes its place. The cards then
+            // show nearest first. Titles are compared in display form: place titles come from the
+            // search API with spaces, and Continue reading titles from Core Data with underscores.
+            let usedKeys = Set(otherPages.flatMap { $0.articleViewModels.map(\.placesDedupKey) })
+            let cards = places
+                .lazy
+                .map { place in
+                    (place, WMFForYouArticleCardViewModel(article: place.article, headerLabel: placesHeaderLabel(distanceMeters: place.distanceMeters), module: .placesOfInterest))
+                }
+                .filter { !usedKeys.contains($0.1.placesDedupKey) }
+                .prefix(WMFHomeDataController.placesOfInterestCardCount)
+                .sorted { $0.0.distanceMeters < $1.0.distanceMeters }
+                .map(\.1)
             guard !cards.isEmpty else { return nil }
             return WMFForYouPageViewModel(id: id, module: .placesOfInterest, articleViewModels: cards)
         }
@@ -590,6 +607,12 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
         self.project = article.project
         self.cardUniqueKey = "for_you_\(article.project.id)_\(article.title)"
         self.module = module
+    }
+
+    /// The article in a form that does not depend on where its title came from. `cardUniqueKey`
+    /// keeps the raw title, because saved hidden-card keys use it.
+    var placesDedupKey: String {
+        "\(project.id)_\(title)"
     }
 
     /// Rewrites a Commons thumbnail URL to ask for a wider rendering.

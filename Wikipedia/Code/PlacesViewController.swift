@@ -758,6 +758,12 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
                         }
                         let nserror = error as NSError
                         if nserror.code == Int(WMFLocationSearchErrorCode.noResults.rawValue) {
+                            // The reader looked at a place with no articles, so the For You module
+                            // has nothing near it to show. A text search with no results is not a
+                            // place the reader looked at.
+                            if search.string == nil {
+                                self.saveLastLocationForHomeFeed(region: region)
+                            }
                             let completions = self.searchSuggestionController.searches[PlaceSearchSuggestionController.completionSection]
                             if !completions.isEmpty {
                                 self.showDidYouMeanButton(search: completions[0])
@@ -783,7 +789,8 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     }
 
     /// The For You feed's Places of interest module shows articles near the last place the reader
-    /// looked at here, so remember the center of each top-articles search that found articles.
+    /// looked at here, so remember the center of each top-articles search: one that found articles,
+    /// and a map search that found none, so the module hides there.
     private func saveLastLocationForHomeFeed(region: MKCoordinateRegion) {
         let location = WMFLocationCoordinate(latitude: region.center.latitude, longitude: region.center.longitude)
         Task {

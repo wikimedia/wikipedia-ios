@@ -14,7 +14,8 @@ final class WMFForYouModulePreloader {
 
     private let preloadsImages: Bool
 
-    private var preloadedPageIDs: Set<UUID> = []
+    /// By card, not by page: the Places of interest page keeps its id when its cards change.
+    private var preloadedCardKeys: Set<String> = []
     private var tasks: [Task<Void, Never>] = []
 
     init(
@@ -41,12 +42,15 @@ final class WMFForYouModulePreloader {
         preload(pages: [nextPage], hiddenCardKeys: hiddenCardKeys)
     }
 
+    /// Preloads one page, such as the page on the screen when its cards change.
+    func preload(page: WMFForYouPageViewModel, hiddenCardKeys: Set<String> = []) {
+        preload(pages: [page], hiddenCardKeys: hiddenCardKeys)
+    }
+
     private func preload(pages: [WMFForYouPageViewModel], hiddenCardKeys: Set<String>) {
         for page in pages {
-            guard preloadedPageIDs.insert(page.id).inserted else { continue }
-
             let cards = page.articleViewModels
-                .filter { !hiddenCardKeys.contains($0.cardUniqueKey) }
+                .filter { !hiddenCardKeys.contains($0.cardUniqueKey) && preloadedCardKeys.insert($0.cardUniqueKey).inserted }
                 .map { CardInput(project: $0.project, title: $0.title) }
             guard !cards.isEmpty else { continue }
 

@@ -824,8 +824,9 @@ import Foundation
     /// Just under 10 km, the geosearch API's largest radius. From 10 km `searchNearby` switches to a
     /// full text search ranked by relevance; the geosearch gives the nearest articles, as on Android.
     static let placesOfInterestRadiusMeters: Double = 9_999
-    /// How many cards the module shows.
-    static let placesOfInterestCardCount = 4
+    /// How many cards the module shows. The feed takes them from the daily order, after it leaves
+    /// out the articles that other modules show.
+    public static let placesOfInterestCardCount = 4
 
     /// The Places of interest module for the feed, or nil when it has nothing to show: there is a
     /// location but no article near it.
@@ -855,9 +856,11 @@ import Foundation
         return .places(places)
     }
 
-    /// Rotates the nearby articles once a day: the day picks `placesOfInterestCardCount` of them with
-    /// the same stable hash as the daily interest seeds, and the picked cards are shown nearest
-    /// first. A day keeps its selection however often the feed reloads. Internal for tests.
+    /// Rotates the nearby articles once a day: they come back in a daily order, from the same stable
+    /// hash as the daily interest seeds. A day keeps its order however often the feed reloads.
+    /// All the candidates come back, not only `placesOfInterestCardCount`: the feed leaves out the
+    /// articles that other modules show, then takes the first cards and puts them nearest first.
+    /// Internal for tests.
     nonisolated static func dailyPlaces(from nearby: [WMFArticleSearchResult], near location: WMFLocationCoordinate, project: WMFProject, now: Date) -> [WMFForYouPlace] {
         var seenTitles: Set<String> = []
         let unique = nearby.compactMap { result -> (result: WMFArticleSearchResult, coordinate: WMFLocationCoordinate)? in
@@ -866,14 +869,12 @@ import Foundation
         }
 
         return dailySeedOrder(unique, project: project, now: now, key: { $0.result.title })
-            .prefix(placesOfInterestCardCount)
             .map { result, coordinate in
                 WMFForYouPlace(
                     article: WMFForYouArticle(title: result.title, project: project, description: result.description, thumbnailURL: result.thumbnail?.url),
                     distanceMeters: location.distance(to: coordinate)
                 )
             }
-            .sorted { $0.distanceMeters < $1.distanceMeters }
     }
 
     // MARK: - Random article
@@ -1326,7 +1327,7 @@ public struct WMFForYouPlace: Sendable {
 public enum WMFForYouPlacesOfInterest: Sendable {
     /// The reader does not allow location access, or Places has no saved location yet.
     case needsLocation
-    /// Never empty.
+    /// The nearby articles in today's order, more than the module shows. Never empty.
     case places([WMFForYouPlace])
 }
 

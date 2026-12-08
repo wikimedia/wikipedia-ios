@@ -175,6 +175,37 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
         XCTAssertEqual(page.articleViewModels.map { $0.title }, ["Burnaby"])
     }
 
+    /// The places come in today's order. One that another module shows gives its place to the next
+    /// one, so the module still shows four cards, nearest first.
+    func testTheNextPlaceTakesThePlaceOfOneThatAnotherModuleShows() throws {
+        let viewModel = makeViewModel(places: .places([
+            place("North", meters: 4_000),
+            place("C1", meters: 100),
+            place("South", meters: 3_000),
+            place("East", meters: 2_000),
+            place("West", meters: 5_000),
+            place("Far", meters: 50)
+        ]))
+
+        let page = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
+        XCTAssertEqual(page.articleViewModels.map { $0.title }, ["East", "South", "North", "West"], "The first four that no other module shows, nearest first")
+    }
+
+    /// Continue reading titles come from Core Data with underscores, place titles from the search
+    /// API with spaces. The same article must still be left out.
+    func testAPlaceIsLeftOutWhenContinueReadingSpellsItsTitleWithUnderscores() throws {
+        let response = WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: WMFForYouContinueReading(continueReadingArticle: article("Burnaby_Village_Museum"), fromReadingListArticles: [])
+        )
+        let viewModel = makeViewModel(response: response, places: .places([place("Burnaby Village Museum"), place("Deer Lake")]))
+
+        let page = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
+        XCTAssertEqual(page.articleViewModels.map { $0.title }, ["Deer Lake"])
+    }
+
     func testPlacesThatOtherModulesAllShowLeaveTheModuleOut() {
         let viewModel = makeViewModel(places: .places([place("C1")]))
         XCTAssertFalse(viewModel.pages.contains { $0.module == .placesOfInterest })
@@ -210,6 +241,39 @@ final class WMFForYouPlacesOfInterestTests: XCTestCase {
 
         viewModel.setPlacesOfInterest(.places([place("Deer Lake")]))
         XCTAssertEqual(viewModel.pages.first { $0.module == .placesOfInterest }?.id, promptPage.id)
+    }
+
+    // MARK: - Preloading
+
+    /// The Places page keeps its id when its cards change. The new cards still preload for a
+    /// reader on the module before it.
+    func testNewPlacesCardsPreloadAfterALocationChange() async throws {
+        let summaryController = MockArticleSummaryDataController()
+        let viewModel = WMFForYouViewModel(response: fullResponse, placesOfInterest: .needsLocation, summaryDataController: summaryController)
+        let placesIndex = try XCTUnwrap(viewModel.pages.firstIndex { $0.module == .placesOfInterest })
+        viewModel.rememberViewedModule(viewModel.pages[placesIndex - 1].id)
+
+        viewModel.setPlacesOfInterest(.places([place("Burnaby")]))
+        viewModel.setPlacesOfInterest(.places([place("Deer Lake")]))
+        await viewModel.waitForPreloads()
+
+        let requested = await summaryController.requestedTitles
+        XCTAssertTrue(requested.contains("Burnaby"))
+        XCTAssertTrue(requested.contains("Deer Lake"))
+    }
+
+    /// A reader on the Places page gets its new cards preloaded, not only the module after it.
+    func testNewPlacesCardsPreloadForAReaderOnThePlacesPage() async throws {
+        let summaryController = MockArticleSummaryDataController()
+        let viewModel = WMFForYouViewModel(response: fullResponse, placesOfInterest: .places([place("Burnaby")]), summaryDataController: summaryController)
+        let placesPage = try XCTUnwrap(viewModel.pages.first { $0.module == .placesOfInterest })
+        viewModel.rememberViewedModule(placesPage.id)
+
+        viewModel.setPlacesOfInterest(.places([place("Deer Lake")]))
+        await viewModel.waitForPreloads()
+
+        let requested = await summaryController.requestedTitles
+        XCTAssertTrue(requested.contains("Deer Lake"))
     }
 
     /// A feed that replaces this one, such as when the random article arrives, puts the reader back

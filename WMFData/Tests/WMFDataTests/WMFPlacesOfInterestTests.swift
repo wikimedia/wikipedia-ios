@@ -84,12 +84,13 @@ struct WMFPlacesOfInterestTests {
     // MARK: - Daily selection
 
     @Test
-    func dailyPlacesPicksFourNearestFirst() {
+    func dailyPlacesKeepsEveryCandidate() {
         let places = WMFHomeDataController.dailyPlaces(from: nearbyResults(count: 10), near: burnaby, project: project, now: date("2026-12-03 09:00"))
 
-        #expect(places.count == 4)
-        let distances = places.map(\.distanceMeters)
-        #expect(distances == distances.sorted())
+        // The feed takes the cards after it leaves out the articles that other modules show,
+        // so the next candidate can take the place of one it leaves out.
+        #expect(places.count == 10)
+        #expect(Set(places.map(\.article.title)) == Set(nearbyResults(count: 10).map(\.title)))
     }
 
     @Test
@@ -113,7 +114,7 @@ struct WMFPlacesOfInterestTests {
     @Test
     func dailyPlacesShowsAllWhenFewerThanFour() {
         let places = WMFHomeDataController.dailyPlaces(from: nearbyResults(count: 2), near: burnaby, project: project, now: date("2026-12-03 09:00"))
-        #expect(places.map(\.article.title) == ["Place 0", "Place 1"])
+        #expect(places.map(\.article.title).sorted() == ["Place 0", "Place 1"])
     }
 
     @Test
