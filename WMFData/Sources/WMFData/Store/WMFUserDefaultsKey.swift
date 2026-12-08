@@ -104,6 +104,7 @@ public enum WMFUserDefaultsKey: String {
     case homeFeedForYouRandomIsOn = "home-feed-for-you-random-is-on"
     /// The day the reader hid the Random article module from its menu. It comes back the next day.
     case homeFeedForYouRandomHiddenDate = "home-feed-for-you-random-hidden-date"
+    case homeFeedForYouGamesIsOn = "home-feed-for-you-games-is-on"
 
     // Home feed: selected language
     case homeSelectedLanguage = "home-selected-language-code"
@@ -156,6 +157,7 @@ public enum WMFUserDefaultsKey: String {
     case developerSettingsAddSemanticSearchInterleavedTargetLanguageCode = "dev-settings-add-semantic-search-interleaved-target-language-code"
     case developerSettingsForceSemanticSearchInterleavedRetrievalScenario = "dev-settings-force-semantic-search-interleaved-retrieval-scenario"
     case semanticSearchInterleavedTurnedOff = "semantic-search-interleaved-turned-off"
+    case semanticSearchInterleavedEnrollmentValue = "semantic-search-interleaved-enrollment-value"
 
     // Local notifications
     case localNotificationsHandledDays = "local-notifications-handled-days"

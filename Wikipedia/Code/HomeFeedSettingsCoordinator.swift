@@ -154,6 +154,7 @@ final class HomeFeedSettingsCoordinator: Coordinator {
                 case .becauseYouRead: elementId = "BECAUSE_READ"
                 case .continueReading: elementId = "CONTINUE"
                 case .random: elementId = "RANDOM"
+                case .games: elementId = "GAMES"
                 }
                 instrument.submitInteraction(action: action, actionSource: "settings", actionSubtype: "feed_for_you", elementId: elementId)
             }

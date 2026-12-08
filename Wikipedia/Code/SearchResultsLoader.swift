@@ -128,7 +128,7 @@ extension WMFSearchFetcher {
 }
 
 /// The requests and the list of the treatment arm of the semantic search interleaved experiment. The
-/// numbers are in `WMFSemanticSearchInterleavedConfiguration`.
+/// numbers are in `WMFSemanticSearchInterleavedConfiguration`, which the remote feature config fills.
 struct SemanticSearchInterleavedLoader {
 
     struct Outcome {
@@ -142,6 +142,8 @@ struct SemanticSearchInterleavedLoader {
         let lexicalResultsByPageID: [Int: MWKSearchResult]
         let semanticResultsByPageID: [Int: WMFSemanticSearchResult]
         let redirectMappings: [MWKSearchRedirectMapping]
+        /// The numbers that this search used.
+        let configuration: WMFSemanticSearchInterleavedConfiguration
     }
 
     /// What the semantic request came back with, before it is reduced to page IDs.
@@ -175,8 +177,15 @@ struct SemanticSearchInterleavedLoader {
 
     /// - Parameter forcedScenario: What developer settings forces the two retrievers to do, so every
     ///   state can be reached. Nil for the real requests.
-    func fetchResults(for searchTerm: String, siteURL: URL, project: WMFProject, forcedScenario: WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario? = nil) async throws -> Outcome {
-        async let semanticFetch = Self.fetchSemantic(for: searchTerm, project: project, forcedScenario: forcedScenario)
+    /// - Parameter configuration: The numbers of this search. The requests and the list use the same ones.
+    func fetchResults(
+        for searchTerm: String,
+        siteURL: URL,
+        project: WMFProject,
+        forcedScenario: WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario? = nil,
+        configuration: WMFSemanticSearchInterleavedConfiguration = WMFSemanticSearchInterleavedDataController.shared.configuration
+    ) async throws -> Outcome {
+        async let semanticFetch = Self.fetchSemantic(for: searchTerm, project: project, forcedScenario: forcedScenario, configuration: configuration)
 
         var rawLexical: SearchResultsLoader.RawOutcome?
         var lexicalError: Error?
@@ -190,9 +199,10 @@ struct SemanticSearchInterleavedLoader {
                 rawLexical = try await lexicalLoader.fetchRawResults(
                     for: searchTerm,
                     siteURL: siteURL,
-                    resultLimit: UInt(WMFSemanticSearchInterleavedConfiguration.lexicalResultsLimit),
-                    fullTextSearchThreshold: WMFSemanticSearchInterleavedConfiguration.fullTextThreshold,
-                    includesExtracts: true)
+                    resultLimit: UInt(configuration.lexicalResultsLimit),
+                    fullTextSearchThreshold: configuration.fullTextThreshold,
+                    includesExtracts: true
+                )
             } catch let error as CancellationError {
                 throw error
             } catch {
@@ -218,7 +228,9 @@ struct SemanticSearchInterleavedLoader {
             prefix: prefixResults.map(\.articleID),
             fullText: fullTextResults?.map(\.articleID),
             semantic: semantic.response,
-            seed: WMFSearchResultsInterleaver.newSeed())
+            seed: WMFSearchResultsInterleaver.newSeed(),
+            configuration: configuration
+        )
 
         var semanticAnswered: WMFSemanticSearchResults?
         if case .answered(let answered) = semantic {
@@ -241,12 +253,19 @@ struct SemanticSearchInterleavedLoader {
                 semantic: semanticAnswered?.searchID),
             lexicalResultsByPageID: Dictionary(lexicalResults.map { ($0.articleID, $0) }, uniquingKeysWith: { first, _ in first }),
             semanticResultsByPageID: Dictionary(semanticResults.map { ($0.pageID, $0) }, uniquingKeysWith: { first, _ in first }),
-            redirectMappings: redirectMappings)
+            redirectMappings: redirectMappings,
+            configuration: configuration
+        )
     }
 
     /// A failure or a request that does not answer within the timeout gives the reader the lexical list alone.
     /// Static, so the `async let` that runs it does not capture the loader, which holds non-Sendable lexical request types.
-    private static func fetchSemantic(for searchTerm: String, project: WMFProject, forcedScenario: WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario?) async -> SemanticFetch {
+    private static func fetchSemantic(
+        for searchTerm: String,
+        project: WMFProject,
+        forcedScenario: WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario?,
+        configuration: WMFSemanticSearchInterleavedConfiguration
+    ) async -> SemanticFetch {
         switch forcedScenario {
         case .semanticTimesOut:
             return .timedOut
@@ -263,10 +282,15 @@ struct SemanticSearchInterleavedLoader {
         do {
             let results = try await withThrowingTaskGroup(of: WMFSemanticSearchResults.self) { group in
                 group.addTask {
-                    try await WMFSemanticSearchDataController.shared.fetchResults(query: searchTerm, project: project, limit: WMFSemanticSearchInterleavedConfiguration.semanticResultsLimit, includesDescriptions: true)
+                    try await WMFSemanticSearchDataController.shared.fetchResults(
+                        query: searchTerm,
+                        project: project,
+                        limit: configuration.semanticResultsLimit,
+                        includesDescriptions: true
+                    )
                 }
                 group.addTask {
-                    try await Task.sleep(for: .seconds(WMFSemanticSearchInterleavedConfiguration.semanticTimeoutSeconds))
+                    try await Task.sleep(for: .milliseconds(configuration.semanticTimeoutMilliseconds))
                     throw SemanticTimeout()
                 }
                 defer { group.cancelAll() }
