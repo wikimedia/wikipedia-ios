@@ -11,8 +11,6 @@ struct WMFSearchResultInterleavedRow: View {
     let result: WMFSearchResultsViewModel.SearchResult
     @AccessibilityFocusState.Binding var focusedElementID: String?
 
-    @State private var thumbnail: UIImage?
-
     private static let feedbackRowMinimumHeight: CGFloat = 64
 
     private var theme: WMFTheme {
@@ -31,14 +29,15 @@ struct WMFSearchResultInterleavedRow: View {
             } label: {
                 WMFSearchResultInterleavedCard(
                     rowViewModel: rowViewModel,
-                    thumbnail: thumbnail,
+                    thumbnail: rowViewModel.thumbnail,
                     showsThumbnail: result.thumbnailURL != nil,
+                    thumbnailFailed: rowViewModel.hasThumbnailFailed,
                     horizontalPadding: viewModel.horizontalPadding,
                     // The feedback row follows the card and has its own height, so the card keeps a smaller bottom padding.
                     bottomPadding: WMFSpacing.small,
                     isRightToLeft: viewModel.isRightToLeft)
-                .task(id: result.thumbnailURL) {
-                    thumbnail = await viewModel.loadImage(url: result.thumbnailURL)
+                .task(id: result.id) {
+                    await rowViewModel.loadThumbnail()
                 }
                 .task(id: result.id) {
                     await rowViewModel.loadAttribution()

@@ -50,6 +50,10 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     @Published private(set) var attributionState: AttributionLoadState = .loading
     /// The extract of the page summary, for a lexical result. Nil until it loads, and when it fails or is empty.
     @Published private(set) var summaryExtract: String?
+    /// The thumbnail of the article. Nil until it loads, and when it fails.
+    @Published private(set) var thumbnail: UIImage?
+    /// The thumbnail request answered with no image, so the card shows a plain square and no placeholder.
+    @Published private(set) var hasThumbnailFailed = false
     /// The answer of the reader. A card takes one answer, and it does not change.
     @Published private(set) var rating: WMFSemanticSearchFeedbackViewModel.Rating?
 
@@ -59,6 +63,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     private let showsLastUpdatedInPlaceOfReferences: Bool
     private let attributionProvider: WMFSearchResultsViewModel.AttributionProvider
     private let summaryProvider: WMFSearchResultsViewModel.SummaryProvider
+    private let thumbnailProvider: WMFSearchResultsViewModel.ThumbnailProvider
     @Published private(set) var hasLoadedSummaryExtract = false
 
     init(
@@ -67,6 +72,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         showsLastUpdatedInPlaceOfReferences: Bool,
         attributionProvider: @escaping WMFSearchResultsViewModel.AttributionProvider,
         summaryProvider: @escaping WMFSearchResultsViewModel.SummaryProvider = { _, _ in throw URLError(.unsupportedURL) },
+        thumbnailProvider: @escaping WMFSearchResultsViewModel.ThumbnailProvider = { _ in nil },
         attributionState: AttributionLoadState = .loading,
         ratingAction: @escaping RatingAction = { _, _ in true },
         localizedStrings: LocalizedStrings? = nil
@@ -78,6 +84,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         self.showsLastUpdatedInPlaceOfReferences = showsLastUpdatedInPlaceOfReferences
         self.attributionProvider = attributionProvider
         self.summaryProvider = summaryProvider
+        self.thumbnailProvider = thumbnailProvider
         self.attributionState = attributionState
         self.localizedStrings = localizedStrings ?? LocalizedStrings.forLanguage(project?.languageCode)
     }
@@ -87,12 +94,29 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     /// Asks for the counts once. A card that scrolls away cancels the request, and a cancelled request is
     /// not kept, so the card asks again when it comes back. A loaded card never asks again.
     func loadAttribution() async {
-        guard case .loading = attributionState, let project else { return }
+        guard case .loading = attributionState else { return }
+        // Without a project there is nothing to ask for, so the counts end as missing instead of loading forever.
+        guard let project else {
+            attributionState = .loaded(nil)
+            return
+        }
 
         let attribution = try? await attributionProvider(project, result.pageTitle)
         guard !Task.isCancelled else { return }
 
         attributionState = .loaded(attribution)
+    }
+
+    /// Asks for the thumbnail once. A card that scrolls away cancels the request, and a cancelled request is
+    /// not kept, so the card asks again when it comes back. A loaded or failed thumbnail is kept.
+    func loadThumbnail() async {
+        guard let url = result.thumbnailURL, thumbnail == nil, !hasThumbnailFailed else { return }
+
+        let image = await thumbnailProvider(url)
+        guard !Task.isCancelled else { return }
+
+        thumbnail = image
+        hasThumbnailFailed = image == nil
     }
 
     /// Asks for the page summary once, for a lexical result, and keeps its extract. The card shows it under the label Lead. A semantic result never asks.

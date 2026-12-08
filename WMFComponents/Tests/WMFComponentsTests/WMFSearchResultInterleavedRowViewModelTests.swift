@@ -30,7 +30,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
     private let frenchProject = WMFProject.wikipedia(WMFLanguage(languageCode: "fr", languageVariantCode: nil))
     private let lastUpdated = Date(timeIntervalSince1970: 1_790_329_445)
 
-    private func makeResult(title: String = "Chat", description: String? = nil, snippet: String? = nil, sectionTitle: String? = nil, needsSummaryExtract: Bool = false) -> SearchResult {
+    private func makeResult(title: String = "Chat", description: String? = nil, snippet: String? = nil, sectionTitle: String? = nil, needsSummaryExtract: Bool = false, thumbnailURL: URL? = nil) -> SearchResult {
         SearchResult(
             articleURL: URL(string: "https://fr.wikipedia.org/wiki/\(title)")!,
             pageTitle: title,
@@ -40,7 +40,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
             snippet: snippet,
             sectionTitle: sectionTitle,
             needsSummaryExtract: needsSummaryExtract,
-            thumbnailURL: nil)
+            thumbnailURL: thumbnailURL)
     }
 
     private func makeViewModel(
@@ -49,6 +49,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
         attribution: WMFSemanticSearchAttribution? = nil,
         requested: RequestedTitles = RequestedTitles(),
         summaryProvider: @escaping WMFSearchResultsViewModel.SummaryProvider = { _, _ in throw URLError(.notConnectedToInternet) },
+        thumbnailProvider: @escaping WMFSearchResultsViewModel.ThumbnailProvider = { _ in nil },
         ratingAction: @escaping RowViewModel.RatingAction = { _, _ in true }
     ) -> RowViewModel {
         RowViewModel(
@@ -61,6 +62,7 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
                 return attribution
             },
             summaryProvider: summaryProvider,
+            thumbnailProvider: thumbnailProvider,
             ratingAction: ratingAction,
             localizedStrings: strings)
     }
@@ -95,6 +97,98 @@ final class WMFSearchResultInterleavedRowViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.attributionState, .loaded(nil))
         XCTAssertFalse(viewModel.showsAttributionRow, "A card without any figure gives its row back")
+    }
+
+    // MARK: - Thumbnail
+
+    private let thumbnailURL = URL(string: "https://upload.wikimedia.org/chat.jpg")!
+
+    private func makeImage() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2)).image { _ in }
+    }
+
+    func testThumbnailLoadsOnceAndIsKept() async {
+        let requested = RequestedTitles()
+        let image = makeImage()
+        let viewModel = makeViewModel(
+            result: makeResult(thumbnailURL: thumbnailURL),
+            thumbnailProvider: { url in
+                await requested.append(url.absoluteString)
+                return image
+            })
+        XCTAssertNil(viewModel.thumbnail)
+        XCTAssertFalse(viewModel.hasThumbnailFailed, "A thumbnail that is loading has not failed")
+
+        await viewModel.loadThumbnail()
+        await viewModel.loadThumbnail()
+
+        XCTAssertTrue(viewModel.thumbnail === image)
+        XCTAssertFalse(viewModel.hasThumbnailFailed)
+        let urls = await requested.values
+        XCTAssertEqual(urls, [thumbnailURL.absoluteString], "A loaded card does not ask again")
+    }
+
+    func testAFailedThumbnailIsKeptAndEndsLoading() async {
+        let requested = RequestedTitles()
+        let viewModel = makeViewModel(
+            result: makeResult(thumbnailURL: thumbnailURL),
+            thumbnailProvider: { url in
+                await requested.append(url.absoluteString)
+                return nil
+            })
+
+        await viewModel.loadThumbnail()
+        await viewModel.loadThumbnail()
+
+        XCTAssertNil(viewModel.thumbnail)
+        XCTAssertTrue(viewModel.hasThumbnailFailed)
+        let urls = await requested.values
+        XCTAssertEqual(urls.count, 1, "A failed card does not ask again")
+    }
+
+    func testAResultWithoutAThumbnailURLAsksForNothing() async {
+        let requested = RequestedTitles()
+        let viewModel = makeViewModel(
+            thumbnailProvider: { url in
+                await requested.append(url.absoluteString)
+                return nil
+            })
+
+        await viewModel.loadThumbnail()
+
+        XCTAssertFalse(viewModel.hasThumbnailFailed)
+        let urls = await requested.values
+        XCTAssertTrue(urls.isEmpty)
+    }
+
+    func testACancelledThumbnailRequestIsNotKept() async {
+        let viewModel = makeViewModel(
+            result: makeResult(thumbnailURL: thumbnailURL),
+            thumbnailProvider: { _ in
+                await Task.yield()
+                return nil
+            })
+
+        let task = Task { await viewModel.loadThumbnail() }
+        task.cancel()
+        await task.value
+
+        XCTAssertNil(viewModel.thumbnail)
+        XCTAssertFalse(viewModel.hasThumbnailFailed, "A card that scrolled away asks again when it comes back")
+    }
+
+    func testNoProjectEndsLoadingWithNothingToShow() async {
+        let viewModel = RowViewModel(
+            result: makeResult(),
+            project: nil,
+            showsLastUpdatedInPlaceOfReferences: false,
+            attributionProvider: { _, _ in throw URLError(.notConnectedToInternet) },
+            localizedStrings: strings)
+
+        await viewModel.loadAttribution()
+
+        XCTAssertEqual(viewModel.attributionState, .loaded(nil))
+        XCTAssertFalse(viewModel.showsAttributionRow)
     }
 
     // MARK: - Figures

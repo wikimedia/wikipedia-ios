@@ -9,6 +9,8 @@ struct WMFSearchResultInterleavedCard: View {
     @ObservedObject var rowViewModel: WMFSearchResultInterleavedRowViewModel
     let thumbnail: UIImage?
     let showsThumbnail: Bool
+    /// The thumbnail could not be loaded. The card shows a plain square in its place, and no placeholder.
+    var thumbnailFailed = false
     let horizontalPadding: CGFloat
     let bottomPadding: CGFloat
     let isRightToLeft: Bool
@@ -189,6 +191,8 @@ struct WMFSearchResultInterleavedCard: View {
                 Image(uiImage: thumbnail)
                     .resizable()
                     .scaledToFill()
+            } else if thumbnailFailed {
+                Color(theme.paperBackground)
             } else {
                 WMFShimmerView(cornerRadius: 0)
             }

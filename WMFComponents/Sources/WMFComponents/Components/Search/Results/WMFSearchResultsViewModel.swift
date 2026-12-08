@@ -118,6 +118,8 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     /// Returns true when the answer is sent. When it returns false, the card does not take the answer.
     public typealias RatingAction = @MainActor @Sendable (SearchResult, Int, WMFSemanticSearchFeedbackViewModel.Rating) -> Bool
     public typealias SummaryProvider = @Sendable (WMFProject, String) async throws -> WMFArticleSummary
+    /// Loads the thumbnail at a URL, cropped for the card. Nil when the image cannot be loaded.
+    typealias ThumbnailProvider = @MainActor @Sendable (URL) async -> UIImage?
     public typealias AttributionProvider = @Sendable (WMFProject, String) async throws -> WMFSemanticSearchAttribution
     public typealias InfoAction = @MainActor @Sendable () -> Void
 
@@ -400,6 +402,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             showsLastUpdatedInPlaceOfReferences: WMFSemanticSearchInterleavedDataController.shared.showsLastUpdatedInPlaceOfReferences(languageCode: languageCode),
             attributionProvider: attributionProvider,
             summaryProvider: summaryProvider,
+            thumbnailProvider: { [weak self] url in await self?.loadImage(url: url) },
             ratingAction: { [weak self] result, rating in
                 self?.rate(result, rating) ?? false
             })
