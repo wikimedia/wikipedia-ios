@@ -2,7 +2,7 @@ import XCTest
 import WMFDataMocks
 
 /// The shared Team-Draft merge vectors, which Android also runs. The JSON is a verbatim copy of
-/// `team_draft_merge_vectors.json` from apps-android-wikipedia (commit 748a0274f5feb19fd30fe39180290cf6160b9347).
+/// `team_draft_merge_vectors.json` from apps-android-wikipedia (commit eaab93f13b5e25a26cda6aee43817a4b4f01f1fc, PR 7239).
 /// Never edit or regenerate it here. TODO: decide a single canonical location for the vectors.
 struct WMFTeamDraftMergeVectors: Decodable {
     let mergeVersion: Int
