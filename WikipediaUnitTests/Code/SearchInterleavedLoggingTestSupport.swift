@@ -72,7 +72,7 @@ private struct NoClientData: ClientDataCallback {
 
 /// Puts the install in the semantic search interleaved experiment for one test. The settings of the
 /// experiment are in the user defaults of the test host and stay after a test, so `leave` puts the
-/// values back.
+/// values back. The fixture puts the WMFData environment back.
 struct InterleavedExperimentTestState {
 
     typealias Assignment = WMFSemanticSearchInterleavedDataController.ExperimentAssignment
@@ -82,14 +82,17 @@ struct InterleavedExperimentTestState {
     private let previousAssignment: Assignment?
     private let wasTurnedOff: Bool
     private let previousExposureSentCount: Int?
-    private let previousAppData: WMFAppData
+    private let fixture: WMFDataTestFixture
 
     private static let exposureSentCountKey = WMFUserDefaultsKey.semanticSearchInterleavedExposureSentCount.rawValue
 
     /// - Parameters:
     ///   - assignment: Nil for an install with no arm.
     ///   - appLanguageCodes: French is a wiki of the experiment. English is not.
-    static func enter(assignment: Assignment?, appLanguageCodes: [String] = ["fr"]) throws -> InterleavedExperimentTestState {
+    static func enter(assignment: Assignment?, appLanguageCodes: [String] = ["fr"]) async throws -> InterleavedExperimentTestState {
+        let fixture = WMFDataTestFixture()
+        await fixture.setUp()
+
         let developerSettings = WMFDeveloperSettingsDataController.shared
         let dataController = WMFSemanticSearchInterleavedDataController.shared
         let userDefaultsStore = WMFDataEnvironment.current.userDefaultsStore
@@ -100,7 +103,7 @@ struct InterleavedExperimentTestState {
             wasTurnedOff: dataController.isTurnedOffInSettings,
             // The store throws when the key has no value. A new install has no value.
             previousExposureSentCount: try? userDefaultsStore?.load(key: exposureSentCountKey),
-            previousAppData: WMFDataEnvironment.current.appData
+            fixture: fixture
         )
 
         developerSettings.enableSemanticSearchInterleaved = true
@@ -108,13 +111,18 @@ struct InterleavedExperimentTestState {
         developerSettings.forceSemanticSearchInterleavedExperimentAssignment = assignment
         try dataController.setTurnedOffInSettings(false)
         try userDefaultsStore?.save(key: exposureSentCountKey, value: 0)
-        WMFDataEnvironment.current.appData = WMFAppData(appLanguages: appLanguageCodes.map {
-            WMFLanguage(languageCode: $0, languageVariantCode: nil)
-        })
+        state.setAppLanguages(appLanguageCodes)
+        await fixture.resetWMFDataTestState()
         return state
     }
 
-    func leave() throws {
+    func setAppLanguages(_ languageCodes: [String]) {
+        WMFDataEnvironment.current.appData = WMFAppData(appLanguages: languageCodes.map {
+            WMFLanguage(languageCode: $0, languageVariantCode: nil)
+        })
+    }
+
+    func leave() async throws {
         let developerSettings = WMFDeveloperSettingsDataController.shared
         let userDefaultsStore = WMFDataEnvironment.current.userDefaultsStore
 
@@ -127,6 +135,6 @@ struct InterleavedExperimentTestState {
         } else {
             try userDefaultsStore?.remove(key: Self.exposureSentCountKey)
         }
-        WMFDataEnvironment.current.appData = previousAppData
+        await fixture.tearDown()
     }
 }

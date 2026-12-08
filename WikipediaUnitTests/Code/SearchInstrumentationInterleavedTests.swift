@@ -22,7 +22,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        experimentState = try InterleavedExperimentTestState.enter(assignment: .treatment)
+        experimentState = try await InterleavedExperimentTestState.enter(assignment: .treatment)
         recorder = SearchEventRecorder()
         instrumentation = recorder.makeInstrumentation()
         instrumentation.logSearchScreenImpression(source: .searchTab, project: project)
@@ -30,7 +30,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        try experimentState?.leave()
+        try await experimentState?.leave()
         experimentState = nil
         instrumentation = nil
         recorder = nil
@@ -405,7 +405,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         instrumentation.logSearchInit(searchTerm: "lune", project: project)
         XCTAssertTrue(instrumentation.isInInterleavedExperiment)
 
-        WMFDataEnvironment.current.appData = WMFAppData(appLanguages: [WMFLanguage(languageCode: "en", languageVariantCode: nil)])
+        experimentState?.setAppLanguages(["en"])
         instrumentation.logSearchInit(searchTerm: "lune", project: project)
 
         XCTAssertFalse(instrumentation.isInInterleavedExperiment)

@@ -22,7 +22,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        experimentState = try InterleavedExperimentTestState.enter(assignment: .treatment)
+        experimentState = try await InterleavedExperimentTestState.enter(assignment: .treatment)
         recorder = SearchEventRecorder()
         dataStore = await withCheckedContinuation { continuation in
             MWKDataStore.createTemporaryDataStore { dataStore in
@@ -39,7 +39,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         // The data store is nil when `setUp` fails before it makes one.
         dataStore?.removeFolderAtBasePath()
         dataStore = nil
-        try experimentState?.leave()
+        try await experimentState?.leave()
         experimentState = nil
         recorder = nil
         try await super.tearDown()
@@ -240,9 +240,9 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertTrue(recorder.researchEvents.isEmpty)
     }
 
-    func testControlArmSendsTheExposureForTheFirstText() throws {
-        try experimentState?.leave()
-        experimentState = try InterleavedExperimentTestState.enter(assignment: .control)
+    func testControlArmSendsTheExposureForTheFirstText() async throws {
+        try await experimentState?.leave()
+        experimentState = try await InterleavedExperimentTestState.enter(assignment: .control)
         viewController.siteURL = frenchSiteURL
 
         enterText("l", in: viewController)
@@ -288,9 +288,9 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertTrue(recorder.events.isEmpty)
     }
 
-    func testInstallWithNoArmSendsNoExposure() throws {
-        try experimentState?.leave()
-        experimentState = try InterleavedExperimentTestState.enter(assignment: nil)
+    func testInstallWithNoArmSendsNoExposure() async throws {
+        try await experimentState?.leave()
+        experimentState = try await InterleavedExperimentTestState.enter(assignment: nil)
         viewController.siteURL = frenchSiteURL
 
         enterText("l", in: viewController)
