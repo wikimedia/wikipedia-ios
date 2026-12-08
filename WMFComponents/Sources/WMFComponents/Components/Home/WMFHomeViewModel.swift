@@ -117,6 +117,9 @@ public final class WMFHomeViewModel: ObservableObject {
     @Published public var forYouFeedError: Error?
     private var randomArticleReloadTask: Task<Void, Never>?
     @Published public var isLoadingForYou: Bool = false
+
+    /// Whether the Home screen is on screen. The view controller sets it.
+    public var isOnScreen = false
     @Published public private(set) var isRefreshingForYou: Bool = false
     /// The days of the feed, newest first. Only `setCommunityFirstPage` replaces the first day and
     /// sets `feedDay`. Earlier days are only appended, so an append after midnight cannot hide the
@@ -824,9 +827,25 @@ public final class WMFHomeViewModel: ObservableObject {
     }
 
     @objc private func handleForYouInterestsDidChange() {
+        forYouLoadTask?.cancel()
+        forYouLoadTask = nil
+        isLoadingForYou = false
         forYouViewModel = nil
-        // New interests change the personalized modules, not the article of the day.
-        Task { await refreshForYouFeed(policy: .rebuild) }
+        forYouFeedError = nil
+
+        // The interests apply to every language, so every stored feed is out of date.
+        var staleLanguages = languages
+        if let selectedLanguage, !staleLanguages.contains(where: { $0.id == selectedLanguage.id }) {
+            staleLanguages.append(selectedLanguage)
+        }
+        for language in staleLanguages {
+            dataController.removeStoredForYouFeed(project: .wikipedia(language))
+        }
+
+        // A fetch that nobody waits for must not log a latency: the feed loads when the reader
+        // comes back to For You.
+        guard isOnScreen, selectedTab == .forYou else { return }
+        loadForYouFeedIfNeeded()
     }
 
     // MARK: - Helpers

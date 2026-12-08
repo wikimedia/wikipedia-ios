@@ -588,6 +588,11 @@ import Foundation
         // refresh stores its new article only here, after the whole feed loaded: when the refresh
         // fails or is cancelled, the reader keeps the feed on screen, so today's article must stay
         // the one that feed shows.
+        //
+        // A cancelled fetch stores nothing. The caller no longer wants this feed, and it can be
+        // out of date: an interests change cancels the load and removes the stored feed, so a
+        // write here would bring back the feed of the old interests for the rest of the day.
+        guard !Task.isCancelled else { return response }
         cacheForYouResponse(response, for: project)
         if replacesRandomArticle, let newRandomArticle = response.randomArticle {
             cacheRandomArticle(newRandomArticle, for: project)
@@ -1010,6 +1015,13 @@ import Foundation
         guard let store = WMFDataEnvironment.current.sharedCacheStore else { return }
         try? store.remove(key: forYouCacheKey(for: project))
         try? store.remove(key: Self.communityCacheKey(for: project))
+    }
+
+    /// Removes only the For You feed that is stored on disk for this project. The Community page
+    /// stays.
+    public nonisolated func removeStoredForYouFeed(project: WMFProject) {
+        guard let store = WMFDataEnvironment.current.sharedCacheStore else { return }
+        try? store.remove(key: forYouCacheKey(for: project))
     }
 
     /// Internal for tests, which store an earlier day to open the feed with.

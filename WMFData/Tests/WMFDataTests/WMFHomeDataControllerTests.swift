@@ -160,6 +160,35 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertNil(cached.networkLatency)
     }
 
+    /// Removing the stored For You feed makes the next load fetch again. The Community page
+    /// stays on disk.
+    func testRemovingTheStoredForYouFeedMakesTheNextLoadFetchAndKeepsTheCommunityPage() async throws {
+        let controller = makeForYouController(topics: [.biology])
+        _ = try await controller.fetchForYou(project: enProject)
+        let (communityController, _) = makeController()
+        _ = try await communityController.fetchCommunity(project: enProject)
+
+        controller.removeStoredForYouFeed(project: enProject)
+
+        let next = try await controller.fetchForYou(project: enProject)
+        XCTAssertNotNil(next.networkLatency)
+        let stored = try await communityController.lastStoredCommunity(project: enProject)
+        XCTAssertNotNil(stored)
+    }
+
+    /// The view model cancels a load when the interests change, and removes the stored feed. The
+    /// cancelled fetch can still finish: it must not store its feed, which has the old interests.
+    func testACancelledFetchDoesNotStoreItsFeed() async throws {
+        let controller = makeForYouController(topics: [.biology])
+
+        let cancelled = Task { try await controller.fetchForYou(project: enProject) }
+        cancelled.cancel()
+        _ = try? await cancelled.value
+
+        let next = try await controller.fetchForYou(project: enProject)
+        XCTAssertNotNil(next.networkLatency, "The cancelled fetch stored its feed")
+    }
+
     func testAForcedFetchReportsItsLatency() async throws {
         let controller = makeForYouController(topics: [.biology])
         _ = try await controller.fetchForYou(project: enProject)
