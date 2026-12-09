@@ -168,6 +168,9 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        viewModel.isOnScreen = true
+        // The SwiftUI task of the Home view might not run again when the reader comes back.
+        viewModel.loadCurrentTabFeedIfNeeded()
         homeCoordinator?.startFunnelIfNeeded()
         configureNavigationBar()
         updateChromeAppearance(for: viewModel.selectedTab)
@@ -193,6 +196,7 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        viewModel.isOnScreen = false
         homeCoordinator?.stopFunnelIfNeeded()
 
         updateChromeAppearance(for: .community)

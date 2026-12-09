@@ -45,6 +45,7 @@ public final class WMFHomeViewModel: ObservableObject {
     public var logCardDidTapArticle: (@MainActor @Sendable (String, String) -> Void)?
     public var logEndOfFeedImpression: (@MainActor @Sendable () -> Void)?
     public var logEndOfFeedDidTapCommunity: (@MainActor @Sendable () -> Void)?
+    public var logForYouLatency: (@MainActor @Sendable (Int) -> Void)?
     public var logPlacesPromptDidTapGoToPlaces: (@MainActor @Sendable () -> Void)?
 
     /// Opens the Places tab, from the Places of interest location prompt.
@@ -136,6 +137,9 @@ public final class WMFHomeViewModel: ObservableObject {
     private var gamesTeaserViewModel: WMFForYouGamesTeaserViewModel?
     private var gamesTeaserTask: Task<Void, Never>?
     @Published public var isLoadingForYou: Bool = false
+
+    /// Whether the Home screen is on screen. The view controller sets it.
+    public var isOnScreen = false
     @Published public private(set) var isRefreshingForYou: Bool = false
     /// The days of the feed, newest first. Only `setCommunityFirstPage` replaces the first day and
     /// sets `feedDay`. Earlier days are only appended, so an append after midnight cannot hide the
@@ -561,12 +565,17 @@ public final class WMFHomeViewModel: ObservableObject {
         do {
             loadGamesTeaserIfNeeded(project: project)
             let response = try await dataController.fetchForYou(project: project, policy: policy)
-            self.forYouViewModel = makeForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
-            self.forYouFeedError = nil
-            self.refreshSavedStates()
-            self.reloadPlacesOfInterest()
+            if selectedLanguage == language {
+                self.forYouViewModel = makeForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
+                self.forYouFeedError = nil
+                self.refreshSavedStates()
+                self.logLatency(of: response)
+                self.reloadPlacesOfInterest()
+            }
         } catch {
-            self.forYouFeedError = error
+            if selectedLanguage == language {
+                self.forYouFeedError = error
+            }
         }
 
         let remaining = minimumIndicatorDuration - Date().timeIntervalSince(start)
@@ -646,6 +655,7 @@ public final class WMFHomeViewModel: ObservableObject {
                 guard !Task.isCancelled else { return }
                 self.forYouViewModel = self.makeForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
                 self.refreshSavedStates()
+                self.logLatency(of: response)
                 // The module needs the network on every load, while the rest of the feed is cached
                 // for the day, so the feed shows first and the module joins it when it arrives.
                 self.reloadPlacesOfInterest()
@@ -655,6 +665,16 @@ public final class WMFHomeViewModel: ObservableObject {
             }
             self.isLoadingForYou = false
         }
+    }
+
+    private func logLatency(of response: WMFForYouResponse) {
+        guard let latency = response.networkLatency else { return }
+        logForYouLatency?(Self.milliseconds(of: latency))
+    }
+
+    nonisolated static func milliseconds(of duration: Duration) -> Int {
+        let (seconds, attoseconds) = duration.components
+        return Int(seconds) * 1000 + Int(attoseconds / 1_000_000_000_000_000)
     }
 
     // MARK: - Places of interest
@@ -1012,9 +1032,26 @@ public final class WMFHomeViewModel: ObservableObject {
     }
 
     @objc private func handleForYouInterestsDidChange() {
+        forYouLoadTask?.cancel()
+        forYouLoadTask = nil
+        isLoadingForYou = false
         forYouViewModel = nil
-        // New interests change the personalized modules, not the article of the day.
-        Task { await refreshForYouFeed(policy: .rebuild) }
+        forYouResponse = nil
+        forYouFeedError = nil
+
+        // The interests apply to every language, so every stored feed is out of date.
+        var staleLanguages = languages
+        if let selectedLanguage, !staleLanguages.contains(where: { $0.id == selectedLanguage.id }) {
+            staleLanguages.append(selectedLanguage)
+        }
+        for language in staleLanguages {
+            dataController.removeStoredForYouFeed(project: .wikipedia(language))
+        }
+
+        // A fetch that nobody waits for must not log a latency: the feed loads when the reader
+        // comes back to For You.
+        guard isOnScreen, selectedTab == .forYou else { return }
+        loadForYouFeedIfNeeded()
     }
 
     // MARK: - Helpers

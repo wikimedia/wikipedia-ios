@@ -1323,6 +1323,186 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertFalse(vm.isRefreshingForYou)
     }
 
+    // MARK: - For You latency (T437479)
+
+    private func configureForYouEnvironment() async throws {
+        WMFDataEnvironment.current.coreDataStore = try await fixture.makeTemporaryCoreDataStore()
+        WMFDataEnvironment.current.sharedCacheStore = WMFMockKeyValueStore()
+    }
+
+    /// A data controller whose For You fetch answers from mocked services, never the network.
+    private func makeForYouDataController() -> WMFHomeDataController {
+        let controller = WMFHomeDataController(
+            feedDataController: WMFMockFeedDataController(response: emptyFeed),
+            basicService: WMFMockBasicService(jsonResourceName: "random-articles-get"),
+            userDefaultsStore: WMFMockKeyValueStore(),
+            relatedPagesDataController: WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-get"))
+        )
+        controller.setInterestTopics([.biology])
+        return controller
+    }
+
+    /// The first load of the day fetches the feed, and its latency is logged once the feed shows.
+    /// A second view model reads today's cache: that load never waited, so it logs nothing.
+    func testTheLatencyIsLoggedForANetworkLoadButNotForACachedOne() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            let controller = makeForYouDataController()
+            let english = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: controller, selectedLanguage: english)
+            vm.logForYouLatency = { logged.append($0) }
+            vm.selectedTab = .forYou
+            vm.loadForYouFeedIfNeeded()
+
+            let loaded = await waitUntil { vm.forYouViewModel != nil }
+            XCTAssertTrue(loaded)
+            XCTAssertEqual(logged.count, 1)
+            XCTAssertGreaterThanOrEqual(logged.first ?? -1, 0)
+
+            var loggedFromCache: [Int] = []
+            let cachedVM = WMFHomeViewModel(dataController: controller, selectedLanguage: english)
+            cachedVM.logForYouLatency = { loggedFromCache.append($0) }
+            cachedVM.selectedTab = .forYou
+            cachedVM.loadForYouFeedIfNeeded()
+
+            let cachedLoaded = await waitUntil { cachedVM.forYouViewModel != nil }
+            XCTAssertTrue(cachedLoaded)
+            XCTAssertTrue(loggedFromCache.isEmpty)
+        }
+    }
+
+    /// Pull to refresh always fetches, so each refresh logs its latency.
+    func testEachRefreshLogsItsLatency() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+            vm.logForYouLatency = { logged.append($0) }
+
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
+
+            XCTAssertEqual(logged.count, 2)
+        }
+    }
+
+    /// The reader changes the language during a pull to refresh. The feed that arrives belongs to
+    /// the old language: it must not show, and its latency must not be logged.
+    func testARefreshFinishingAfterALanguageChangeIsDropped() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+            vm.logForYouLatency = { logged.append($0) }
+            // On Community, the language change itself starts no For You load.
+            vm.selectedTab = .community
+
+            let refresh = Task { await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0) }
+            while !vm.isRefreshingForYou {
+                await Task.yield()
+            }
+            vm.selectedLanguage = WMFLanguage(languageCode: "es", languageVariantCode: nil)
+            await refresh.value
+
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertNil(vm.forYouFeedError)
+            XCTAssertTrue(logged.isEmpty)
+            let stopped = await waitUntil { !vm.isRefreshingForYou }
+            XCTAssertTrue(stopped)
+        }
+    }
+
+    /// A failed fetch shows no feed, so there is no latency to log.
+    func testAFailedLoadLogsNoLatency() async {
+        await fixture.withConfiguredEnvironment(configure: removeCoreDataStore) {
+            var logged: [Int] = []
+            let (vm, _) = makeViewModel()
+            vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+            vm.logForYouLatency = { logged.append($0) }
+
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
+
+            XCTAssertNotNil(vm.forYouFeedError)
+            XCTAssertTrue(logged.isEmpty)
+        }
+    }
+
+    /// A view model with a loaded For You feed. `logged` has one latency, from that first load.
+    private func makeLoadedForYouViewModel(logged: @escaping (Int) -> Void) async -> WMFHomeViewModel {
+        let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.logForYouLatency = logged
+        vm.selectedTab = .forYou
+        vm.isOnScreen = true
+        vm.loadForYouFeedIfNeeded()
+        let loaded = await waitUntil { vm.forYouViewModel != nil }
+        XCTAssertTrue(loaded)
+        return vm
+    }
+
+    /// Interests changed from Settings: nobody waits for the feed, so nothing is fetched or
+    /// logged until the reader comes back to Home.
+    func testAnInterestsChangeWhileHomeIsOffScreenFetchesOnlyWhenTheReaderComesBack() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = await makeLoadedForYouViewModel { logged.append($0) }
+            vm.isOnScreen = false
+
+            NotificationCenter.default.post(name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertFalse(vm.isLoadingForYou)
+            try? await Task.sleep(for: .milliseconds(200))
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertEqual(logged.count, 1)
+
+            // What the view controller does in viewWillAppear.
+            vm.isOnScreen = true
+            vm.loadCurrentTabFeedIfNeeded()
+
+            let reloaded = await waitUntil { vm.forYouViewModel != nil }
+            XCTAssertTrue(reloaded)
+            // The stored feed was removed, so this load fetched and logged.
+            XCTAssertEqual(logged.count, 2)
+        }
+    }
+
+    func testAnInterestsChangeWhileForYouIsOnScreenFetchesOnce() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = await makeLoadedForYouViewModel { logged.append($0) }
+
+            NotificationCenter.default.post(name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+            XCTAssertTrue(vm.isLoadingForYou)
+            // A second trigger during the load (a tab switch, for example) starts no second fetch.
+            vm.loadCurrentTabFeedIfNeeded()
+
+            let reloaded = await waitUntil { vm.forYouViewModel != nil }
+            XCTAssertTrue(reloaded)
+            try? await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(logged.count, 2)
+        }
+    }
+
+    func testAnInterestsChangeWhileCommunityIsSelectedFetchesNothing() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = await makeLoadedForYouViewModel { logged.append($0) }
+            vm.selectedTab = .community
+
+            NotificationCenter.default.post(name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+
+            XCTAssertFalse(vm.isLoadingForYou)
+            try? await Task.sleep(for: .milliseconds(200))
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertEqual(logged.count, 1)
+        }
+    }
+
+    func testTheLatencyIsLoggedInWholeMilliseconds() {
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .milliseconds(2140)), 2140)
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .seconds(3) + .microseconds(999)), 3000)
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .zero), 0)
+    }
+
     func testDayChangeClearsAnEarlierError() {
         let (vm, _) = makeViewModel()
         vm.forYouViewModel = makeForYouViewModel()

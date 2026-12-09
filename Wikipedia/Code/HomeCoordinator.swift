@@ -158,6 +158,16 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             self.homeFeedInstrument?.stopFunnel()
         }
 
+        viewModel.logForYouLatency = { [weak self] latency in
+            guard let self else { return }
+            // Same event as Android (T437479). The fetch can end after the reader left Home and the
+            // funnel stopped: the latency is still sent then, without the funnel. Like Android, it
+            // passes no database, so the event carries the wiki of the primary app language and not
+            // the wiki of the feed language.
+            let instrument = self.homeFeedInstrument ?? TestKitchenAdapter.shared.client.getInstrument(name: "apps-home-feed")
+            instrument.submitInteraction(action: "timing", actionSource: "for_you_latency", actionContext: ["latency": latency])
+        }
+
         viewModel.logEndOfFeedDidTapCommunity = { [weak self, weak viewModel] in
             guard let self, let viewModel else { return }
             self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouEndOfFeedCardViewModel.loggingId, elementId: "community_feed", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))

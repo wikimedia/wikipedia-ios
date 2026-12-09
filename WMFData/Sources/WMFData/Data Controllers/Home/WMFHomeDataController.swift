@@ -636,6 +636,9 @@ import Foundation
             return cached.replacingRandomArticle(todaysRandomArticleOrStartFetch(project: project))
         }
 
+        let clock = ContinuousClock()
+        let start = clock.now
+
         let excluded = await excludedSuggestionTitles(project: project)
 
         async let interestTopicRandomArticles = fetchForYouInterestTopicRandomArticles(project: project, excluding: excluded)
@@ -646,17 +649,23 @@ import Foundation
         // a new one would not show.
         let replacesRandomArticle = policy == .hardRefresh && isForYouRandomVisible()
         async let randomArticle = fetchForYouRandomArticle(project: project, replacingToday: replacesRandomArticle)
-        let response = try await WMFForYouResponse(
+        var response = try await WMFForYouResponse(
             interestTopicRandomArticles: interestTopicRandomArticles,
             interestPageRelatedArticles: interestPageRelatedArticles,
             becauseYouReadArticles: becauseYouReadArticles,
             continueReadingArticles: continueReading,
             randomArticle: randomArticle
         )
+        response.networkLatency = clock.now - start
         // The random article is not encoded with the response: it has its own cache. A hard
         // refresh stores its new article only here, after the whole feed loaded: when the refresh
         // fails or is cancelled, the reader keeps the feed on screen, so today's article must stay
         // the one that feed shows.
+        //
+        // A cancelled fetch stores nothing. The caller no longer wants this feed, and it can be
+        // out of date: an interests change cancels the load and removes the stored feed, so a
+        // write here would bring back the feed of the old interests for the rest of the day.
+        guard !Task.isCancelled else { return response }
         cacheForYouResponse(response, for: project)
         if replacesRandomArticle, let newRandomArticle = response.randomArticle {
             cacheRandomArticle(newRandomArticle, for: project)
@@ -1141,6 +1150,13 @@ import Foundation
         try? store.remove(key: Self.communityCacheKey(for: project))
     }
 
+    /// Removes only the For You feed that is stored on disk for this project. The Community page
+    /// stays.
+    public nonisolated func removeStoredForYouFeed(project: WMFProject) {
+        guard let store = WMFDataEnvironment.current.sharedCacheStore else { return }
+        try? store.remove(key: forYouCacheKey(for: project))
+    }
+
     /// Internal for tests, which store an earlier day to open the feed with.
     nonisolated static func communityCacheKey(for project: WMFProject) -> String {
         "home.community.\(project.id)"
@@ -1241,6 +1257,11 @@ public struct WMFForYouResponse: Codable, Sendable {
     /// The article of the Random article module. It is not encoded with the rest of the response:
     /// the article has its own daily cache, which outlives the response.
     public let randomArticle: WMFForYouArticle?
+
+    /// How long the network fetch of the feed took, from its start until every module was in.
+    /// Nil when the response came from today's cache: it is not encoded, so a cached response
+    /// never repeats the latency of the fetch that stored it.
+    public internal(set) var networkLatency: Duration? = nil
 
     private enum CodingKeys: String, CodingKey {
         case interestTopicRandomArticles
