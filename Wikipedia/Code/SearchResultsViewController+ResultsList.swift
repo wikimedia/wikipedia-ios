@@ -87,12 +87,15 @@ extension SearchResultsViewController {
                 return true
             },
             interleavedInfoAction: { [weak self] in
-                guard let self, let languageCode = self.displayedSiteURL?.wmf_languageCode else { return }
+                guard let self else { return }
+                // The header belongs to the list on screen. While the first results load nothing is displayed yet, so it belongs to the search that loads.
+                let headerSiteURL = self.resultsViewModel.isLoading ? self.siteURL : self.displayedSiteURL
+                guard let languageCode = headerSiteURL?.wmf_languageCode else { return }
                 self.interleavedResultsInfoTappedAction?(languageCode)
             })
     }
 
-    /// A semantic row of the interleaved list opens the article at its passage. Any other row opens
+    /// A semantic row of the interleaved list opens the article at its snippet. Any other row opens
     /// the article at the top.
     func openArticle(for result: SearchResult, needsNewTab: NeedsNewTab) {
         if let semanticResultTappedAction,
@@ -126,7 +129,7 @@ extension SearchResultsViewController {
         updateSemanticSearchEntryPoint(query: searchResults.searchTerm, languageCode: siteURL.wmf_languageCode, project: mapper.project)
     }
 
-    /// The list of the treatment arm of the semantic search interleaved experiment. Semantic rows show the passage that matched and its section.
+    /// The list of the treatment arm of the semantic search interleaved experiment. Semantic rows show the snippet that matched and its section.
     func displayInterleavedSearchResults(_ outcome: SemanticSearchInterleavedLoader.Outcome, searchTerm: String, siteURL: URL) {
         displayedSearchTerm = searchTerm
         displayedSiteURL = siteURL
@@ -139,7 +142,7 @@ extension SearchResultsViewController {
             var searchResult: SearchResult?
             switch item.source {
             case .lexicalPrefix, .lexicalFullText:
-                guard let mwkResult = outcome.lexicalResultsByPageID[item.pageID], let result = mapper.searchResult(from: mwkResult) else {
+                guard let mwkResult = outcome.lexicalResultsByPageID[item.pageID], let result = mapper.searchResult(from: mwkResult, needsSummaryExtract: true) else {
                     return nil
                 }
                 searchResultsByArticleURL[result.id] = mwkResult
@@ -155,7 +158,7 @@ extension SearchResultsViewController {
                     title: semanticResult.title,
                     titleHTML: semanticResult.title,
                     description: mapper.capitalizedDescription(semanticResult.description),
-                    extract: WMFSemanticSearchSnippet.plainText(html: semanticResult.snippetHTML),
+                    snippet: WMFSemanticSearchSnippet.plainText(html: semanticResult.snippetHTML),
                     sectionTitle: semanticResult.sectionTitle,
                     thumbnailURL: semanticResult.thumbnailURL,
                     isArticle: SearchResultsMapper.isArticle(articleURL),
@@ -179,7 +182,8 @@ extension SearchResultsViewController {
             state: outcome.state,
             merge: outcome.merge,
             searchIDs: outcome.searchIDs,
-            listLength: WMFSemanticSearchInterleavedConfiguration.listLength)
+            listLength: outcome.configuration.listLength
+        )
     }
 
     /// With the developer setting on, each row shows the request that gave it and the state the list ended in.
