@@ -197,7 +197,7 @@ final class WMFHomeViewModelTests: XCTestCase {
         let vm = WMFHomeViewModel(dataController: controller)
         vm.forYouViewModel = WMFForYouViewModel(
             response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
-            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, random: true),
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, placesOfInterest: true, random: true),
             summaryDataController: MockArticleSummaryDataController()
         )
 
@@ -328,6 +328,236 @@ final class WMFHomeViewModelTests: XCTestCase {
         let (vm, _) = makeViewModel()
         vm.selectedTab = .community
         XCTAssertTrue(vm.shouldShowLanguagePicker)
+    }
+
+    // MARK: - Places of interest
+
+    /// A load of the feed shows it first, then adds the module, so a slow nearby search never
+    /// holds back the rest of the feed. With no saved location in Places no request is made.
+    func testPlacesOfInterestJoinsTheFeedOnScreen() async {
+        let searchService = WMFMockJSONService(json: "{}")
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
+            placesLocationDataController: WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore()),
+            newForYouModulesAreEnabled: { true }
+        )
+        // Set in the initializer: a change of language afterwards would start a load of the feed.
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil
+        ), summaryDataController: MockArticleSummaryDataController())
+        XCTAssertFalse(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true)
+
+        vm.reloadPlacesOfInterest()
+
+        let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
+        XCTAssertTrue(promptShows)
+        XCTAssertTrue(searchService.requestedURLs.isEmpty, "No nearby search without a saved location")
+
+        // A feed built after this, such as by a refresh, starts with the module.
+        guard case .needsLocation = vm.placesOfInterestForNewFeed() else {
+            return XCTFail("A new feed must start with the last module")
+        }
+        vm.selectedLanguage = WMFLanguage(languageCode: "es", languageVariantCode: nil)
+        XCTAssertNil(vm.placesOfInterestForNewFeed(), "Not in a feed of another language")
+    }
+
+    /// A module the reader turned off runs no nearby search. It loads again when it is turned back on.
+    func testPlacesOfInterestLoadsNothingWhileItIsOff() async {
+        let searchService = WMFMockJSONService(json: "{}")
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
+            placesLocationDataController: WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore()),
+            newForYouModulesAreEnabled: { true }
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .needsLocation,
+            summaryDataController: MockArticleSummaryDataController()
+        )
+        dataController.setForYouPlacesOfInterestIsOn(false)
+
+        vm.reloadPlacesOfInterest()
+
+        XCTAssertFalse(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true, "The old module does not stay")
+        XCTAssertTrue(searchService.requestedURLs.isEmpty)
+
+        // Posts the visibility notification, which the view model follows.
+        dataController.setForYouPlacesOfInterestIsOn(true)
+
+        let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
+        XCTAssertTrue(promptShows)
+    }
+
+    /// As on Android, a saved location in Places shows cards only with location access. When the
+    /// reader allows it, the module loads again the next time the feed comes back on screen.
+    func testPlacesOfInterestShowsCardsOnlyWithLocationPermission() async {
+        let burnaby = WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805)
+        let locationController = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
+        await locationController.saveLastLocation(burnaby)
+        let json = "{\"batchcomplete\": true, \"query\": {\"pages\": [{\"pageid\": 1, \"ns\": 0, \"title\": \"Burnaby\", \"coordinates\": [{\"lat\": 49.25, \"lon\": -122.98, \"dist\": 0}]}]}}"
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: WMFMockJSONService(json: json)),
+            placesLocationDataController: locationController,
+            newForYouModulesAreEnabled: { true }
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        let permission = LocationPermissionStub()
+        vm.hasLocationPermission = { permission.isAllowed }
+        vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil
+        ), summaryDataController: MockArticleSummaryDataController())
+
+        vm.reloadPlacesOfInterest()
+        let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
+        XCTAssertTrue(promptShows, "A saved location is not enough without location access")
+
+        // Nothing changed: the module stays as it is.
+        vm.reloadPlacesOfInterestIfNeeded()
+        XCTAssertNotNil(vm.forYouViewModel?.pages.first?.locationPrompt)
+
+        permission.isAllowed = true
+        vm.reloadPlacesOfInterestIfNeeded()
+        let cardsShow = await waitUntil { vm.forYouViewModel?.pages.first?.articleViewModels.map(\.title) == ["Burnaby"] }
+        XCTAssertTrue(cardsShow)
+    }
+
+    /// Places saves its location on most moves of its map. The module does not search for each
+    /// one: it loads the new location when the feed comes back on screen.
+    func testANewLocationInPlacesLoadsWhenTheFeedComesBack() async {
+        let locationController = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
+        let json = "{\"batchcomplete\": true, \"query\": {\"pages\": [{\"pageid\": 1, \"ns\": 0, \"title\": \"Burnaby\", \"coordinates\": [{\"lat\": 49.25, \"lon\": -122.98, \"dist\": 0}]}]}}"
+        let searchService = WMFMockJSONService(json: json)
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
+            placesLocationDataController: locationController,
+            newForYouModulesAreEnabled: { true }
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.hasLocationPermission = { true }
+        vm.forYouViewModel = WMFForYouViewModel(response: WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: nil
+        ), summaryDataController: MockArticleSummaryDataController())
+        vm.reloadPlacesOfInterest()
+        let promptShows = await waitUntil { vm.forYouViewModel?.pages.first?.locationPrompt != nil }
+        XCTAssertTrue(promptShows)
+
+        // Posts the location notification.
+        await locationController.saveLastLocation(WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805))
+        await Task.yield()
+        XCTAssertNotNil(vm.forYouViewModel?.pages.first?.locationPrompt)
+        XCTAssertTrue(searchService.requestedURLs.isEmpty, "No search while the feed is away")
+
+        vm.reloadPlacesOfInterestIfNeeded()
+        let cardsShow = await waitUntil { vm.forYouViewModel?.pages.first?.articleViewModels.map(\.title) == ["Burnaby"] }
+        XCTAssertTrue(cardsShow)
+        XCTAssertEqual(searchService.requestedURLs.count, 1, "One search, when the feed came back")
+    }
+
+    /// A failed nearby search hides the module, as on Android. It is not the final answer: the
+    /// module loads again when the feed comes back on screen, for example back online.
+    func testAFailedNearbySearchLoadsAgainWhenTheFeedComesBack() async {
+        let locationController = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
+        await locationController.saveLastLocation(WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805))
+        let searchService = WMFMockJSONService(json: "not json")
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
+            placesLocationDataController: locationController,
+            newForYouModulesAreEnabled: { true }
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.hasLocationPermission = { true }
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .needsLocation,
+            summaryDataController: MockArticleSummaryDataController()
+        )
+
+        vm.reloadPlacesOfInterest()
+        let moduleHides = await waitUntil { !(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true) }
+        XCTAssertTrue(moduleHides, "A failure hides the module")
+
+        searchService.respond(with: "{\"batchcomplete\": true, \"query\": {\"pages\": [{\"pageid\": 1, \"ns\": 0, \"title\": \"Burnaby\", \"coordinates\": [{\"lat\": 49.25, \"lon\": -122.98, \"dist\": 0}]}]}}")
+        vm.reloadPlacesOfInterestIfNeeded()
+
+        let cardsShow = await waitUntil { vm.forYouViewModel?.pages.first?.articleViewModels.map(\.title) == ["Burnaby"] }
+        XCTAssertTrue(cardsShow, "The feed coming back retries the failed search")
+        XCTAssertEqual(searchService.requestedURLs.count, 2)
+
+        // A search that worked is the answer until something changes.
+        vm.reloadPlacesOfInterestIfNeeded()
+        await Task.yield()
+        XCTAssertEqual(searchService.requestedURLs.count, 2)
+    }
+
+    /// Hiding a card makes the feed build its Places page again. A saved Places card stays saved,
+    /// and a card that takes a freed slot gets its saved state too.
+    func testPlacesCardsKeepTheirSavedStateWhenACardIsHidden() throws {
+        let (vm, _) = makeViewModel()
+        let savedTitles: Set<String> = ["Burnaby", "Deer Lake Park"]
+        vm.isArticleSaved = { savedTitles.contains($0.title) }
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        // In today's order. The module shows the first four, nearest first.
+        let places = ["Burnaby", "Deer Lake", "Metrotown", "Central Park", "Deer Lake Park"].enumerated().map { index, title in
+            WMFForYouPlace(article: WMFForYouArticle(title: title, project: project, description: nil, thumbnailURL: nil), distanceMeters: Double(index * 100))
+        }
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .places(places),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+        vm.refreshSavedStates()
+        let placesCards = { vm.forYouViewModel?.pages.first { $0.module == .placesOfInterest }?.articleViewModels ?? [] }
+        XCTAssertEqual(placesCards().map(\.title), ["Burnaby", "Deer Lake", "Metrotown", "Central Park"])
+        let burnaby = placesCards()[0]
+        XCTAssertTrue(burnaby.isSaved)
+
+        vm.hideCard(key: placesCards()[2].cardUniqueKey)
+
+        let cards = placesCards()
+        XCTAssertEqual(cards.map(\.title), ["Burnaby", "Deer Lake", "Central Park", "Deer Lake Park"])
+        XCTAssertTrue(cards[0] === burnaby, "A rebuild keeps the card, with its saved state and its image")
+        XCTAssertTrue(cards[0].isSaved)
+        XCTAssertFalse(cards[1].isSaved)
+        XCTAssertTrue(cards[3].isSaved, "The card that takes the freed slot knows it is saved")
+    }
+
+    /// Without the developer setting for the new modules there is no module and no nearby search.
+    func testPlacesOfInterestNeedsTheDeveloperSetting() async {
+        let searchService = WMFMockJSONService(json: "{}")
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
+            placesLocationDataController: WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore()),
+            newForYouModulesAreEnabled: { false }
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .needsLocation,
+            summaryDataController: MockArticleSummaryDataController()
+        )
+
+        vm.reloadPlacesOfInterest()
+
+        XCTAssertFalse(vm.forYouViewModel?.moduleVisibility.placesOfInterest ?? true)
+        XCTAssertFalse(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true)
+        XCTAssertTrue(searchService.requestedURLs.isEmpty)
     }
 
     // MARK: - Selected Language Clears Feeds
@@ -1053,6 +1283,186 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertFalse(vm.isRefreshingForYou)
     }
 
+    // MARK: - For You latency (T437479)
+
+    private func configureForYouEnvironment() async throws {
+        WMFDataEnvironment.current.coreDataStore = try await fixture.makeTemporaryCoreDataStore()
+        WMFDataEnvironment.current.sharedCacheStore = WMFMockKeyValueStore()
+    }
+
+    /// A data controller whose For You fetch answers from mocked services, never the network.
+    private func makeForYouDataController() -> WMFHomeDataController {
+        let controller = WMFHomeDataController(
+            feedDataController: WMFMockFeedDataController(response: emptyFeed),
+            basicService: WMFMockBasicService(jsonResourceName: "random-articles-get"),
+            userDefaultsStore: WMFMockKeyValueStore(),
+            relatedPagesDataController: WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-get"))
+        )
+        controller.setInterestTopics([.biology])
+        return controller
+    }
+
+    /// The first load of the day fetches the feed, and its latency is logged once the feed shows.
+    /// A second view model reads today's cache: that load never waited, so it logs nothing.
+    func testTheLatencyIsLoggedForANetworkLoadButNotForACachedOne() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            let controller = makeForYouDataController()
+            let english = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: controller, selectedLanguage: english)
+            vm.logForYouLatency = { logged.append($0) }
+            vm.selectedTab = .forYou
+            vm.loadForYouFeedIfNeeded()
+
+            let loaded = await waitUntil { vm.forYouViewModel != nil }
+            XCTAssertTrue(loaded)
+            XCTAssertEqual(logged.count, 1)
+            XCTAssertGreaterThanOrEqual(logged.first ?? -1, 0)
+
+            var loggedFromCache: [Int] = []
+            let cachedVM = WMFHomeViewModel(dataController: controller, selectedLanguage: english)
+            cachedVM.logForYouLatency = { loggedFromCache.append($0) }
+            cachedVM.selectedTab = .forYou
+            cachedVM.loadForYouFeedIfNeeded()
+
+            let cachedLoaded = await waitUntil { cachedVM.forYouViewModel != nil }
+            XCTAssertTrue(cachedLoaded)
+            XCTAssertTrue(loggedFromCache.isEmpty)
+        }
+    }
+
+    /// Pull to refresh always fetches, so each refresh logs its latency.
+    func testEachRefreshLogsItsLatency() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+            vm.logForYouLatency = { logged.append($0) }
+
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
+
+            XCTAssertEqual(logged.count, 2)
+        }
+    }
+
+    /// The reader changes the language during a pull to refresh. The feed that arrives belongs to
+    /// the old language: it must not show, and its latency must not be logged.
+    func testARefreshFinishingAfterALanguageChangeIsDropped() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+            vm.logForYouLatency = { logged.append($0) }
+            // On Community, the language change itself starts no For You load.
+            vm.selectedTab = .community
+
+            let refresh = Task { await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0) }
+            while !vm.isRefreshingForYou {
+                await Task.yield()
+            }
+            vm.selectedLanguage = WMFLanguage(languageCode: "es", languageVariantCode: nil)
+            await refresh.value
+
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertNil(vm.forYouFeedError)
+            XCTAssertTrue(logged.isEmpty)
+            let stopped = await waitUntil { !vm.isRefreshingForYou }
+            XCTAssertTrue(stopped)
+        }
+    }
+
+    /// A failed fetch shows no feed, so there is no latency to log.
+    func testAFailedLoadLogsNoLatency() async {
+        await fixture.withConfiguredEnvironment(configure: removeCoreDataStore) {
+            var logged: [Int] = []
+            let (vm, _) = makeViewModel()
+            vm.selectedLanguage = WMFLanguage(languageCode: "en", languageVariantCode: nil)
+            vm.logForYouLatency = { logged.append($0) }
+
+            await vm.refreshForYouFeed(policy: .hardRefresh, minimumIndicatorDuration: 0)
+
+            XCTAssertNotNil(vm.forYouFeedError)
+            XCTAssertTrue(logged.isEmpty)
+        }
+    }
+
+    /// A view model with a loaded For You feed. `logged` has one latency, from that first load.
+    private func makeLoadedForYouViewModel(logged: @escaping (Int) -> Void) async -> WMFHomeViewModel {
+        let vm = WMFHomeViewModel(dataController: makeForYouDataController(), selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.logForYouLatency = logged
+        vm.selectedTab = .forYou
+        vm.isOnScreen = true
+        vm.loadForYouFeedIfNeeded()
+        let loaded = await waitUntil { vm.forYouViewModel != nil }
+        XCTAssertTrue(loaded)
+        return vm
+    }
+
+    /// Interests changed from Settings: nobody waits for the feed, so nothing is fetched or
+    /// logged until the reader comes back to Home.
+    func testAnInterestsChangeWhileHomeIsOffScreenFetchesOnlyWhenTheReaderComesBack() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = await makeLoadedForYouViewModel { logged.append($0) }
+            vm.isOnScreen = false
+
+            NotificationCenter.default.post(name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertFalse(vm.isLoadingForYou)
+            try? await Task.sleep(for: .milliseconds(200))
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertEqual(logged.count, 1)
+
+            // What the view controller does in viewWillAppear.
+            vm.isOnScreen = true
+            vm.loadCurrentTabFeedIfNeeded()
+
+            let reloaded = await waitUntil { vm.forYouViewModel != nil }
+            XCTAssertTrue(reloaded)
+            // The stored feed was removed, so this load fetched and logged.
+            XCTAssertEqual(logged.count, 2)
+        }
+    }
+
+    func testAnInterestsChangeWhileForYouIsOnScreenFetchesOnce() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = await makeLoadedForYouViewModel { logged.append($0) }
+
+            NotificationCenter.default.post(name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+            XCTAssertTrue(vm.isLoadingForYou)
+            // A second trigger during the load (a tab switch, for example) starts no second fetch.
+            vm.loadCurrentTabFeedIfNeeded()
+
+            let reloaded = await waitUntil { vm.forYouViewModel != nil }
+            XCTAssertTrue(reloaded)
+            try? await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(logged.count, 2)
+        }
+    }
+
+    func testAnInterestsChangeWhileCommunityIsSelectedFetchesNothing() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureForYouEnvironment) {
+            var logged: [Int] = []
+            let vm = await makeLoadedForYouViewModel { logged.append($0) }
+            vm.selectedTab = .community
+
+            NotificationCenter.default.post(name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+
+            XCTAssertFalse(vm.isLoadingForYou)
+            try? await Task.sleep(for: .milliseconds(200))
+            XCTAssertNil(vm.forYouViewModel)
+            XCTAssertEqual(logged.count, 1)
+        }
+    }
+
+    func testTheLatencyIsLoggedInWholeMilliseconds() {
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .milliseconds(2140)), 2140)
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .seconds(3) + .microseconds(999)), 3000)
+        XCTAssertEqual(WMFHomeViewModel.milliseconds(of: .zero), 0)
+    }
+
     func testDayChangeClearsAnEarlierError() {
         let (vm, _) = makeViewModel()
         vm.forYouViewModel = makeForYouViewModel()
@@ -1428,4 +1838,10 @@ extension WMFHomeViewModelTests {
             XCTAssertEqual(gamesPageCount(vm), 1)
         }
     }
+}
+
+/// The location permission for a test, which the test changes while the view model reads it.
+@MainActor
+private final class LocationPermissionStub {
+    var isAllowed = false
 }

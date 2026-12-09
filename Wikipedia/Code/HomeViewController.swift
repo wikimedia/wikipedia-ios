@@ -88,6 +88,8 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
     @objc private func applicationDidBecomeActive() {
         // Home stays alive in the tab bar when another tab is on screen. Only run when Home is visible.
         guard viewIfLoaded?.window != nil else { return }
+        // The reader may have changed location access in the Settings app.
+        viewModel.reloadPlacesOfInterestIfNeeded()
         presentYearInReviewAnnouncementIfNeeded()
     }
     
@@ -166,6 +168,9 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        viewModel.isOnScreen = true
+        // The SwiftUI task of the Home view might not run again when the reader comes back.
+        viewModel.loadCurrentTabFeedIfNeeded()
         homeCoordinator?.startFunnelIfNeeded()
         configureNavigationBar()
         updateChromeAppearance(for: viewModel.selectedTab)
@@ -174,6 +179,8 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         // The notification does not always arrive for changes made by a background sync, so also
         // reconcile whenever the feed comes back on screen.
         viewModel.refreshSavedStates()
+        // The reader may have picked a location in Places, or allowed or denied location access.
+        viewModel.forYouFeedWillAppear()
         // The reader can leave the game before the first answer, which posts no change.
         viewModel.refreshGameState()
 
@@ -189,9 +196,15 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        viewModel.isOnScreen = false
         homeCoordinator?.stopFunnelIfNeeded()
 
         updateChromeAppearance(for: .community)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        viewModel.forYouFeedDidDisappear()
     }
 
     // MARK: - Chrome Appearance

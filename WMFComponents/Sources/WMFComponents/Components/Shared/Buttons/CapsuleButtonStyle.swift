@@ -55,6 +55,8 @@ public enum WMFButtonStyleKind {
     case neutral
     case quiet
     case glass
+    /// No fill, and a 1 point border in the text color.
+    case outlined
 }
 
 public struct CapsuleButtonStyle: ButtonStyle {
@@ -99,24 +101,31 @@ public struct CapsuleButtonStyle: ButtonStyle {
         growsWithContent ? AnyShape(RoundedRectangle(cornerRadius: height / 2)) : AnyShape(Capsule())
     }
 
-    public func makeBody(configuration: SwiftUI.ButtonStyleConfiguration) -> some View {
+    struct Colors: Equatable {
         let foreground: UIColor
         let background: UIColor
+        let border: UIColor?
+    }
 
+    /// The colors of the kind, after the forced colors. Internal for tests.
+    var colors: Colors {
         switch kind {
         case .primary:
-            background = forceBackgroundColor ?? theme.link
-            foreground = forceForegroundColor ?? theme.paperBackground
+            return Colors(foreground: forceForegroundColor ?? theme.paperBackground, background: forceBackgroundColor ?? theme.link, border: nil)
         case .neutral:
-            foreground = forceForegroundColor ?? theme.link
-            background = forceBackgroundColor ?? theme.baseBackground
+            return Colors(foreground: forceForegroundColor ?? theme.link, background: forceBackgroundColor ?? theme.baseBackground, border: nil)
         case .quiet:
-            foreground = forceForegroundColor ?? theme.link
-            background = forceBackgroundColor ?? .clear
+            return Colors(foreground: forceForegroundColor ?? theme.link, background: forceBackgroundColor ?? .clear, border: nil)
         case .glass:
-            foreground = forceForegroundColor ?? theme.paperBackground
-            background = forceBackgroundColor ?? .clear
+            return Colors(foreground: forceForegroundColor ?? theme.paperBackground, background: forceBackgroundColor ?? .clear, border: nil)
+        case .outlined:
+            let foreground = forceForegroundColor ?? theme.link
+            return Colors(foreground: foreground, background: forceBackgroundColor ?? .clear, border: foreground)
         }
+    }
+
+    public func makeBody(configuration: SwiftUI.ButtonStyleConfiguration) -> some View {
+        let colors = colors
 
         // Glass style uses the glassProminent button style - glass material + background color
         if kind == .glass {
@@ -146,15 +155,23 @@ public struct CapsuleButtonStyle: ButtonStyle {
             }
         }
 
+        let button = configuration.label
+            .foregroundStyle(Color(uiColor: colors.foreground))
+            .applyLayout(layout: layout, height: height, growsWithContent: growsWithContent)
+            .background(
+                shape.fill(Color(uiColor: colors.background))
+            )
+            .clipShape(shape)
+            .opacity(configuration.isPressed ? 0.88 : 1.0)
+
+        guard let border = colors.border else {
+            return AnyView(button)
+        }
         return AnyView(
-            configuration.label
-                .foregroundStyle(Color(uiColor: foreground))
-                .applyLayout(layout: layout, height: height, growsWithContent: growsWithContent)
-                .background(
-                    shape.fill(Color(uiColor: background))
-                )
-                .clipShape(shape)
-                .opacity(configuration.isPressed ? 0.88 : 1.0)
+            button
+                .overlay(shape.stroke(Color(uiColor: border), lineWidth: 1))
+                // An outlined button has no fill, so without this only its label takes taps.
+                .contentShape(shape)
         )
     }
 }

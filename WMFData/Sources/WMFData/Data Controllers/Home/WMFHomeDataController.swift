@@ -7,6 +7,8 @@ import Foundation
     private let relatedPagesDataController: WMFRelatedPagesDataController
     private let savedArticlesDataController: WMFSavedArticlesDataController
     private let onThisDayDataController: WMFOnThisDayDataController
+    private let articleSearchDataController: WMFArticleSearchDataController
+    private let placesLocationDataController: WMFPlacesLocationDataController
 
     private var pageInterestDataController: WMFPageInterestDataController? {
         try? WMFPageInterestDataController()
@@ -59,6 +61,8 @@ import Foundation
         relatedPagesDataController: WMFRelatedPagesDataController = WMFRelatedPagesDataController.shared,
         savedArticlesDataController: WMFSavedArticlesDataController = WMFSavedArticlesDataController.shared,
         onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared,
+        articleSearchDataController: WMFArticleSearchDataController = WMFArticleSearchDataController.shared,
+        placesLocationDataController: WMFPlacesLocationDataController = WMFPlacesLocationDataController.shared,
         newForYouModulesAreEnabled: @escaping @Sendable () -> Bool = { WMFDeveloperSettingsDataController.shared.enableNewForYouModules }
     ) {
         self.feedDataController = feedDataController
@@ -67,6 +71,8 @@ import Foundation
         self.relatedPagesDataController = relatedPagesDataController
         self.savedArticlesDataController = savedArticlesDataController
         self.onThisDayDataController = onThisDayDataController
+        self.articleSearchDataController = articleSearchDataController
+        self.placesLocationDataController = placesLocationDataController
         self.newForYouModulesAreEnabled = newForYouModulesAreEnabled
         
         NotificationCenter.default.addObserver(
@@ -224,10 +230,26 @@ import Foundation
         NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
     }
 
-    /// True when the Random article module is part of the reader's feed: the developer setting
-    /// for the new For You modules is on. Without it there is no module and no setting for it.
-    public nonisolated func isForYouRandomAvailable() -> Bool {
+    /// True when the For You modules that are not released yet (Places of interest, Random and
+    /// Games) are part of the reader's feed: the developer setting for them is on. Without it there
+    /// are no such modules and no settings for them.
+    public nonisolated func areNewForYouModulesAvailable() -> Bool {
         newForYouModulesAreEnabled()
+    }
+
+    public nonisolated func forYouPlacesOfInterestIsOn() -> Bool {
+        return (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.homeFeedForYouPlacesOfInterestIsOn.rawValue)) ?? true
+    }
+
+    /// Whether the feed shows the Places of interest module: it is available to the reader and on
+    /// in settings.
+    public nonisolated func isForYouPlacesOfInterestVisible() -> Bool {
+        areNewForYouModulesAvailable() && forYouPlacesOfInterestIsOn()
+    }
+
+    public nonisolated func setForYouPlacesOfInterestIsOn(_ newValue: Bool) {
+        try? userDefaultsStore?.save(key: WMFUserDefaultsKey.homeFeedForYouPlacesOfInterestIsOn.rawValue, value: newValue)
+        NotificationCenter.default.post(name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
     }
 
     /// The setting for the Random article module. Hiding the module from its card menu does not
@@ -257,7 +279,7 @@ import Foundation
     /// Whether the feed shows the Random article module: it is available to the reader, it is on
     /// in settings, and the reader did not hide it today.
     public nonisolated func isForYouRandomVisible(now: Date = Date()) -> Bool {
-        isForYouRandomAvailable() && forYouRandomIsOn() && !isForYouRandomHiddenToday(now: now)
+        areNewForYouModulesAvailable() && forYouRandomIsOn() && !isForYouRandomHiddenToday(now: now)
     }
 
     private nonisolated func isForYouRandomHiddenToday(now: Date) -> Bool {
@@ -269,12 +291,6 @@ import Foundation
 
     // MARK: - Settings: Games module
 
-    /// True when the Games module is part of the reader's feed: the developer setting for the new
-    /// For You modules is on.
-    public nonisolated func isForYouGamesAvailable() -> Bool {
-        newForYouModulesAreEnabled()
-    }
-
     public nonisolated func forYouGamesIsOn() -> Bool {
         return (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.homeFeedForYouGamesIsOn.rawValue)) ?? true
     }
@@ -285,7 +301,7 @@ import Foundation
     }
 
     public nonisolated func isForYouGamesVisible() -> Bool {
-        isForYouGamesAvailable() && forYouGamesIsOn()
+        areNewForYouModulesAvailable() && forYouGamesIsOn()
     }
 
     /// The card of the Games module: the first question of the day's "Which came first?" game and
@@ -424,9 +440,13 @@ import Foundation
     /// new day gives a fresh selection. Swift's `Hasher` cannot do this: it has a new random
     /// seed on each launch.
     private nonisolated func dailySeedOrder<Item>(_ items: [Item], project: WMFProject, key: (Item) -> String) -> [Item] {
+        Self.dailySeedOrder(items, project: project, now: Date(), key: key)
+    }
+
+    nonisolated static func dailySeedOrder<Item>(_ items: [Item], project: WMFProject, now: Date, key: (Item) -> String) -> [Item] {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
-        let day = formatter.string(from: Date())
+        let day = formatter.string(from: now)
         return items.sorted {
             Self.stableHash("\(day).\(project.id).\(key($0))") < Self.stableHash("\(day).\(project.id).\(key($1))")
         }
@@ -616,6 +636,9 @@ import Foundation
             return cached.replacingRandomArticle(todaysRandomArticleOrStartFetch(project: project))
         }
 
+        let clock = ContinuousClock()
+        let start = clock.now
+
         let excluded = await excludedSuggestionTitles(project: project)
 
         async let interestTopicRandomArticles = fetchForYouInterestTopicRandomArticles(project: project, excluding: excluded)
@@ -626,17 +649,23 @@ import Foundation
         // a new one would not show.
         let replacesRandomArticle = policy == .hardRefresh && isForYouRandomVisible()
         async let randomArticle = fetchForYouRandomArticle(project: project, replacingToday: replacesRandomArticle)
-        let response = try await WMFForYouResponse(
+        var response = try await WMFForYouResponse(
             interestTopicRandomArticles: interestTopicRandomArticles,
             interestPageRelatedArticles: interestPageRelatedArticles,
             becauseYouReadArticles: becauseYouReadArticles,
             continueReadingArticles: continueReading,
             randomArticle: randomArticle
         )
+        response.networkLatency = clock.now - start
         // The random article is not encoded with the response: it has its own cache. A hard
         // refresh stores its new article only here, after the whole feed loaded: when the refresh
         // fails or is cancelled, the reader keeps the feed on screen, so today's article must stay
         // the one that feed shows.
+        //
+        // A cancelled fetch stores nothing. The caller no longer wants this feed, and it can be
+        // out of date: an interests change cancels the load and removes the stored feed, so a
+        // write here would bring back the feed of the old interests for the rest of the day.
+        guard !Task.isCancelled else { return response }
         cacheForYouResponse(response, for: project)
         if replacesRandomArticle, let newRandomArticle = response.randomArticle {
             cacheRandomArticle(newRandomArticle, for: project)
@@ -797,6 +826,66 @@ import Foundation
         }
     }
 
+    // MARK: - Places of interest
+
+    /// How many nearby articles the module asks for. The daily selection picks from these.
+    static let placesOfInterestCandidateLimit = 10
+    /// Just under 10 km, the geosearch API's largest radius. From 10 km `searchNearby` switches to a
+    /// full text search ranked by relevance; the geosearch gives the nearest articles, as on Android.
+    static let placesOfInterestRadiusMeters: Double = 9_999
+    /// How many cards the module shows. The feed takes them from the daily order, after it leaves
+    /// out the articles that other modules show.
+    public static let placesOfInterestCardCount = 4
+
+    /// The Places of interest module for the feed, or nil when it has nothing to show: there is a
+    /// location but no article near it.
+    ///
+    /// As on Android, the module shows articles only when the reader allows location access and
+    /// Places has a saved location. Otherwise it shows the prompt to open Places. The articles are
+    /// near the last location in Places, not the device. Not part of `fetchForYou` and its daily
+    /// cache, because that location can change at any time.
+    ///
+    /// - Parameter hasLocationPermission: True when the reader allows the app to use their
+    ///   location. WMFData does not read it itself: the permission lives app-side.
+    public func fetchPlacesOfInterest(project: WMFProject, hasLocationPermission: Bool, now: Date = Date()) async throws -> WMFForYouPlacesOfInterest? {
+        guard hasLocationPermission, let location = await placesLocationDataController.lastLocation() else {
+            return .needsLocation
+        }
+
+        let nearby = try await articleSearchDataController.searchNearby(
+            project: project,
+            latitude: location.latitude,
+            longitude: location.longitude,
+            radius: Self.placesOfInterestRadiusMeters,
+            limit: Self.placesOfInterestCandidateLimit
+        )
+
+        let places = Self.dailyPlaces(from: nearby, near: location, project: project, now: now)
+        guard !places.isEmpty else { return nil }
+        return .places(places)
+    }
+
+    /// Rotates the nearby articles once a day: they come back in a daily order, from the same stable
+    /// hash as the daily interest seeds. A day keeps its order however often the feed reloads.
+    /// All the candidates come back, not only `placesOfInterestCardCount`: the feed leaves out the
+    /// articles that other modules show, then takes the first cards and puts them nearest first.
+    /// Internal for tests.
+    nonisolated static func dailyPlaces(from nearby: [WMFArticleSearchResult], near location: WMFLocationCoordinate, project: WMFProject, now: Date) -> [WMFForYouPlace] {
+        var seenTitles: Set<String> = []
+        let unique = nearby.compactMap { result -> (result: WMFArticleSearchResult, coordinate: WMFLocationCoordinate)? in
+            guard let coordinate = result.coordinate, seenTitles.insert(result.title).inserted else { return nil }
+            return (result, WMFLocationCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude))
+        }
+
+        return dailySeedOrder(unique, project: project, now: now, key: { $0.result.title })
+            .map { result, coordinate in
+                WMFForYouPlace(
+                    article: WMFForYouArticle(title: result.title, project: project, description: result.description, thumbnailURL: result.thumbnail?.url),
+                    distanceMeters: location.distance(to: coordinate)
+                )
+            }
+    }
+
     // MARK: - Random article
 
     private struct RandomArticleFetch {
@@ -826,7 +915,7 @@ import Foundation
     /// - Returns: nil when the module is off in settings, or when there is no article for today and
     ///   the fetch fails. The rest of the feed must not fail because of this module.
     private func fetchForYouRandomArticle(project: WMFProject, replacingToday: Bool) async -> WMFForYouArticle? {
-        guard isForYouRandomAvailable(), forYouRandomIsOn() else { return nil }
+        guard areNewForYouModulesAvailable(), forYouRandomIsOn() else { return nil }
 
         let todaysArticle = cachedRandomArticle(for: project)
         if !replacingToday {
@@ -842,7 +931,7 @@ import Foundation
     /// it is cached. Otherwise nil, and a fetch runs that posts `forYouRandomArticleDidLoad` when
     /// it caches the article.
     private func todaysRandomArticleOrStartFetch(project: WMFProject) -> WMFForYouArticle? {
-        guard isForYouRandomAvailable(), forYouRandomIsOn() else { return nil }
+        guard areNewForYouModulesAvailable(), forYouRandomIsOn() else { return nil }
         if let todaysArticle = cachedRandomArticle(for: project) { return todaysArticle }
 
         if randomArticleFetches[project] != nil {
@@ -1061,6 +1150,13 @@ import Foundation
         try? store.remove(key: Self.communityCacheKey(for: project))
     }
 
+    /// Removes only the For You feed that is stored on disk for this project. The Community page
+    /// stays.
+    public nonisolated func removeStoredForYouFeed(project: WMFProject) {
+        guard let store = WMFDataEnvironment.current.sharedCacheStore else { return }
+        try? store.remove(key: forYouCacheKey(for: project))
+    }
+
     /// Internal for tests, which store an earlier day to open the feed with.
     nonisolated static func communityCacheKey(for project: WMFProject) -> String {
         "home.community.\(project.id)"
@@ -1162,6 +1258,11 @@ public struct WMFForYouResponse: Codable, Sendable {
     /// the article has its own daily cache, which outlives the response.
     public let randomArticle: WMFForYouArticle?
 
+    /// How long the network fetch of the feed took, from its start until every module was in.
+    /// Nil when the response came from today's cache: it is not encoded, so a cached response
+    /// never repeats the latency of the fetch that stored it.
+    public internal(set) var networkLatency: Duration? = nil
+
     private enum CodingKeys: String, CodingKey {
         case interestTopicRandomArticles
         case interestPageRelatedArticles
@@ -1231,6 +1332,25 @@ public enum WMFForYouFetchPolicy: Sendable {
     /// Pull to refresh: fetches every module again, and gives the Random article module a new
     /// article.
     case hardRefresh
+}
+
+public struct WMFForYouPlace: Sendable {
+    public let article: WMFForYouArticle
+    /// From the last location in Places, not from the device.
+    public let distanceMeters: Double
+
+    public init(article: WMFForYouArticle, distanceMeters: Double) {
+        self.article = article
+        self.distanceMeters = distanceMeters
+    }
+}
+
+public enum WMFForYouPlacesOfInterest: Sendable {
+    /// The reader does not allow location access, or Places has no saved location yet.
+    case needsLocation
+    /// The nearby articles in today's order, up to `placesOfInterestCandidateLimit`. The module
+    /// shows the first ones that no other module shows. Never empty.
+    case places([WMFForYouPlace])
 }
 
 // MARK: - Cache entry models

@@ -6,27 +6,35 @@ extension WMFContentGroupKind {
     ///
     /// The Home tab's Community segment reads the same list to find if all the cards are hidden. The
     /// list does not include continue reading, related pages and suggested edits. That screen does not
-    /// show those kinds, and they stay on. When the For You feed has its Random article module (a
-    /// developer setting for now), the list does not include random either: that module replaces
-    /// the card.
+    /// show those kinds, and they stay on. When the developer setting for the new For You modules is
+    /// on, the list leaves out the kinds that For You modules replace: random (Random article module)
+    /// and Places (Places of interest module, T430744).
     static var communityFeedCardKinds: [WMFContentGroupKind] {
-        communityFeedCardKinds(forYouRandomIsAvailable: WMFHomeDataController.shared.isForYouRandomAvailable())
+        communityFeedCardKinds(newForYouModulesAreAvailable: WMFHomeDataController.shared.areNewForYouModulesAvailable())
     }
 
-    static func communityFeedCardKinds(forYouRandomIsAvailable: Bool) -> [WMFContentGroupKind] {
+    /// Internal for tests.
+    static func communityFeedCardKinds(newForYouModulesAreAvailable: Bool) -> [WMFContentGroupKind] {
         let kinds: [WMFContentGroupKind] = [.news, .onThisDay, .featuredArticle, .dailyGame, .topRead, .location, .random, .pictureOfTheDay]
-        return forYouRandomIsAvailable ? kinds.filter { $0 != .random } : kinds
+        let replaced = kindsReplacedByForYouModules(newForYouModulesAreAvailable: newForYouModulesAreAvailable)
+        return kinds.filter { !replaced.contains($0) }
     }
 
     /// The kinds that the Community segment of the Home tab never shows: For You has its own
-    /// Because you read module and, when its developer setting is on, its own Random article
-    /// module.
+    /// Because you read module and, when its developer setting is on, the modules that replace
+    /// other cards.
     static var kindsExcludedFromCommunityFeed: [WMFContentGroupKind] {
-        kindsExcludedFromCommunityFeed(forYouRandomIsAvailable: WMFHomeDataController.shared.isForYouRandomAvailable())
+        kindsExcludedFromCommunityFeed(newForYouModulesAreAvailable: WMFHomeDataController.shared.areNewForYouModulesAvailable())
     }
 
-    static func kindsExcludedFromCommunityFeed(forYouRandomIsAvailable: Bool) -> [WMFContentGroupKind] {
-        forYouRandomIsAvailable ? [.relatedPages, .random] : [.relatedPages]
+    /// Internal for tests.
+    static func kindsExcludedFromCommunityFeed(newForYouModulesAreAvailable: Bool) -> [WMFContentGroupKind] {
+        [.relatedPages] + kindsReplacedByForYouModules(newForYouModulesAreAvailable: newForYouModulesAreAvailable)
+    }
+
+    /// Random is replaced by the Random article module, and the location kinds by Places of interest.
+    private static func kindsReplacedByForYouModules(newForYouModulesAreAvailable: Bool) -> [WMFContentGroupKind] {
+        newForYouModulesAreAvailable ? [.random, .location, .locationPlaceholder] : []
     }
 
     var isInFeed: Bool {
