@@ -166,7 +166,7 @@ import WMFTestKitchen
         case imageRecommendation = "/analytics/mobile_apps/android_image_recommendation_event/1.1.0"
         case articleLinkInteraction = "/analytics/mobile_apps/ios_article_link_interaction/2.0.0"
         case clientError = "/mediawiki/client/error/2.0.0"
-        case search = "/analytics/mobile_apps/ios_search/2.3.1"
+        case search = "/analytics/mobile_apps/ios_search/2.3.2"
     }
 
     /**
