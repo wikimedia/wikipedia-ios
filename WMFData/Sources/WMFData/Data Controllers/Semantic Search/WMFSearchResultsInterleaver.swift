@@ -26,6 +26,8 @@ public enum WMFSearchResultsInterleaver {
         var semanticPicker = Picker(searchType: .semantic, items: semantic, pageIDs: Set(semantic.map(pageID)))
         var slots: [WMFInterleaveSlot<Item>] = []
         var coinFlips: [WMFInterleaveSearchType] = []
+        // One coin flip decides which retriever picks first, and that order is kept for every round after it.
+        var lexicalPicksFirst: Bool?
 
         func pick(_ picker: inout Picker<Item>, other: Picker<Item>) {
             guard let index = picker.nextIndex(placedPageIDs: placedPageIDs, pageID: pageID) else { return }
@@ -40,8 +42,14 @@ public enum WMFSearchResultsInterleaver {
             let semanticHasNext = semanticPicker.nextIndex(placedPageIDs: placedPageIDs, pageID: pageID) != nil
 
             if lexicalHasNext && semanticHasNext {
-                let lexicalFirst = random.nextCoin() == 0
-                coinFlips.append(lexicalFirst ? .lexical : .semantic)
+                let lexicalFirst: Bool
+                if let order = lexicalPicksFirst {
+                    lexicalFirst = order
+                } else {
+                    lexicalFirst = random.nextCoin() == 0
+                    lexicalPicksFirst = lexicalFirst
+                    coinFlips.append(lexicalFirst ? .lexical : .semantic)
+                }
                 if lexicalFirst {
                     pick(&lexicalPicker, other: semanticPicker)
                     if slots.count < listLength {

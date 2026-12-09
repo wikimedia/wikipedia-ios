@@ -24,6 +24,21 @@ final class WMFSearchResultsInterleaverTests: XCTestCase {
         }
     }
 
+    func testFirstCoinFlipSetsTheOrderForTheWholeList() throws {
+        let lexical = Array(1...10)
+        let semantic = Array(101...110)
+
+        for seed in 0..<UInt64(1000) {
+            let result = merge(lexical, semantic, listLength: 9, seed: seed)
+            let first = try XCTUnwrap(result.coinFlips.first)
+            XCTAssertEqual(result.coinFlips.count, 1, "seed_\(seed)")
+            let second: WMFInterleaveSearchType = first == .lexical ? .semantic : .lexical
+            for (position, slot) in result.slots.enumerated() {
+                XCTAssertEqual(slot.searchType, position % 2 == 0 ? first : second, "seed_\(seed)/position_\(position)")
+            }
+        }
+    }
+
     func testMergeIsDeterministicForSameInputs() {
         let lexical = [1, 2, 3, 4, 5]
         let semantic = [3, 6, 1, 7, 8]
@@ -41,18 +56,16 @@ final class WMFSearchResultsInterleaverTests: XCTestCase {
         let runs = 100_000
         var lexicalCountByPosition = [Int](repeating: 0, count: listLength)
         var lexicalFirstFlips = 0
-        var totalFlips = 0
 
         for seed in 0..<UInt64(runs) {
             let result = merge(lexical, semantic, listLength: listLength, seed: seed)
-            lexicalFirstFlips += result.coinFlips.filter { $0 == .lexical }.count
-            totalFlips += result.coinFlips.count
+            if result.coinFlips == [.lexical] { lexicalFirstFlips += 1 }
             for (position, slot) in result.slots.enumerated() where slot.searchType == .lexical {
                 lexicalCountByPosition[position] += 1
             }
         }
 
-        assertShareIsBalanced("lexical-first share", Double(lexicalFirstFlips) / Double(totalFlips))
+        assertShareIsBalanced("lexical-first share", Double(lexicalFirstFlips) / Double(runs))
         for (position, count) in lexicalCountByPosition.enumerated() {
             assertShareIsBalanced("lexical share at position \(position)", Double(count) / Double(runs))
         }
