@@ -58,6 +58,8 @@ public enum WMFSemanticSearchInterleavedResultState: String, Sendable, Equatable
     case semanticSnippetAndSection = "sem_snippet_section"
     /// A semantic result with the passage and no section title.
     case semanticSnippetOnly = "sem_snippet_only"
+    /// A lexical result whose page summary did not answer yet, so what its card shows is not known.
+    case lexicalLoading = "lex_loading"
     /// A lexical result with the start of the article.
     case lexicalIntro = "lex_intro"
     /// A lexical result with no start of the article, and with the article description.
@@ -96,18 +98,22 @@ public struct WMFSemanticSearchInterleavedListLog: Sendable, Equatable {
         public let team: WMFInterleaveSearchType
         /// The rank of the result in the list of its own retriever. The first result has rank 1.
         public let teamRank: Int
-        public let resultState: WMFSemanticSearchInterleavedResultState
+        public private(set) var resultState: WMFSemanticSearchInterleavedResultState
+        /// What the card of a `lex_loading` row shows when its page summary has no start of the article.
+        /// Nil for a row that does not wait for a page summary.
+        public let resultStateWithNoExtract: WMFSemanticSearchInterleavedResultState?
         /// True when the card shows a thumbnail.
         public let hasImage: Bool
         /// Nil for a lexical result, and for a semantic result from the lead section.
         public let sectionTitle: String?
-        /// The passage on the card. Nil for a lexical result.
-        public let snippet: String?
+        /// The text on the card: the passage of a semantic result, or the start of the article of a `lex_intro` result.
+        public private(set) var snippet: String?
 
         /// - Parameters:
         ///   - index: The index of the item in the list that the loader built.
         ///   - merge: Nil when the list is the lexical list alone. Then the rank is the place in that list.
-        public init(item: WMFSemanticSearchInterleavedList.Item, index: Int, merge: WMFInterleaveResult<WMFSemanticSearchInterleavedList.Item>?, resultState: WMFSemanticSearchInterleavedResultState, hasImage: Bool, sectionTitle: String? = nil, snippet: String? = nil) {
+        ///   - resultStateWithNoExtract: Only for a `lex_loading` row. See the property.
+        public init(item: WMFSemanticSearchInterleavedList.Item, index: Int, merge: WMFInterleaveResult<WMFSemanticSearchInterleavedList.Item>?, resultState: WMFSemanticSearchInterleavedResultState, resultStateWithNoExtract: WMFSemanticSearchInterleavedResultState? = nil, hasImage: Bool, sectionTitle: String? = nil, snippet: String? = nil) {
             var slot: WMFInterleaveSlot<WMFSemanticSearchInterleavedList.Item>?
             if let merge, merge.slots.indices.contains(index) {
                 slot = merge.slots[index]
@@ -117,9 +123,26 @@ public struct WMFSemanticSearchInterleavedListLog: Sendable, Equatable {
             self.team = slot?.searchType ?? .lexical
             self.teamRank = slot?.rank ?? index + 1
             self.resultState = resultState
+            self.resultStateWithNoExtract = resultStateWithNoExtract
             self.hasImage = hasImage
             self.sectionTitle = sectionTitle
             self.snippet = snippet
+        }
+
+        /// The row after the page summary of its card answered. Only a `lex_loading` row changes.
+        /// - Parameter extract: The start of the article from the page summary. Nil when the summary has none or failed.
+        func withSummaryExtract(_ extract: String?) -> Row {
+            guard resultState == .lexicalLoading else {
+                return self
+            }
+            var row = self
+            if let extract, !extract.isEmpty {
+                row.resultState = .lexicalIntro
+                row.snippet = extract
+            } else {
+                row.resultState = resultStateWithNoExtract ?? .lexicalNone
+            }
+            return row
         }
     }
 
@@ -132,7 +155,7 @@ public struct WMFSemanticSearchInterleavedListLog: Sendable, Equatable {
     public let semanticFailure: WMFSemanticSearchFailure?
     public let searchIDs: WMFSemanticSearchInterleavedIDs
     /// The rows on screen, in display order.
-    public let rows: [Row]
+    public private(set) var rows: [Row]
     /// The seed and the coin flips of the merge. Nil when the list is the lexical list alone.
     public let seed: String?
     public let coinFlips: String?
@@ -152,5 +175,19 @@ public struct WMFSemanticSearchInterleavedListLog: Sendable, Equatable {
         self.coinFlips = merge?.coinFlipsLog
         self.listLength = configuration.listLength
         self.generation = configuration.generation
+    }
+
+    /// The list after the page summary of one card answered. The events of the list report a lexical row as
+    /// `lex_loading` until then.
+    /// - Parameters:
+    ///   - extract: The start of the article from the page summary. Nil when the summary has none or failed.
+    ///   - index: The index of the row. An index outside the list changes nothing.
+    public func withSummaryExtract(_ extract: String?, atRow index: Int) -> WMFSemanticSearchInterleavedListLog {
+        guard rows.indices.contains(index) else {
+            return self
+        }
+        var list = self
+        list.rows[index] = rows[index].withSummaryExtract(extract)
+        return list
     }
 }

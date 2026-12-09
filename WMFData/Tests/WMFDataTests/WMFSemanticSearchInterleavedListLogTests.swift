@@ -31,7 +31,45 @@ struct WMFSemanticSearchInterleavedListLogTests {
 
     @Test
     func theRawValuesAreTheNamesThatGoOut() {
-        #expect(WMFSemanticSearchInterleavedResultState.allCases.map(\.rawValue) == ["sem_snippet_section", "sem_snippet_only", "lex_intro", "lex_description_only", "lex_none"])
+        #expect(WMFSemanticSearchInterleavedResultState.allCases.map(\.rawValue) == ["sem_snippet_section", "sem_snippet_only", "lex_loading", "lex_intro", "lex_description_only", "lex_none"])
+    }
+
+    @Test
+    func aLexicalResultIsLoadingUntilItsPageSummaryAnswers() throws {
+        let list = WMFSemanticSearchInterleavedList.build(prefix: [1, 2, 3], fullText: nil, semantic: .results([101]), seed: 42, configuration: configuration)
+        let rows = list.items.enumerated().map { index, item in
+            switch item.source {
+            case .lexicalPrefix, .lexicalFullText:
+                return Row(item: item, index: index, merge: list.merge, resultState: .lexicalLoading, resultStateWithNoExtract: .lexicalDescriptionOnly, hasImage: false)
+            case .semantic:
+                return Row(item: item, index: index, merge: list.merge, resultState: .semanticSnippetOnly, hasImage: false, snippet: "A passage.")
+            }
+        }
+        let log = WMFSemanticSearchInterleavedListLog(listID: "list-1", searchTerm: "bees", project: .wikipedia(WMFLanguage(languageCode: "fr", languageVariantCode: nil)), state: .full, semanticFailure: nil, searchIDs: WMFSemanticSearchInterleavedIDs(prefix: "prefix-id", fullText: nil, semantic: "semantic-id"), rows: rows, merge: list.merge, configuration: configuration)
+        let lexicalIndexes = list.items.indices.filter { list.items[$0].source == .lexicalPrefix }
+        let semanticIndex = try #require(list.items.firstIndex { $0.source == .semantic })
+
+        let loading = try jsonObject(log.clickActionData(position: lexicalIndexes[0] + 1, millisecondsSinceRender: 0))
+        #expect(loading["result_state"] as? String == "lex_loading")
+        #expect(loading["snippet"] == nil)
+        #expect(loading["search_id_pre"] as? String == "prefix-id", "The search ID tells which request gave the result")
+
+        let longExtract = String(repeating: "é", count: 250)
+        let withExtract = log.withSummaryExtract(longExtract, atRow: lexicalIndexes[0])
+        let intro = try jsonObject(withExtract.clickActionData(position: lexicalIndexes[0] + 1, millisecondsSinceRender: 0))
+        #expect(intro["result_state"] as? String == "lex_intro")
+        #expect(intro["snippet"] as? String == String(repeating: "é", count: 100))
+        #expect(withExtract.rows[lexicalIndexes[1]].resultState == .lexicalLoading, "The other rows do not change")
+
+        for extract in [nil, ""] {
+            let withNoExtract = log.withSummaryExtract(extract, atRow: lexicalIndexes[1])
+            #expect(withNoExtract.rows[lexicalIndexes[1]].resultState == .lexicalDescriptionOnly)
+            #expect(withNoExtract.rows[lexicalIndexes[1]].snippet == nil, "The description does not go in the snippet")
+        }
+
+        #expect(log.withSummaryExtract("An extract.", atRow: semanticIndex).rows[semanticIndex] == log.rows[semanticIndex], "A semantic row never waits for a page summary")
+        #expect(withExtract.withSummaryExtract("Another extract.", atRow: lexicalIndexes[0]).rows[lexicalIndexes[0]].snippet == longExtract, "A row that has its answer keeps it")
+        #expect(log.withSummaryExtract("An extract.", atRow: 99).rows == log.rows)
     }
 
     // MARK: - Rows
