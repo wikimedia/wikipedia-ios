@@ -5,7 +5,8 @@ import WMFData
 
 /// The events of the interleaved list. Each one goes to the `apps-search` instrument. The
 /// impression of the list and the opening of a result also send a research event to the
-/// `ios.search` stream. `list_id` joins the events of the two streams.
+/// `ios.search` stream. The extract of a lexical card sends a research event only.
+/// `list_id` joins the events of the two streams.
 extension SearchInstrumentation {
 
     /// An action of the long press menu that opens the result. It goes out as the subtype of the
@@ -64,6 +65,15 @@ extension SearchInstrumentation {
         guard let actionContext = Self.resultContext(of: list, position: position) else { return }
         submit(action: "click", actionSubtype: menuAction?.actionSubtype, elementId: Self.resultElementID, actionContext: actionContext, project: list.project)
         sendResearchEvent(action: "click", actionData: list.clickActionData(position: position, millisecondsSinceRender: millisecondsSinceRender), list: list, position: position)
+    }
+
+    /// The page summary of the card of a lexical result answered with an extract. The `results` event of the
+    /// list went out before that, with the result as `lex_loading`.
+    /// - Parameters:
+    ///   - list: The list with the extract in the row.
+    ///   - index: The index of the row.
+    func logInterleavedLexicalExtractLoaded(list: WMFSemanticSearchInterleavedListLog, atRow index: Int) {
+        sendResearchEvent(action: "lexical_extract_loaded", actionData: list.lexicalExtractLoadedActionData(atRow: index), list: list)
     }
 
     /// The reader said if a result of the interleaved list is relevant.

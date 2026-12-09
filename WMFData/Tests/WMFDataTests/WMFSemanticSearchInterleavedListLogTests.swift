@@ -53,6 +53,7 @@ struct WMFSemanticSearchInterleavedListLogTests {
         #expect(loading["result_state"] as? String == "lex_loading")
         #expect(loading["snippet"] == nil)
         #expect(loading["extract"] == nil)
+        #expect(log.lexicalExtractLoadedActionData(atRow: lexicalIndexes[0]) == nil, "A row with no extract has no data for the event")
         #expect(loading["search_id_pre"] as? String == "prefix-id", "The search ID tells which request gave the result")
 
         let longExtract = String(repeating: "é", count: 600)
@@ -67,6 +68,7 @@ struct WMFSemanticSearchInterleavedListLogTests {
             let withNoExtract = log.withSummaryExtract(extract, atRow: lexicalIndexes[1])
             #expect(withNoExtract.rows[lexicalIndexes[1]].resultState == .lexicalDescriptionOnly)
             #expect(withNoExtract.rows[lexicalIndexes[1]].extract == nil, "The description does not go in the extract")
+            #expect(withNoExtract.lexicalExtractLoadedActionData(atRow: lexicalIndexes[1]) == nil)
             let clickData = try jsonObject(withNoExtract.clickActionData(position: lexicalIndexes[1] + 1, millisecondsSinceRender: 0))
             #expect(clickData["result_state"] as? String == "lex_description_only")
             #expect(clickData["extract"] == nil)
@@ -76,6 +78,33 @@ struct WMFSemanticSearchInterleavedListLogTests {
         #expect(log.withSummaryExtract("An extract.", atRow: semanticIndex).rows[semanticIndex] == log.rows[semanticIndex], "A semantic row never waits for a page summary")
         #expect(withExtract.withSummaryExtract("Another extract.", atRow: lexicalIndexes[0]).rows[lexicalIndexes[0]].extract == longExtract, "A row that has its answer keeps it")
         #expect(log.withSummaryExtract("An extract.", atRow: 99).rows == log.rows)
+    }
+
+    @Test
+    func theExtractLoadedDataHasTheListThePageAndTheStartOfTheExtract() throws {
+        let list = WMFSemanticSearchInterleavedList.build(prefix: [1, 2], fullText: nil, semantic: .results([101]), seed: 42, configuration: configuration)
+        let rows = list.items.enumerated().map { index, item in
+            switch item.source {
+            case .lexicalPrefix, .lexicalFullText:
+                return Row(item: item, index: index, merge: list.merge, resultState: .lexicalLoading, resultStateWithNoExtract: .lexicalNone, hasImage: false)
+            case .semantic:
+                return Row(item: item, index: index, merge: list.merge, resultState: .semanticSnippetOnly, hasImage: false, snippet: "A passage.")
+            }
+        }
+        let log = WMFSemanticSearchInterleavedListLog(listID: "list-1", searchTerm: "bees", project: project, state: .full, searchIDs: WMFSemanticSearchInterleavedIDs(prefix: "prefix-id", fullText: nil, semantic: "semantic-id"), rows: rows, merge: list.merge)
+        let lexicalIndex = try #require(list.items.firstIndex { $0.source == .lexicalPrefix })
+        let semanticIndex = try #require(list.items.firstIndex { $0.source == .semantic })
+
+        let withExtract = log.withSummaryExtract(String(repeating: "é", count: 600), atRow: lexicalIndex)
+        let actionData = try jsonObject(withExtract.lexicalExtractLoadedActionData(atRow: lexicalIndex))
+
+        #expect(Set(actionData.keys) == ["list_id", "page_id", "extract"])
+        #expect(actionData["list_id"] as? String == "list-1")
+        #expect(actionData["page_id"] as? Int == list.items[lexicalIndex].pageID)
+        #expect(actionData["extract"] as? String == String(repeating: "é", count: 500))
+
+        #expect(withExtract.lexicalExtractLoadedActionData(atRow: semanticIndex) == nil, "A semantic row has no extract")
+        #expect(withExtract.lexicalExtractLoadedActionData(atRow: 99) == nil)
     }
 
     // MARK: - Rows

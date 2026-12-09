@@ -94,6 +94,9 @@ extension SearchResultsViewController {
             ratingAction: { [weak self] _, index, rating in
                 self?.logResultRating(rating, at: index) ?? false
             },
+            summaryExtractLoadedAction: { [weak self] _, index, extract in
+                self?.logSummaryExtractLoaded(extract, at: index)
+            },
             interleavedInfoAction: { [weak self] in
                 guard let self else { return }
                 // The header belongs to the list on screen. While the first results load nothing is displayed yet, so it belongs to the search that loads.
@@ -134,6 +137,12 @@ extension SearchResultsViewController {
         case .loaded(let extract):
             return list.withSummaryExtract(extract, atRow: index)
         }
+    }
+
+    /// Sends the extract that the card of a lexical row shows, when its page summary answers with one.
+    func logSummaryExtractLoaded(_ extract: String, at index: Int) {
+        guard let list = displayedInterleavedList?.log else { return }
+        instrumentation.logInterleavedLexicalExtractLoaded(list: list.withSummaryExtract(extract, atRow: index), atRow: index)
     }
 
     /// Sends the answer of the reader on a result of the interleaved list.

@@ -213,6 +213,27 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(clickData["search_id_pre"] as? String, "pre")
     }
 
+    func testSummaryExtractOfACardSendsTheExtractLoadedEvent() throws {
+        viewController.displayInterleavedSearchResults(makeOutcome(semantic: .timedOut), searchTerm: "lune", siteURL: frenchSiteURL, searchStart: .now)
+        let list = try XCTUnwrap(viewController.displayedInterleavedList?.log)
+        recorder.removeAllEvents()
+
+        viewController.logSummaryExtractLoaded("La Lune est un astre.", at: 0)
+
+        XCTAssertTrue(recorder.events.isEmpty, "Only the research stream has the event")
+        XCTAssertEqual(recorder.researchEvents.map(\.action), ["lexical_extract_loaded"])
+        let actionData = try SearchEventRecorder.actionData(of: try XCTUnwrap(recorder.researchEvents.first))
+        XCTAssertEqual(actionData["list_id"] as? String, list.listID)
+        XCTAssertEqual(actionData["page_id"] as? Int, 1)
+        XCTAssertEqual(actionData["extract"] as? String, "La Lune est un astre.")
+    }
+
+    func testSummaryExtractWithNoListOnScreenSendsNothing() {
+        viewController.logSummaryExtractLoaded("La Lune est un astre.", at: 0)
+
+        XCTAssertTrue(recorder.researchEvents.isEmpty)
+    }
+
     func testListLogOfAClickTakesTheStateOfThePageSummary() throws {
         viewController.displayInterleavedSearchResults(makeOutcome(semantic: .timedOut), searchTerm: "lune", siteURL: frenchSiteURL, searchStart: .now)
         let list = try XCTUnwrap(viewController.displayedInterleavedList?.log)

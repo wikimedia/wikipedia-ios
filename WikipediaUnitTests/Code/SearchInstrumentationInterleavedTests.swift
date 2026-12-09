@@ -186,6 +186,41 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertNil(actionData["search_id_pre"], "The click has only the search ID of the request that gave the result")
     }
 
+    func testLexicalExtractLoadedSendsOnlyTheResearchEvent() throws {
+        let loadingList = makeList(lexicalResultState: .lexicalLoading)
+        let index = try XCTUnwrap(loadingList.rows.firstIndex { $0.source == .lexicalPrefix })
+        let list = loadingList.withSummaryExtract("La Lune est un astre.", atRow: index)
+
+        instrumentation.logInterleavedLexicalExtractLoaded(list: list, atRow: index)
+
+        XCTAssertTrue(recorder.events.isEmpty)
+        XCTAssertEqual(recorder.researchEvents.count, 1)
+        let event = try XCTUnwrap(recorder.researchEvents.first)
+        XCTAssertEqual(event.action, "lexical_extract_loaded")
+        XCTAssertEqual(event.source, "search_tab")
+        XCTAssertEqual(event.wikiID, "fr")
+        XCTAssertEqual(event.searchType, "interleaved")
+        XCTAssertNil(event.position)
+        XCTAssertNil(event.numberOfResults)
+        let actionData = try SearchEventRecorder.actionData(of: event)
+        XCTAssertEqual(actionData.keys.sorted(), ["extract", "list_id", "page_id"])
+        XCTAssertEqual(actionData["list_id"] as? String, Self.listID)
+        XCTAssertEqual(actionData["page_id"] as? Int, list.rows[index].pageID)
+        XCTAssertEqual(actionData["extract"] as? String, "La Lune est un astre.")
+    }
+
+    func testRowWithNoExtractSendsNoLexicalExtractLoadedEvent() throws {
+        let loadingList = makeList(lexicalResultState: .lexicalLoading)
+        let lexicalIndex = try XCTUnwrap(loadingList.rows.firstIndex { $0.source == .lexicalPrefix })
+        let semanticIndex = try XCTUnwrap(loadingList.rows.firstIndex { $0.source == .semantic })
+
+        instrumentation.logInterleavedLexicalExtractLoaded(list: loadingList, atRow: lexicalIndex)
+        instrumentation.logInterleavedLexicalExtractLoaded(list: loadingList.withSummaryExtract(nil, atRow: lexicalIndex), atRow: lexicalIndex)
+        instrumentation.logInterleavedLexicalExtractLoaded(list: loadingList, atRow: semanticIndex)
+
+        XCTAssertTrue(recorder.researchEvents.isEmpty)
+    }
+
     func testResultTapFromTheMenuHasTheActionOfTheMenu() throws {
         let list = makeList()
 
@@ -430,6 +465,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         editorSearch.logInterleavedListImpression(list: list, timeToDisplayMilliseconds: 432)
         editorSearch.logInterleavedResultTap(list: list, position: 1, millisecondsSinceRender: 1500)
         editorSearch.logInterleavedResultFeedback(list: list, position: 1, rating: .positive)
+        editorSearch.logInterleavedLexicalExtractLoaded(list: list, atRow: 0)
         editorSearch.logResultMenuTap(.share)
 
         XCTAssertTrue(recorder.events.isEmpty)

@@ -29,6 +29,21 @@ extension WMFSemanticSearchInterleavedListLog {
         return Self.jsonString(actionData)
     }
 
+    /// The extract that the card of a lexical result shows after its page summary answers. The `results`
+    /// event goes out before that, so it has no extract for the result.
+    /// - Parameter index: The index of the row.
+    /// - Returns: Nil when the row is not a `lex_extract` row.
+    public func lexicalExtractLoadedActionData(atRow index: Int) -> String? {
+        guard rows.indices.contains(index), rows[index].resultState == .lexicalExtract, let extract = rows[index].extract else {
+            return nil
+        }
+        return Self.jsonString([
+            "list_id": listID,
+            "page_id": rows[index].pageID,
+            "extract": String(extract.prefix(Self.textLimit))
+        ])
+    }
+
     /// The research events have the start of the text that the card shows, not all of it.
     static let textLimit = 500
     /// The same limit as the query of the `apps-search` events.
