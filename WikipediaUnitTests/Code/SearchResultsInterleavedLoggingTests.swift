@@ -61,12 +61,14 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(list.rows.map(\.pageID), outcome.items.map(\.pageID))
 
         let rows = rowsByPageID(of: list)
-        XCTAssertEqual(rows[1]?.resultState, .lexicalIntro)
+        XCTAssertEqual(rows[1]?.resultState, .lexicalLoading, "The page summary of the card did not answer yet")
+        XCTAssertEqual(rows[1]?.resultStateWithNoExtract, .lexicalDescriptionOnly)
         XCTAssertEqual(rows[1]?.hasImage, true)
         XCTAssertEqual(rows[1]?.team, .lexical)
         XCTAssertNil(rows[1]?.sectionTitle)
         XCTAssertNil(rows[1]?.snippet)
-        XCTAssertEqual(rows[2]?.resultState, .lexicalDescriptionOnly)
+        XCTAssertEqual(rows[2]?.resultState, .lexicalLoading)
+        XCTAssertEqual(rows[2]?.resultStateWithNoExtract, .lexicalDescriptionOnly)
         XCTAssertEqual(rows[2]?.hasImage, false)
         XCTAssertEqual(rows[11]?.resultState, .semanticSnippetAndSection)
         XCTAssertEqual(rows[11]?.hasImage, true)
@@ -76,6 +78,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(rows[12]?.resultState, .semanticSnippetOnly)
         XCTAssertEqual(rows[12]?.hasImage, false)
         XCTAssertNil(rows[12]?.sectionTitle)
+        XCTAssertNil(rows[11]?.resultStateWithNoExtract)
     }
 
     func testLexicalResultWithNoTextIsLexNone() throws {
@@ -87,8 +90,8 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         viewController.displayInterleavedSearchResults(outcome, searchTerm: "lune", siteURL: frenchSiteURL, searchStart: .now)
 
         let rows = rowsByPageID(of: try XCTUnwrap(viewController.displayedInterleavedList?.log))
-        XCTAssertEqual(rows[1]?.resultState, .lexicalNone)
-        XCTAssertEqual(rows[2]?.resultState, .lexicalNone)
+        XCTAssertEqual(rows[1]?.resultStateWithNoExtract, .lexicalNone)
+        XCTAssertEqual(rows[2]?.resultStateWithNoExtract, .lexicalNone)
     }
 
     func testRedirectWithNoStartOfTheArticleIsLexNone() throws {
@@ -102,8 +105,8 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         viewController.displayInterleavedSearchResults(outcome, searchTerm: "félin", siteURL: frenchSiteURL, searchStart: .now)
 
         let rows = rowsByPageID(of: try XCTUnwrap(viewController.displayedInterleavedList?.log))
-        XCTAssertEqual(rows[1]?.resultState, .lexicalNone)
-        XCTAssertEqual(rows[2]?.resultState, .lexicalDescriptionOnly)
+        XCTAssertEqual(rows[1]?.resultStateWithNoExtract, .lexicalNone)
+        XCTAssertEqual(rows[2]?.resultStateWithNoExtract, .lexicalDescriptionOnly)
     }
 
     func testItemWithNoResultHasNoRowAndTheNextRowsKeepTheirRank() throws {
@@ -193,6 +196,37 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         let actionData = try SearchEventRecorder.actionData(of: try XCTUnwrap(recorder.researchEvents.first))
         XCTAssertEqual(actionData["list_id"] as? String, list.listID)
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(actionData["ms_since_render"] as? Int), 0)
+    }
+
+    func testClickBeforeThePageSummaryAnswersIsLexLoading() throws {
+        viewController.displayInterleavedSearchResults(makeOutcome(semantic: .timedOut), searchTerm: "lune", siteURL: frenchSiteURL, searchStart: .now)
+        let resultsData = try SearchEventRecorder.actionData(of: try XCTUnwrap(recorder.researchEvents.first))
+        let results = try XCTUnwrap(resultsData["results"] as? [[String: Any]])
+        XCTAssertEqual(results.map { $0["result_state"] as? String }, ["lex_loading", "lex_loading"])
+        recorder.removeAllEvents()
+
+        viewController.logResultOpen(try makeRow(title: "Lune"), at: 0)
+
+        let clickData = try SearchEventRecorder.actionData(of: try XCTUnwrap(recorder.researchEvents.first))
+        XCTAssertEqual(clickData["result_state"] as? String, "lex_loading")
+        XCTAssertNil(clickData["snippet"])
+        XCTAssertEqual(clickData["search_id_pre"] as? String, "pre")
+    }
+
+    func testListLogOfAClickTakesTheStateOfThePageSummary() throws {
+        viewController.displayInterleavedSearchResults(makeOutcome(semantic: .timedOut), searchTerm: "lune", siteURL: frenchSiteURL, searchStart: .now)
+        let list = try XCTUnwrap(viewController.displayedInterleavedList?.log)
+
+        let loading = SearchResultsViewController.listLog(list, atRow: 0, summaryExtractState: .loading)
+        XCTAssertEqual(loading.rows.map(\.resultState), [.lexicalLoading, .lexicalLoading])
+
+        let withExtract = SearchResultsViewController.listLog(list, atRow: 0, summaryExtractState: .loaded("La Lune est un astre."))
+        XCTAssertEqual(withExtract.rows.map(\.resultState), [.lexicalIntro, .lexicalLoading], "Only the row of the click changes")
+        XCTAssertEqual(withExtract.rows[0].snippet, "La Lune est un astre.")
+
+        let withNoExtract = SearchResultsViewController.listLog(list, atRow: 0, summaryExtractState: .loaded(nil))
+        XCTAssertEqual(withNoExtract.rows[0].resultState, .lexicalDescriptionOnly)
+        XCTAssertNil(withNoExtract.rows[0].snippet)
     }
 
     func testOpeningARowWithNoListOnScreenSendsNothing() throws {

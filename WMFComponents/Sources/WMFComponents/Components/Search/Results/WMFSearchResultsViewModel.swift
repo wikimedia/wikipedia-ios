@@ -396,6 +396,21 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         return makeInterleavedRowViewModel(for: result)
     }
 
+    /// Where the page summary of the card of a lexical result is. The events of the interleaved list report it.
+    public enum SummaryExtractState: Equatable, Sendable {
+        case loading
+        /// The summary answered. The extract is nil when the summary has none or failed.
+        case loaded(String?)
+    }
+
+    /// The state of the page summary of the card of `result` in the interleaved list.
+    public func summaryExtractState(for result: SearchResult) -> SummaryExtractState {
+        guard let rowViewModel = interleavedRowViewModels[result.id], rowViewModel.hasLoadedSummaryExtract else {
+            return .loading
+        }
+        return .loaded(rowViewModel.summaryExtract)
+    }
+
     private func makeInterleavedRowViewModels(for results: [SearchResult]) -> [String: WMFSearchResultInterleavedRowViewModel] {
         Dictionary(results.map { ($0.id, makeInterleavedRowViewModel(for: $0)) }, uniquingKeysWith: { first, _ in first })
     }

@@ -119,10 +119,20 @@ extension SearchResultsViewController {
                 menuAction: menuAction)
         } else if let displayedInterleavedList {
             instrumentation.logInterleavedResultTap(
-                list: displayedInterleavedList.log,
+                list: Self.listLog(displayedInterleavedList.log, atRow: index, summaryExtractState: resultsViewModel.summaryExtractState(for: result)),
                 position: index + 1,
                 millisecondsSinceRender: displayedInterleavedList.millisecondsSinceRender,
                 menuAction: menuAction)
+        }
+    }
+
+    /// The list as the click on a row reports it. A lexical row is `lex_loading` until the page summary of its card answers.
+    static func listLog(_ list: WMFSemanticSearchInterleavedListLog, atRow index: Int, summaryExtractState: WMFSearchResultsViewModel.SummaryExtractState) -> WMFSemanticSearchInterleavedListLog {
+        switch summaryExtractState {
+        case .loading:
+            return list
+        case .loaded(let extract):
+            return list.withSummaryExtract(extract, atRow: index)
         }
     }
 
@@ -193,7 +203,8 @@ extension SearchResultsViewController {
                     item: item,
                     index: index,
                     merge: outcome.merge,
-                    resultState: .lexical(extract: mwkResult.extract, isRedirect: mapper.isRedirect(mwkResult), description: mwkResult.wikidataDescription),
+                    resultState: .lexicalLoading,
+                    resultStateWithNoExtract: .lexical(extract: nil, isRedirect: mapper.isRedirect(mwkResult), description: mwkResult.wikidataDescription),
                     hasImage: result.thumbnailURL != nil))
             case .semantic:
                 guard let semanticResult = outcome.semanticResultsByPageID[item.pageID], let articleURL = siteURL.wmf_URL(withTitle: semanticResult.title) else {

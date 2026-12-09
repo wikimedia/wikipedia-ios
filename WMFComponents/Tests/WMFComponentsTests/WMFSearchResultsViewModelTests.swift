@@ -44,7 +44,7 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
         noInternetConnectionTitle: "No internet connection"
     )
 
-    private func makeResult(_ title: String, titleHTML: String? = nil, isArticle: Bool = true, hasLocation: Bool = false, isSavable: Bool = true) -> SearchResult {
+    private func makeResult(_ title: String, titleHTML: String? = nil, isArticle: Bool = true, hasLocation: Bool = false, isSavable: Bool = true, needsSummaryExtract: Bool = false) -> SearchResult {
         let encodedTitle = title.replacingOccurrences(of: " ", with: "_")
         return SearchResult(
             articleURL: URL(string: "https://en.wikipedia.org/wiki/\(encodedTitle)")!,
@@ -52,6 +52,7 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
             title: title,
             titleHTML: titleHTML ?? title,
             description: nil,
+            needsSummaryExtract: needsSummaryExtract,
             thumbnailURL: nil,
             isArticle: isArticle,
             hasLocation: hasLocation,
@@ -145,6 +146,28 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
 
         viewModel.showResults([cat], searchTerm: "ca", project: englishProject, rowStyle: .interleaved)
         XCTAssertFalse(first === viewModel.interleavedRowViewModel(for: cat), "A new list starts with new cards")
+    }
+
+    func testSummaryExtractStateFollowsTheCardOfTheResult() async {
+        let viewModel = makeViewModel(recorder: Recorder(), summaryProvider: { _, title in
+            guard title == "Cat" else { throw URLError(.notConnectedToInternet) }
+            return WMFArticleSummary(displayTitle: title, description: nil, extractHtml: "", thumbnailURL: nil, extract: " The cat is a small mammal. ")
+        })
+        let cat = makeResult("Cat", needsSummaryExtract: true)
+        let dog = makeResult("Dog", needsSummaryExtract: true)
+        viewModel.showResults([cat, dog], searchTerm: "c", project: englishProject, rowStyle: .interleaved)
+        XCTAssertEqual(viewModel.summaryExtractState(for: cat), .loading)
+
+        await viewModel.interleavedRowViewModel(for: cat).loadSummaryExtract()
+        XCTAssertEqual(viewModel.summaryExtractState(for: cat), .loaded("The cat is a small mammal."))
+        XCTAssertEqual(viewModel.summaryExtractState(for: dog), .loading)
+
+        await viewModel.interleavedRowViewModel(for: dog).loadSummaryExtract()
+        XCTAssertEqual(viewModel.summaryExtractState(for: dog), .loaded(nil), "A summary that fails is an answer with no extract")
+
+        viewModel.showResults([cat], searchTerm: "ca", project: englishProject, rowStyle: .interleaved)
+        XCTAssertEqual(viewModel.summaryExtractState(for: cat), .loading, "A new list starts with new cards")
+        XCTAssertEqual(viewModel.summaryExtractState(for: dog), .loading, "A result with no card has no answer")
     }
 
     func testResetDropsTheRowViewModels() {
