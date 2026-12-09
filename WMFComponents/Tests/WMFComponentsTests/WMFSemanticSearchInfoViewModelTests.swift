@@ -95,7 +95,7 @@ final class WMFSemanticSearchInfoViewModelTests: XCTestCase {
             XCTAssertEqual(row.result.sectionTitle, example.result.sectionTitle)
             XCTAssertNotNil(row.result.description, "\(languageCode): the example card needs the short description.")
             XCTAssertEqual(row.result.description, example.result.description)
-            XCTAssertEqual(row.result.extract, WMFSemanticSearchSnippet.plainText(html: example.result.snippetHTML))
+            XCTAssertEqual(row.result.snippet, WMFSemanticSearchSnippet.plainText(html: example.result.snippetHTML))
             XCTAssertNil(row.result.thumbnailURL, "\(languageCode): the example must not load from the network.")
             XCTAssertEqual(row.attributionState, .loaded(example.attribution))
             XCTAssertNotNil(row.contributorsText)

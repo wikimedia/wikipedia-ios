@@ -1,31 +1,52 @@
 import Foundation
 
-/// The numbers of the semantic search interleaved experiment's treatment arm. Only readers in this experiment
-/// use them. Everyone else keeps the numbers of the regular search.
-public enum WMFSemanticSearchInterleavedConfiguration {
+/// The numbers of the semantic search interleaved experiment's treatment arm. Only readers who see the
+/// interleaved list use them. Everyone else keeps the numbers of the regular search.
+///
+/// The remote feature config gives the numbers. `WMFSemanticSearchInterleavedDataController.configuration`
+/// reads them. Read it one time for each search, so one search uses one set of numbers.
+public struct WMFSemanticSearchInterleavedConfiguration: Sendable, Equatable {
 
-    // MARK: - TODO
-    //
-    // TODO: EVERY NUMBER IN THIS ENUM IS PROVISIONAL. Double check each one with the PMs before this
-    // ships:
-    //
-    // - listLength (10): how many results the merged list shows.
-    // - semanticResultsLimit (10): how many results the semantic request asks for. Dive's sheet asks for 8.
-    // - lexicalResultsLimit (10): how many results each lexical request (prefix and full text) asks for.
-    //   The stage 1 lexical list builder (EF-1) uses the same 10 as its default for now.
-    // - fullTextThreshold (10): full text only tops up a prefix list that returned fewer results than this.
-    //   It equals the request limit, and the stage 1 builder (EF-1) uses 10 as its default for now.
-    // - semanticTimeoutSeconds (5.0): how long the semantic request may take before the reader gets the
-    //   lexical list. The value is still to be settled (US-4).
-    //
-    // The backend rebuilds the lexical list from the search IDs, so the lexical limit and the full text
-    // threshold must match the stage 1 spec. They do for now, so `lexicalVersion` stays 1. When the numbers
-    // are confirmed, check that the spec and these values still agree, and decide whether a change needs a
-    // `lexicalVersion` bump.
+    /// The numbers that apply when the remote feature config has none.
+    public static let `default` = WMFSemanticSearchInterleavedConfiguration(
+        listLength: 10,
+        debounceMilliseconds: 500,
+        semanticTimeoutMilliseconds: 5000,
+        generation: 0
+    )
 
-    public static let listLength = 10
-    public static let semanticResultsLimit = 10
-    public static let lexicalResultsLimit = 10
-    public static let fullTextThreshold = 10
-    public static let semanticTimeoutSeconds = 5.0
+    /// How many results the merged list shows.
+    public let listLength: Int
+    /// How long the search waits after the last keystroke.
+    public let debounceMilliseconds: Int
+    /// How long the semantic request can take before the reader gets the lexical list.
+    public let semanticTimeoutMilliseconds: Int
+    /// The version of the remote settings that gave these numbers. 0 means the app defaults.
+    public let generation: Int
+
+    /// How many results the semantic request asks for.
+    public var semanticResultsLimit: Int { listLength }
+    /// How many results each lexical request (prefix and full text) asks for.
+    public var lexicalResultsLimit: Int { listLength }
+    /// Full text only tops up a prefix list that returned fewer results than this. The backend rebuilds the
+    /// lexical list from the search IDs, so this must stay equal to the lexical request limit.
+    public var fullTextThreshold: Int { listLength }
+
+    public init(listLength: Int, debounceMilliseconds: Int, semanticTimeoutMilliseconds: Int, generation: Int) {
+        self.listLength = listLength
+        self.debounceMilliseconds = debounceMilliseconds
+        self.semanticTimeoutMilliseconds = semanticTimeoutMilliseconds
+        self.generation = generation
+    }
+
+    /// A remote number that cannot work (a list with no rows, a timeout of zero) gets the default.
+    init(remote: WMFFeatureConfigResponse.IOS.SemanticSearchInterleaved) {
+        let defaults = Self.default
+        self.init(
+            listLength: remote.listLength > 0 ? remote.listLength : defaults.listLength,
+            debounceMilliseconds: remote.debounceMillis >= 0 ? remote.debounceMillis : defaults.debounceMilliseconds,
+            semanticTimeoutMilliseconds: remote.timeoutMillis > 0 ? remote.timeoutMillis : defaults.semanticTimeoutMilliseconds,
+            generation: remote.generation
+        )
+    }
 }

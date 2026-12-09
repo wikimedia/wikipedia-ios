@@ -96,7 +96,7 @@ public final class WMFSemanticSearchInfoViewModel: ObservableObject {
             title: example.result.title,
             titleHTML: example.result.title,
             description: example.result.description,
-            extract: WMFSemanticSearchSnippet.plainText(html: example.result.snippetHTML),
+            snippet: WMFSemanticSearchSnippet.plainText(html: example.result.snippetHTML),
             sectionTitle: example.result.sectionTitle,
             thumbnailURL: nil)
         return WMFSearchResultInterleavedRowViewModel(
