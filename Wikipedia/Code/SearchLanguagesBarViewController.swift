@@ -266,7 +266,7 @@ class SearchLanguagesBarViewController: ThemeableViewController, WMFPreferredLan
         return stackView.arrangedSubviews.compactMap { $0 as? SearchLanguageButton }
     }
     
-    fileprivate func updateSearchLanguageButtons() {
+    func updateSearchLanguageButtons() {
         guard let currentlySelectedContentLanguageCode = selectedSearchContentLanguageCode else {
             assertionFailure("No current app content language code")
             return

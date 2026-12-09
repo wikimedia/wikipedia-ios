@@ -240,6 +240,18 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
+    @Published public var enableCommunityFeed: Bool = WMFDeveloperSettingsDataController.shared.enableHomePhase2 {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.enableHomePhase2 = enableCommunityFeed
+        }
+    }
+
+    @Published public var enableNewForYouModules: Bool = WMFDeveloperSettingsDataController.shared.enableNewForYouModules {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.enableNewForYouModules = enableNewForYouModules
+        }
+    }
+
     var fundraisingOverrideDateRange: ClosedRange<Date> {
         let lowerBound = WMFDonationReminderDataController.reminderEndDate.addingTimeInterval(-86_400)
         let upperBound = WMFDonationReminderDataController.wrapUpEndDate.addingTimeInterval(86_400)
@@ -256,11 +268,9 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         let forceMaxArticleTabsTo5 = WMFFormItemSelectViewModel(title: "Force Max Article Tabs to 5", isSelected: WMFDeveloperSettingsDataController.shared.forceMaxArticleTabsTo5)
         let forceHcaptchaChallenge = WMFFormItemSelectViewModel(title: "Force hCaptcha Challenge", isSelected: WMFDeveloperSettingsDataController.shared.forceHCaptchaChallenge)
         let allowGestureZoomArticleWebview = WMFFormItemSelectViewModel(title: "Allow pinch to zoom when reading articles", isSelected: WMFDeveloperSettingsDataController.shared.allowGestureZoomArticleWebview)
-        let enableHomePhase2 = WMFFormItemSelectViewModel(title: "Enable Home Phase 2", isSelected: WMFDeveloperSettingsDataController.shared.enableHomePhase2)
 
         formViewModel = WMFFormViewModel(sections: [
             WMFFormSectionSelectViewModel(items: [
-                enableHomePhase2,
                 doNotPostImageRecommendationsEditItem,
                 sendAnalyticsToWMFLabsItem,
                 forceEmailAuth,
@@ -292,10 +302,6 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
 
         allowGestureZoomArticleWebview.$isSelected
             .sink { isSelected in WMFDeveloperSettingsDataController.shared.allowGestureZoomArticleWebview = isSelected }
-            .store(in: &subscribers)
-
-        enableHomePhase2.$isSelected
-            .sink { isSelected in WMFDeveloperSettingsDataController.shared.enableHomePhase2 = isSelected }
             .store(in: &subscribers)
     }
 
@@ -444,6 +450,27 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
         Task { @MainActor in
             WMFToastPresenter.shared.show(WMFToastConfig(title: .init(title)))
+        }
+    }
+
+    /// Forgets that the 2026 announcement, intro slide, swipe hint, survey and badges were seen, so
+    /// the device shows what a reader sees the first time.
+    public func resetYiRSeenState() {
+        let title = resetYiRSeenState(dataController: { try WMFYearInReviewDataController() })
+        Task { @MainActor in
+            WMFToastPresenter.shared.show(WMFToastConfig(title: .init(title)))
+        }
+    }
+
+    /// Returns the toast title.
+    func resetYiRSeenState(dataController: () throws -> WMFYearInReviewDataController) -> String {
+        do {
+            try dataController().resetSeenState2026()
+            NotificationCenter.default.post(name: WMFNSNotification.yearInReviewActivityTabBadgeNeedsUpdate, object: nil)
+            NotificationCenter.default.post(name: WMFNSNotification.yearInReviewEntryPointNeedsUpdate, object: nil)
+            return "Year in Review 2026 reset. The announcement and the badges show again."
+        } catch {
+            return "Could not reset Year in Review 2026: \(error)"
         }
     }
 

@@ -863,6 +863,7 @@
 "search-button-accessibility-label" = "Cerca su Wikipedia";
 "search-clear-title" = "Pulisci";
 "search-field-placeholder-text" = "Cerca su Wikipedia";
+"search-interleaved-info-experiment" = "Questo è un esperimento per aiutarci a migliorare la ricerca.";
 "search-recent-clear-confirmation-heading" = "Eliminare tutte le ricerche recenti?";
 "search-recent-clear-confirmation-sub-heading" = "Questa azione non può essere annullata!";
 "search-recent-clear-delete-all" = "Cancella tutto";

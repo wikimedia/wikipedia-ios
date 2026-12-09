@@ -1344,7 +1344,9 @@
 "settings-on" = "ဖွင့်";
 "settings-primary-language" = "ပင်မ";
 "settings-primary-language-details" = "ဒေစာရင်းက ပထမဆုံးဘာသာစကားစွာ app အတွက် ပင်မဘာသာစကားအဖြိုက်နန့် အသုံးပြုထားပါရေ။";
+// Fuzzy
 "settings-search-footer-text" = "Explore တက်ဘ်အစား Search တက်ဘ်သို့ ဖွင့်ဖို့ အက်ပ်ကို သတ်မှတ်ပါ";
+// Fuzzy
 "settings-search-footer-text-home" = "အက်ပ်ကို Home tab အစား Search tab မာဖွင့်ဖို့ သတ်မှတ်ပါ";
 "settings-search-open-app-on-search" = "Search တက်ဘ်တွင် အက်ပ်ကိုဖွင့်ပါ";
 "settings-search-semantic-search-subtitle" = "သက်ဆိုင်ရာစာပိုဒ်ထဲသို့ ဒါရိုက်ခုန်ဝင်ပါ";

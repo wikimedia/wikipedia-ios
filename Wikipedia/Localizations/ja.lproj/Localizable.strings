@@ -54,6 +54,7 @@
 // Author: おはぐろ蜻蛉
 // Author: かしわのはみん
 // Author: きこねす
+// Author: もつもつどんな
 // Author: もなー(偽物)
 // Author: ネイ
 // Author: バレロン
@@ -843,6 +844,8 @@
 "home-button-home-accessibility-label" = "ウィキペディア、ホームに戻る";
 "home-button-saved-accessibility-label" = "ウィキペディア、保存済み記事に戻る";
 "home-card-more-options-accessibility-label" = "その他の操作";
+"home-community-disclaimer" = "ウィキメディア・コミュニティによって選定された、また同コミュニティに関するコンテンツやリソース。";
+"home-community-error-title" = "コンテンツを読み込めませんでした";
 "home-community-see-past-content" = "過去のコミュニティコンテンツを見る";
 "home-community-tab-title" = "コミュニティ";
 "home-empty-community-feed-subtitle" = "$1コミュニティ$2モジュールを有効にすると、ウィキメディア・ムーブメントの貢献者たちが厳選したコンテンツが表示されるようになります。";
@@ -1388,6 +1391,12 @@
 "search-button-accessibility-label" = "ウィキペディア内を検索";
 "search-clear-title" = "消去";
 "search-field-placeholder-text" = "ウィキペディア内を検索";
+"search-interleaved-info-experiment" = "これは検索機能を改善するための試験的な取り組みです。";
+"search-interleaved-info-summary" = "一部の検索結果には、人々が調査、執筆、編集した記事から抜粋した文章が含まれており、いずれも確認可能な出典に基づいています。";
+"search-interleaved-info-turn-off" = "機能をオフにする";
+"search-interleaved-results-feedback-question" = "この結果は適切ですか？";
+"search-interleaved-results-info-accessibility-label" = "これらの結果について";
+"search-interleaved-results-lead-section" = "リード";
 "search-recent-clear-confirmation-heading" = "最近の検索をすべて削除しますか?";
 "search-recent-clear-confirmation-sub-heading" = "この操作は取り消せません!";
 "search-recent-clear-delete-all" = "すべて削除";
@@ -1463,8 +1472,11 @@
 "settings-primary-language" = "メインの言語";
 "settings-primary-language-details" = "このリストの先頭の言語が、このアプリのメインの言語として使用されます。";
 "settings-recommendations-header" = "お勧め";
+// Fuzzy
 "settings-search-footer-text" = "アプリ起動の際に、探索タブの代わりに検索タブを開きます";
+// Fuzzy
 "settings-search-footer-text-home" = "アプリをホームタブではなく検索タブで開くように設定";
+"settings-search-interleaved-results-subtitle" = "一部の検索結果には、人々が調査、執筆、編集した記事の文章が含まれています。";
 "settings-search-open-app-on-search" = "アプリ起動時に検索タブを表示";
 "settings-search-semantic-search-subtitle" = "関連する箇所に直接移動";
 "settings-search-semantic-search-title" = "記事内を検索";

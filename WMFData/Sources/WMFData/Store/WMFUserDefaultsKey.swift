@@ -35,6 +35,7 @@ public enum WMFUserDefaultsKey: String {
     // Year in Review 2026 dev settings
     case developerSettingsForceYiREntryPoint2026 = "dev-settings-force-yir-entry-point-2026"
     case developerSettingsForceYiR2026Announcement = "dev-settings-yir-announcement-2026"
+    case yearInReview2026DeveloperTestingStateReset = "year-in-review-2026-developer-testing-state-reset"
 
     case bypassDonation = "bypass-donation"
     case forceEmailAuth = "force-email-auth"
@@ -69,6 +70,8 @@ public enum WMFUserDefaultsKey: String {
     case donationReminder = "donation-reminder"
     case donationReminderExperimentCurrency = "donation-reminder-experiment-currency"
     case donationReminderWrapUpCardSeen = "donation-reminder-wrap-up-card-seen"
+    case donationReminderExperimentRound = "donation-reminder-experiment-round"
+    case donationReminderGroupAssignedLogged = "donation-reminder-group-assigned-logged"
 
     case allowGestureZoomArticleWebview = "allow-gesture-zoom-article-webview"
     // Reading Challenge 2026 (feature removed, see WMFReadingChallengeCompletionDataController)
@@ -98,6 +101,10 @@ public enum WMFUserDefaultsKey: String {
     case homeFeedForYouBasedOnInterestsIsOn = "home-feed-for-you-based-on-interests-is-on"
     case homeFeedForYouBecauseYouReadIsOn = "home-feed-for-you-because-you-read-is-on"
     case homeFeedForYouContinueReadingIsOn = "home-feed-for-you-continue-reading-is-on"
+    case homeFeedForYouRandomIsOn = "home-feed-for-you-random-is-on"
+    /// The day the reader hid the Random article module from its menu. It comes back the next day.
+    case homeFeedForYouRandomHiddenDate = "home-feed-for-you-random-hidden-date"
+    case homeFeedForYouGamesIsOn = "home-feed-for-you-games-is-on"
 
     // Home feed: selected language
     case homeSelectedLanguage = "home-selected-language-code"
@@ -149,6 +156,8 @@ public enum WMFUserDefaultsKey: String {
     case developerSettingsForceSemanticSearchInterleavedExperimentAssignment = "dev-settings-force-semantic-search-interleaved-experiment-assignment"
     case developerSettingsAddSemanticSearchInterleavedTargetLanguageCode = "dev-settings-add-semantic-search-interleaved-target-language-code"
     case developerSettingsForceSemanticSearchInterleavedRetrievalScenario = "dev-settings-force-semantic-search-interleaved-retrieval-scenario"
+    case semanticSearchInterleavedTurnedOff = "semantic-search-interleaved-turned-off"
+    case semanticSearchInterleavedEnrollmentValue = "semantic-search-interleaved-enrollment-value"
 
     // Local notifications
     case localNotificationsHandledDays = "local-notifications-handled-days"
@@ -168,6 +177,9 @@ public enum WMFUserDefaultsKey: String {
     case discoverOnboardingToastShown = "discover-onboarding-toast-shown"
     case discoverHasUnseenList = "discover-has-unseen-list"
     case discoverExposureSent = "discover-exposure-sent"
+
+    // New For You modules
+    case developerSettingsEnableNewForYouModules = "dev-settings-enable-new-for-you-modules"
 
     // Year in Review end screen cards experiment
     case developerSettingsForceYiREndCardsExperimentAssignment = "dev-settings-force-yir-end-cards-experiment-assignment"

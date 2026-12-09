@@ -18,6 +18,7 @@ import CoreData
     private let userDefaultsStore: WMFKeyValueStore?
     private let developerSettingsDataController: WMFDeveloperSettingsDataControlling
     private let experimentsDataController: WMFExperimentsDataController?
+    private let appStoreBuildNumber: Int?
 
     @objc public static let targetYear = 2026
     public static let appShareLink = "https://apps.apple.com/app/apple-store/id324715238?pt=208305&ct=yir_2026_share&mt=8"
@@ -52,19 +53,42 @@ import CoreData
     }
 
     public var config: WMFFeatureConfigResponse.Common.YearInReview? {
-        let remoteConfig = developerSettingsDataController.loadFeatureConfig()?.common.yir(year: Self.targetYear)
+        let featureConfig = developerSettingsDataController.loadFeatureConfig()
+        let remoteConfig = featureConfig?.common.yir(year: Self.targetYear)
 
         // TEMPORARY: while the developer force flag is on, use the remote entry, then the local copy.
-        // The test wiki config has no `yirv2` entry, so a staging build uses the local copy. Builds
+        // The test wiki config has no `yirv3` entry, so a staging build uses the local copy. Builds
         // without the flag use only the remote entry, so the remote config still controls launch.
         if developerSettingsDataController.forceYiREntryPoint2026 {
             return remoteConfig ?? WMFYearInReviewLocalConfig.year2026
         }
 
+        // Same rule as Android: without `yirMinAppVersion`, the App Store app does not show Year in Review.
+        if let appStoreBuildNumber {
+            let minAppVersion = featureConfig?.ios.yirMinAppVersion ?? Int.max
+            guard appStoreBuildNumber >= minAppVersion else {
+                return nil
+            }
+        }
+
         return remoteConfig
     }
 
-    public init(coreDataStore: WMFCoreDataStore? = WMFDataEnvironment.current.coreDataStore, userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore, developerSettingsDataController: WMFDeveloperSettingsDataControlling = WMFDeveloperSettingsDataController.shared, experimentStore: WMFKeyValueStore? = WMFDataEnvironment.current.sharedCacheStore) throws {
+    private static let appStoreBundleIdentifier = "org.wikimedia.wikipedia"
+
+    /// Nil for all builds other than the App Store app. Alpha, Staging and Experimental builds count
+    /// from different numbers, and local builds have build number 0, so `yirMinAppVersion` does not apply to them.
+    public static func appStoreBuildNumber(bundle: Bundle = .main) -> Int? {
+        guard bundle.bundleIdentifier == appStoreBundleIdentifier,
+              let buildString = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+              let buildNumber = Int(buildString),
+              buildNumber > 0 else {
+            return nil
+        }
+        return buildNumber
+    }
+
+    public init(coreDataStore: WMFCoreDataStore? = WMFDataEnvironment.current.coreDataStore, userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore, developerSettingsDataController: WMFDeveloperSettingsDataControlling = WMFDeveloperSettingsDataController.shared, experimentStore: WMFKeyValueStore? = WMFDataEnvironment.current.sharedCacheStore, appStoreBuildNumber: Int? = WMFYearInReviewDataController.appStoreBuildNumber()) throws {
 
         guard let coreDataStore else {
             throw WMFDataControllerError.coreDataStoreUnavailable
@@ -72,6 +96,7 @@ import CoreData
         self.coreDataStore = coreDataStore
         self.userDefaultsStore = userDefaultsStore
         self.developerSettingsDataController = developerSettingsDataController
+        self.appStoreBuildNumber = appStoreBuildNumber
         if let experimentStore {
             self.experimentsDataController = WMFExperimentsDataController(store: experimentStore)
         } else {
@@ -377,6 +402,69 @@ import CoreData
             throw CustomError.missingUserDefaultsStore
         }
         try userDefaultsStore.remove(key: WMFUserDefaultsKey.seenYearInReview2026SwipeOnboarding.rawValue)
+    }
+
+    // MARK: - Developer testing state
+
+    /// What the reader has seen of Year in Review 2026: the announcement, the intro slide, the swipe
+    /// hint, the survey and the badges.
+    private static let seenState2026Keys: [WMFUserDefaultsKey] = [
+        .seenYearInReview2026FeatureAnnouncement,
+        .seenYearInReview2026IntroSlide,
+        .seenYearInReview2026SwipeOnboarding,
+        .yearInReview2026SurveyPresented,
+        .tappedYIR2026,
+        .tappedActivityTabYIR
+    ]
+
+    private static let developerSettingsKeys: [WMFUserDefaultsKey] = [
+        .developerSettingsForceYiREntryPoint2026,
+        .developerSettingsForceYiR2026Announcement,
+        .developerSettingsForceYiRDataState,
+        .developerSettingsForceYiRSlidesExperience,
+        .developerSettingsForceYiREndCardsExperimentAssignment
+    ]
+
+    /// Forgets the seen state, so the announcement, the swipe hint, the survey and the badges show
+    /// again. For developer settings.
+    public func resetSeenState2026() throws {
+        guard let userDefaultsStore else {
+            throw CustomError.missingUserDefaultsStore
+        }
+        try Self.removeSeenState2026(userDefaultsStore: userDefaultsStore)
+    }
+
+    private static func removeSeenState2026(userDefaultsStore: WMFKeyValueStore) throws {
+        for key in seenState2026Keys {
+            try userDefaultsStore.remove(key: key.rawValue)
+        }
+    }
+
+    /// Before the 2026 launch, testers could see Year in Review only with the force settings. That
+    /// testing saved the same seen state as a real reader, so on their devices the badge and the
+    /// announcement do not show. This runs once per device. If a force setting was ever saved, it
+    /// removes the force settings and the seen state. The report, the reading history and the opt-out
+    /// toggle stay. Call it at launch, before anything reads the seen state.
+    public static func resetDeveloperTestingStateIfNeeded(userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore) {
+        guard let userDefaultsStore else {
+            return
+        }
+        let doneKey = WMFUserDefaultsKey.yearInReview2026DeveloperTestingStateReset.rawValue
+        let isDone: Bool = (try? userDefaultsStore.load(key: doneKey)) ?? false
+        guard !isDone else {
+            return
+        }
+
+        let forcedEntryPoint: Bool? = try? userDefaultsStore.load(key: WMFUserDefaultsKey.developerSettingsForceYiREntryPoint2026.rawValue)
+        let forcedAnnouncement: Bool? = try? userDefaultsStore.load(key: WMFUserDefaultsKey.developerSettingsForceYiR2026Announcement.rawValue)
+        if forcedEntryPoint != nil || forcedAnnouncement != nil {
+            for key in developerSettingsKeys {
+                try? userDefaultsStore.remove(key: key.rawValue)
+            }
+            try? removeSeenState2026(userDefaultsStore: userDefaultsStore)
+        }
+
+        try? userDefaultsStore.save(key: doneKey, value: true)
     }
 
     /// Set as soon as the announcement is presented, so a force quit before interacting with it does

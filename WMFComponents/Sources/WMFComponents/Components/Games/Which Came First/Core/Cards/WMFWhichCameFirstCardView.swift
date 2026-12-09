@@ -4,22 +4,43 @@ import UIKit
 public struct WMFWhichCameFirstCardView: View {
 
     @ObservedObject private var viewModel: WMFWhichCameFirstCardViewModel
-    @ObservedObject private var parentViewModel: WMFWhichCameFirstViewModel
     @ObservedObject private var appEnvironment = WMFAppEnvironment.current
 
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     let cardHeight: CGFloat
     let onTap: (() -> Void)?
+    private let correctAnswerA11y: String
+    private let incorrectAnswerA11y: String
+
+    /// Replaces the app theme, for a card on a screen that keeps its own colors, such as the For
+    /// You feed.
+    private let themeOverride: WMFTheme?
+    private let backgroundOverride: UIColor?
 
     public init(viewModel: WMFWhichCameFirstCardViewModel, parentViewModel: WMFWhichCameFirstViewModel, cardHeight: CGFloat = 192, onTap: (() -> Void)? = nil) {
-        self.viewModel = viewModel
-        self.cardHeight = cardHeight
-        self.onTap = onTap
-        self.parentViewModel = parentViewModel
+        self.init(
+            viewModel: viewModel,
+            correctAnswerA11y: parentViewModel.localizedStrings.correctAnswerA11y,
+            incorrectAnswerA11y: parentViewModel.localizedStrings.incorrectAnswerA11y,
+            cardHeight: cardHeight,
+            onTap: onTap
+        )
     }
 
-    private var theme: WMFTheme { appEnvironment.theme }
+    /// The answer strings are read only after the card is revealed. A card that is never
+    /// revealed, such as a preview, can pass empty strings.
+    public init(viewModel: WMFWhichCameFirstCardViewModel, correctAnswerA11y: String, incorrectAnswerA11y: String, theme: WMFTheme? = nil, background: UIColor? = nil, cardHeight: CGFloat = 192, onTap: (() -> Void)? = nil) {
+        self.viewModel = viewModel
+        self.backgroundOverride = background
+        self.correctAnswerA11y = correctAnswerA11y
+        self.incorrectAnswerA11y = incorrectAnswerA11y
+        self.themeOverride = theme
+        self.cardHeight = cardHeight
+        self.onTap = onTap
+    }
+
+    private var theme: WMFTheme { themeOverride ?? appEnvironment.theme }
 
     // MARK: - Color helpers
 
@@ -69,7 +90,7 @@ public struct WMFWhichCameFirstCardView: View {
                     .padding([.bottom, .trailing], 12)
             }
         }
-        .background(Color(uiColor: theme.paperBackground))
+        .background(Color(uiColor: backgroundOverride ?? theme.paperBackground))
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(
             RoundedRectangle(cornerRadius: 10)
@@ -96,7 +117,7 @@ public struct WMFWhichCameFirstCardView: View {
         var parts: [String] = [viewModel.event.text]
         if viewModel.isRevealed {
             parts.append(viewModel.event.dateString)
-            parts.append(viewModel.isSelectedCardCorrect ? parentViewModel.localizedStrings.correctAnswerA11y : parentViewModel.localizedStrings.incorrectAnswerA11y)
+            parts.append(viewModel.isSelectedCardCorrect ? correctAnswerA11y : incorrectAnswerA11y)
         }
         return parts.joined(separator: ", ")
     }
@@ -104,7 +125,7 @@ public struct WMFWhichCameFirstCardView: View {
     private var eventText: some View {
         ScrollView(.vertical, showsIndicators: true) {
             Text(viewModel.event.text)
-                .font(Font(WMFFont.for(sizeClass == .regular ? .title2 : .footnote)))
+                .font(Font(WMFFont.for(.footnote)))
                 .foregroundColor(Color(uiColor: theme.text))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.trailing, 2)
@@ -122,12 +143,12 @@ public struct WMFWhichCameFirstCardView: View {
                 Image(uiImage: uiImage)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: sizeClass == .regular ? 160 : 100, height: sizeClass == .regular ? 160 : 100)
+                    .frame(width: 100, height: 100)
                     .clipShape(RoundedRectangle(cornerRadius: 2))
             } else {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(Color(uiColor: theme.midBackground))
-                    .frame(width: sizeClass == .regular ? 160 : 100, height: sizeClass == .regular ? 160 : 100)
+                    .frame(width: 100, height: 100)
                     .overlay(ProgressView().scaleEffect(0.7))
             }
         }
@@ -150,7 +171,7 @@ public struct WMFWhichCameFirstCardView: View {
         Text(viewModel.event.dateString)
             .accessibilityHidden(true)
             .minimumScaleFactor(0.3)
-            .font(Font(WMFFont.for(sizeClass == .regular ? .headline : .subheadline)))
+            .font(Font(WMFFont.for(.subheadline)))
             .foregroundColor(Color(uiColor: theme.paperBackground))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
@@ -167,7 +188,7 @@ private struct CardHeightModifier: ViewModifier {
     func body(content: Content) -> some View {
         if isRegular {
             content
-                .frame(height: 300)
+                .containerRelativeFrame(.vertical, count: 3, spacing: 16)
         } else {
             content
                 .frame(height: cardHeight)

@@ -24,22 +24,6 @@ final class WMFHomeDataControllerTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private var dec11: Date {
-        var components = DateComponents()
-        components.year = 2025
-        components.month = 12
-        components.day = 11
-        return Calendar(identifier: .gregorian).date(from: components)!
-    }
-
-    private var dec10: Date {
-        var components = DateComponents()
-        components.year = 2025
-        components.month = 12
-        components.day = 10
-        return Calendar(identifier: .gregorian).date(from: components)!
-    }
-
     private let stubResponse = WMFFeedAPIResponse(todaysFeaturedArticle: nil, mostRead: nil, image: nil, news: nil)
 
     private func makeController() -> (WMFHomeDataController, WMFMockFeedDataController) {
@@ -153,8 +137,8 @@ final class WMFHomeDataControllerTests: XCTestCase {
         let topics: [WMFArticleTopic] = [.architecture, .visualArts, .biology, .biography, .history, .mathematics, .music, .physics]
         let controller = makeForYouController(topics: topics)
 
-        let first = try await controller.fetchForYou(project: enProject, forceFetch: true)
-        let second = try await controller.fetchForYou(project: enProject, forceFetch: true)
+        let first = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+        let second = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
 
         // Sets, not arrays: the groups arrive in completion order, which varies between fetches.
         XCTAssertEqual(Set(first.interestTopicRandomArticles.map { $0.topic }), Set(second.interestTopicRandomArticles.map { $0.topic }))
@@ -174,7 +158,7 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertEqual(relatedService.decodableGETCallCount, 5)
 
         // The fetch reuses the warmed seeds, so no further download is necessary.
-        _ = try await controller.fetchForYou(project: enProject, forceFetch: true)
+        _ = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
         XCTAssertEqual(relatedService.decodableGETCallCount, 5)
     }
 
@@ -214,6 +198,165 @@ final class WMFHomeDataControllerTests: XCTestCase {
         let controller = makeForYouController(topics: [])
         let response = try await controller.fetchForYou(project: esProject)
         XCTAssertTrue(response.interestPageRelatedArticles.isEmpty)
+    }
+
+    // MARK: - fetchForYou randomArticle
+
+    private func makeRandomArticleController(service: WMFService, newForYouModulesAreEnabled: Bool = true) -> WMFHomeDataController {
+        WMFHomeDataController(
+            feedDataController: WMFMockFeedDataController(response: stubResponse),
+            basicService: service,
+            userDefaultsStore: WMFMockKeyValueStore(),
+            savedArticlesDataController: WMFSavedArticlesDataController(),
+            newForYouModulesAreEnabled: { newForYouModulesAreEnabled }
+        )
+    }
+
+    /// Without the developer setting there is no Random article module, so the feed asks for no
+    /// random article, even with the module on in settings.
+    func testNoRandomArticleIsFetchedWithoutTheDeveloperSetting() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service, newForYouModulesAreEnabled: false)
+
+        let response = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        XCTAssertTrue(controller.forYouRandomIsOn())
+        XCTAssertNil(response.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 0)
+    }
+
+    func testFetchForYouIncludesTheRandomArticle() async throws {
+        let controller = makeRandomArticleController(service: WMFMockBasicService(jsonResourceName: "random-article-summary-get"))
+        let response = try await controller.fetchForYou(project: enProject)
+
+        let random = try XCTUnwrap(response.randomArticle)
+        XCTAssertEqual(random.title, "17th Battalion (Australia)")
+        XCTAssertEqual(random.project, enProject)
+        XCTAssertEqual(random.description, "Australian Army infantry battalion")
+        XCTAssertNotNil(random.thumbnailURL)
+    }
+
+    func testAHardRefreshFetchesANewRandomArticle() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        _ = try await controller.fetchForYou(project: enProject)
+        _ = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        XCTAssertEqual(service.decodableGETCallCount, 2)
+    }
+
+    /// An interest change rebuilds the feed with `.rebuild`, which is not a hard refresh: the
+    /// reader keeps the article they saw. The same separate cache keeps the article when reading
+    /// an article throws the For You response away.
+    func testARebuildThatKeepsTheRandomArticleDoesNotFetchANewOne() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        _ = try await controller.fetchForYou(project: enProject)
+        let response = try await controller.fetchForYou(project: enProject, policy: .rebuild)
+
+        XCTAssertNotNil(response.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// A hard refresh whose random fetch fails keeps today's article, so the module stays on screen.
+    func testAFailedHardRefreshKeepsTodaysRandomArticle() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        let first = try await controller.fetchForYou(project: enProject)
+        service.failsDecodableGET = true
+        let refreshed = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        let todaysArticle = try XCTUnwrap(first.randomArticle)
+        XCTAssertEqual(refreshed.randomArticle?.title, todaysArticle.title)
+    }
+
+    /// The reader hid the module for today, so a new article would not show: a hard refresh keeps
+    /// today's article and asks for no new one.
+    func testAHardRefreshFetchesNoNewRandomArticleWhileTheModuleIsHiddenToday() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        _ = try await controller.fetchForYou(project: enProject)
+        controller.hideForYouRandomForToday()
+        let refreshed = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        XCTAssertNotNil(refreshed.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// The module is off in settings, so the feed asks for no random article.
+    func testNoRandomArticleIsFetchedWhileTheModuleIsOff() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+        controller.setForYouRandomIsOn(false)
+
+        let response = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+
+        XCTAssertNil(response.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 0)
+    }
+
+    /// The cached response does not store the random article: a response read from the cache gets
+    /// the article from the random article's own cache, with no new request.
+    func testACachedResponseGetsTheRandomArticleFromItsOwnCache() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+
+        let first = try await controller.fetchForYou(project: enProject)
+        let cached = try await controller.fetchForYou(project: enProject)
+
+        XCTAssertEqual(cached.randomArticle?.title, try XCTUnwrap(first.randomArticle).title)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// Today's feed is cached but has no random article yet, here because the module was off when
+    /// the feed loaded. The cached feed comes back at once with no article, the fetch runs on, and
+    /// a notification tells the feed when the article is cached.
+    func testACachedFeedDoesNotWaitForAMissingRandomArticle() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+        controller.setForYouRandomIsOn(false)
+        _ = try await controller.fetchForYou(project: enProject)
+        controller.setForYouRandomIsOn(true)
+
+        let didLoad = expectation(forNotification: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
+        let cached = try await controller.fetchForYou(project: enProject)
+        XCTAssertNil(cached.randomArticle)
+
+        await fulfillment(of: [didLoad], timeout: 5)
+        let next = try await controller.fetchForYou(project: enProject)
+        XCTAssertNotNil(next.randomArticle)
+        XCTAssertEqual(service.decodableGETCallCount, 1)
+    }
+
+    /// When the random fetch of a cached feed fails, there is no article to show, so no
+    /// notification goes out and the next load tries again.
+    func testAFailedRandomFetchOfACachedFeedPostsNoNotification() async throws {
+        let service = CountingMockService(jsonResourceName: "random-article-summary-get")
+        let controller = makeRandomArticleController(service: service)
+        controller.setForYouRandomIsOn(false)
+        _ = try await controller.fetchForYou(project: enProject)
+        controller.setForYouRandomIsOn(true)
+        service.failsDecodableGET = true
+
+        let didLoad = expectation(forNotification: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
+        didLoad.isInverted = true
+        let cached = try await controller.fetchForYou(project: enProject)
+        XCTAssertNil(cached.randomArticle)
+
+        await fulfillment(of: [didLoad], timeout: 1)
+    }
+
+    /// A failed random fetch must not fail the rest of the feed.
+    func testFetchForYouSucceedsWithoutARandomArticleWhenItsFetchFails() async throws {
+        let controller = makeForYouController(topics: [.biology])
+        let response = try await controller.fetchForYou(project: enProject)
+
+        XCTAssertNil(response.randomArticle)
+        XCTAssertFalse(response.interestTopicRandomArticles.isEmpty)
     }
 
     // MARK: - fetchForYou becauseYouReadArticles
@@ -367,138 +510,95 @@ final class WMFHomeDataControllerTests: XCTestCase {
 
     // MARK: - fetchCommunity
 
+    private var dec11Day: WMFFeedDay { WMFFeedDay(year: 2025, month: 12, day: 11) }
+    private var dec10Day: WMFFeedDay { WMFFeedDay(year: 2025, month: 12, day: 10) }
+
     func testFetchCommunitySucceeds() async throws {
         let (controller, _) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
+        let response = try await controller.fetchCommunity(project: enProject, day: dec11Day)
+        XCTAssertEqual(response.day, dec11Day)
     }
 
-    func testFetchCommunityRequestsCorrectDate() async throws {
+    func testFetchCommunityRequestsTheGivenDay() async throws {
         let (controller, spy) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day)
         let calls = await spy.calls
         XCTAssertEqual(calls.count, 1)
-        XCTAssertTrue(Calendar(identifier: .gregorian).isDate(calls[0].date, inSameDayAs: dec11))
-    }
-
-    /// A refresh or a language change fetches the first page again. The next "See past community
-    /// content" tap must then load the day before that page, not continue from the oldest day an
-    /// earlier feed reached.
-    func testFetchCommunityRestartsPagination() async throws {
-        let (controller, spy) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
-        _ = try await controller.fetchCommunityPreviousPage(project: enProject) // Dec 10
-        _ = try await controller.fetchCommunityPreviousPage(project: enProject) // Dec 9
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11, forceFetch: true)
-        _ = try await controller.fetchCommunityPreviousPage(project: enProject)
-        let calls = await spy.calls
-        XCTAssertEqual(calls.count, 5)
-        XCTAssertTrue(Calendar(identifier: .gregorian).isDate(calls[4].date, inSameDayAs: dec10))
-    }
-
-    /// The feed shows only today. "See past" starts Dec 10, and a refresh lands before it finishes.
-    /// The late Dec 10 belongs to the old feed and is dropped by the view model, so the next tap
-    /// must load Dec 10 again instead of skipping to Dec 9.
-    func testPreviousPageFinishingAfterARefreshDoesNotSkipADay() async throws {
-        let calendar = Calendar(identifier: .gregorian)
-        let dec10 = self.dec10
-        let spy = WMFMockGatedFeedDataController(response: stubResponse) { _, date in
-            calendar.isDate(date, inSameDayAs: dec10)
-        }
-        let controller = WMFHomeDataController(feedDataController: spy)
-        let project = enProject
-
-        _ = try await controller.fetchCommunity(project: project, date: dec11)
-        let lateDec10 = Task { try await controller.fetchCommunityPreviousPage(project: project) }
-        let isHeld = await spy.waitUntilHeld()
-        XCTAssertTrue(isHeld)
-
-        _ = try await controller.fetchCommunity(project: project, date: dec11, forceFetch: true)
-        await spy.releaseHeld()
-        _ = try await lateDec10.value
-
-        _ = try await controller.fetchCommunityPreviousPage(project: project)
-        let calls = await spy.calls
-        XCTAssertTrue(calendar.isDate(try XCTUnwrap(calls.last).date, inSameDayAs: dec10))
-    }
-
-    func testFetchCommunityFromCacheRestartsPagination() async throws {
-        let (controller, spy) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
-        _ = try await controller.fetchCommunityPreviousPage(project: enProject) // Dec 10
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11) // cached
-        _ = try await controller.fetchCommunityPreviousPage(project: enProject)
-        let calls = await spy.calls
-        XCTAssertEqual(calls.count, 3)
-        XCTAssertTrue(Calendar(identifier: .gregorian).isDate(calls[2].date, inSameDayAs: dec10))
+        XCTAssertEqual(WMFFeedDay(date: calls[0].date), dec11Day)
     }
 
     func testFetchCommunityFailsForNonWikipediaProject() async throws {
         let controller = WMFHomeDataController(feedDataController: WMFFeedDataController())
         do {
-            _ = try await controller.fetchCommunity(project: .commons, date: dec11)
+            _ = try await controller.fetchCommunity(project: .commons, day: dec11Day)
             XCTFail("Expected unsupportedProject error")
         } catch WMFDataControllerError.unsupportedProject {
             // expected
         }
     }
 
-    // MARK: - fetchCommunityPreviousPage
-
-    func testFetchPreviousPageThrowsWithoutInitialFetch() async throws {
-        let (controller, _) = makeController()
-        do {
-            _ = try await controller.fetchCommunityPreviousPage(project: enProject)
-            XCTFail("Expected noFetchedDatesAvailable error")
-        } catch WMFHomeDataControllerError.noFetchedDatesAvailable {
-            // expected
-        }
-    }
-
-    func testFetchPreviousPageIsIsolatedByProject() async throws {
-        let esProject = WMFProject.wikipedia(WMFLanguage(languageCode: "es", languageVariantCode: nil))
-        let (controller, _) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
-        // Fetching en on Dec 11 should not seed the es project's date history.
-        do {
-            _ = try await controller.fetchCommunityPreviousPage(project: esProject)
-            XCTFail("Expected noFetchedDatesAvailable error")
-        } catch WMFHomeDataControllerError.noFetchedDatesAvailable {
-            // expected
-        }
-    }
-
-    func testFetchPreviousPageRequestsPreviousDate() async throws {
+    /// The controller keeps no position in the feed. A caller that fetches other days, such as
+    /// the onboarding prefetch of today, does not change which day another caller gets.
+    func testFetchingOtherDaysDoesNotChangeTheDayAskedFor() async throws {
         let (controller, spy) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
-        _ = try await controller.fetchCommunityPreviousPage(project: enProject)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day)
+        _ = try await controller.fetchCommunity(project: enProject)
+        let response = try await controller.fetchCommunity(project: enProject, day: dec10Day)
+        XCTAssertEqual(response.day, dec10Day)
         let calls = await spy.calls
-        XCTAssertEqual(calls.count, 2)
-        XCTAssertTrue(Calendar(identifier: .gregorian).isDate(calls[1].date, inSameDayAs: dec10))
+        XCTAssertEqual(WMFFeedDay(date: try XCTUnwrap(calls.last).date), dec10Day)
     }
 
-    // MARK: - fetchCommunity caching
+    /// The onboarding prefetch and the Home feed can ask for today at the same time. They share
+    /// one request.
+    func testTwoCallersOfOneDayShareOneRequest() async throws {
+        let spy = WMFMockGatedFeedDataController(response: stubResponse) { _, _ in true }
+        let controller = WMFHomeDataController(feedDataController: spy)
+        let project = enProject
+        let day = dec11Day
 
-    func testFetchCommunityReturnsCachedResponseOnSameDay() async throws {
-        let (controller, spy) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
+        let first = Task { try await controller.fetchCommunity(project: project, day: day) }
+        let isHeld = await spy.waitUntilHeld()
+        XCTAssertTrue(isHeld)
+        let second = Task { try await controller.fetchCommunity(project: project, day: day) }
+        // Give the second call time to reach the controller and join the first request.
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        await spy.releaseHeld()
+        let firstResponse = try await first.value
+        let secondResponse = try await second.value
+
+        XCTAssertEqual(firstResponse.day, day)
+        XCTAssertEqual(secondResponse.day, day)
         let calls = await spy.calls
         XCTAssertEqual(calls.count, 1)
     }
 
-    func testFetchCommunityCacheDoesNotAnswerForAnotherDate() async throws {
+    // MARK: - fetchCommunity caching
+
+    func testFetchCommunityFetchesADayOnce() async throws {
         let (controller, spy) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
-        let response = try await controller.fetchCommunity(project: enProject, date: dec10)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec10Day)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec10Day)
         let calls = await spy.calls
         XCTAssertEqual(calls.count, 2)
-        XCTAssertTrue(Calendar(identifier: .gregorian).isDate(response.date, inSameDayAs: dec10))
+    }
+
+    func testFetchCommunityCacheDoesNotAnswerForAnotherDay() async throws {
+        let (controller, spy) = makeController()
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day)
+        let response = try await controller.fetchCommunity(project: enProject, day: dec10Day)
+        let calls = await spy.calls
+        XCTAssertEqual(calls.count, 2)
+        XCTAssertEqual(response.day, dec10Day)
     }
 
     func testFetchCommunityForceFetchBypassesCache() async throws {
         let (controller, spy) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11, forceFetch: true)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day, forceFetch: true)
         let calls = await spy.calls
         XCTAssertEqual(calls.count, 2)
     }
@@ -506,10 +606,86 @@ final class WMFHomeDataControllerTests: XCTestCase {
     func testFetchCommunityCacheIsIsolatedByProject() async throws {
         let esProject = WMFProject.wikipedia(WMFLanguage(languageCode: "es", languageVariantCode: nil))
         let (controller, spy) = makeController()
-        _ = try await controller.fetchCommunity(project: enProject, date: dec11)
-        _ = try await controller.fetchCommunity(project: esProject, date: dec11)
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day)
+        _ = try await controller.fetchCommunity(project: esProject, day: dec11Day)
         let calls = await spy.calls
         XCTAssertEqual(calls.count, 2)
+    }
+
+    /// Today's page goes to disk. A new controller (a later launch) offers it before any request,
+    /// and answers today with it.
+    func testTodayIsStoredForALaterLaunch() async throws {
+        let (controller, _) = makeController()
+        _ = try await controller.fetchCommunity(project: enProject)
+
+        let (laterController, laterSpy) = makeController()
+        let stored = try await laterController.lastStoredCommunity(project: enProject)
+        XCTAssertEqual(stored?.day, WMFFeedDay.today())
+        _ = try await laterController.fetchCommunity(project: enProject)
+        let calls = await laterSpy.calls
+        XCTAssertEqual(calls.count, 0)
+    }
+
+    /// Only today goes to disk. An earlier day fetched with "See past" does not replace it.
+    func testAnEarlierDayIsNotStored() async throws {
+        let (controller, _) = makeController()
+        _ = try await controller.fetchCommunity(project: enProject, day: dec11Day)
+        let stored = try await controller.lastStoredCommunity(project: enProject)
+        XCTAssertNil(stored)
+    }
+
+    func testStoredPageIsIsolatedByProject() async throws {
+        let esProject = WMFProject.wikipedia(WMFLanguage(languageCode: "es", languageVariantCode: nil))
+        let (controller, _) = makeController()
+        _ = try await controller.fetchCommunity(project: enProject)
+        let stored = try await controller.lastStoredCommunity(project: esProject)
+        XCTAssertNil(stored)
+    }
+
+    /// The stored page of an earlier day was fetched on that day, when editors may not have
+    /// filled it in yet. A later launch shows it first, but a fetch of that day asks the network.
+    func testAStoredEarlierDayIsFetchedAgain() async throws {
+        let yesterday = WMFFeedDay.today().adding(days: -1)
+        let stored = WMFCommunityResponse(date: yesterday.date, feedResponse: stubResponse, onThisDay: nil)
+        let entry = WMFHomeCommunityFirstPageCacheEntry(date: yesterday.date, response: stored)
+        try WMFDataEnvironment.current.sharedCacheStore?.save(key: WMFHomeDataController.communityCacheKey(for: enProject), value: entry)
+
+        let (controller, spy) = makeController()
+        let lastStored = try await controller.lastStoredCommunity(project: enProject)
+        XCTAssertEqual(lastStored?.day, yesterday)
+        _ = try await controller.fetchCommunity(project: enProject, day: yesterday)
+        let calls = await spy.calls
+        XCTAssertEqual(calls.count, 1)
+    }
+
+    /// A copy fetched on its own day can be partial, so it answers only while that day is today.
+    func testACopyFetchedOnItsOwnDayIsFinalOnlyAfterThatDay() {
+        let nov26 = WMFFeedDay(year: 2026, month: 11, day: 26)
+        let nov27 = WMFFeedDay(year: 2026, month: 11, day: 27)
+        XCTAssertTrue(WMFHomeDataController.communityCopyIsUsable(fetchedOn: nov26, for: nov26, today: nov26), "Today's copy answers for today")
+        XCTAssertFalse(WMFHomeDataController.communityCopyIsUsable(fetchedOn: nov26, for: nov26, today: nov27), "After midnight it can be partial")
+        XCTAssertTrue(WMFHomeDataController.communityCopyIsUsable(fetchedOn: nov27, for: nov26, today: nov27), "Fetched after the day, it is final")
+    }
+
+    // MARK: - WMFFeedDay
+
+    func testFeedDayAddsDaysAcrossAMonthAndAYear() {
+        XCTAssertEqual(WMFFeedDay(year: 2026, month: 1, day: 1).adding(days: -1), WMFFeedDay(year: 2025, month: 12, day: 31))
+        XCTAssertEqual(WMFFeedDay(year: 2024, month: 2, day: 28).adding(days: 1), WMFFeedDay(year: 2024, month: 2, day: 29))
+    }
+
+    func testFeedDayOfItsOwnDateIsTheSameDay() {
+        let day = WMFFeedDay(year: 2026, month: 3, day: 29)
+        XCTAssertEqual(WMFFeedDay(date: day.date), day)
+    }
+
+    func testFeedDaysCompareByDate() {
+        XCTAssertLessThan(dec10Day, dec11Day)
+        XCTAssertLessThan(WMFFeedDay(year: 2025, month: 12, day: 31), WMFFeedDay(year: 2026, month: 1, day: 1))
+    }
+
+    func testFeedDayDescriptionIsTheISODate() {
+        XCTAssertEqual(WMFFeedDay(year: 2026, month: 3, day: 9).description, "2026-03-09")
     }
 
     // MARK: - fetchForYou caching
@@ -547,7 +723,7 @@ final class WMFHomeDataControllerTests: XCTestCase {
         )
         noServiceController.setInterestTopics([.history])
         do {
-            _ = try await noServiceController.fetchForYou(project: enProject, forceFetch: true)
+            _ = try await noServiceController.fetchForYou(project: enProject, policy: .hardRefresh)
             XCTFail("Expected basicServiceUnavailable error")
         } catch WMFDataControllerError.basicServiceUnavailable {
             // expected — cache was bypassed and network call failed
@@ -688,6 +864,7 @@ private final class CountingMockService: WMFService, @unchecked Sendable {
     private let wrapped: WMFMockBasicService
     private let lock = NSLock()
     private var _decodableGETCallCount = 0
+    private var _failsDecodableGET = false
 
     init(jsonResourceName: String) {
         wrapped = WMFMockBasicService(jsonResourceName: jsonResourceName)
@@ -695,6 +872,12 @@ private final class CountingMockService: WMFService, @unchecked Sendable {
 
     var decodableGETCallCount: Int {
         lock.withLock { _decodableGETCallCount }
+    }
+
+    /// When true, every decodable GET fails, as it does without a network connection.
+    var failsDecodableGET: Bool {
+        get { lock.withLock { _failsDecodableGET } }
+        set { lock.withLock { _failsDecodableGET = newValue } }
     }
 
     func perform<R: WMFServiceRequest>(request: R, completion: @escaping (Result<Data, any Error>) -> Void) {
@@ -707,6 +890,10 @@ private final class CountingMockService: WMFService, @unchecked Sendable {
 
     func performDecodableGET<R: WMFServiceRequest, T: Decodable>(request: R, completion: @escaping (Result<T, Error>) -> Void) {
         lock.withLock { _decodableGETCallCount += 1 }
+        guard !failsDecodableGET else {
+            completion(.failure(WMFServiceError.missingData))
+            return
+        }
         wrapped.performDecodableGET(request: request, completion: completion)
     }
 

@@ -818,6 +818,7 @@
 "settings-notifications-header" = "Budite obavešteni za aktivnosti povezane sa vašim nalogom, kao što su poruke od kolega saradnika, upozorenja i obaveštenja. Sve je obezbeđeno uz poštovanje privatnosti i do najsvežijih podataka.";
 "settings-primary-language" = "Glavni";
 "settings-primary-language-details" = "Prvi jezik na ovoj listi će se koristiti kao glavni jezik aplikacije.";
+// Fuzzy
 "settings-search-footer-text" = "Podesite aplikaciju da otvara karticu „Pretraži” umesto kartice „Istraži”";
 "settings-search-open-app-on-search" = "Otvori aplikaciju u kartici „Pretraži”";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Dozvolite Vikimediji da čuva članke i liste za čitanje u vašim podešavanjima pri prijavljivanju i sinhronizovanju.";

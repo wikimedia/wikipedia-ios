@@ -701,6 +701,7 @@
 "settings-notifications" = "တင်မကဵုသမ္တီ";
 "settings-primary-language" = "အဓိက";
 "settings-primary-language-details" = "အရေဝ်ဘာသာကၠာအိုတ် ပ္ဍဲ စရင်ဏအ်ဂှ် စကာ နကဵုအရေဝ်ဘာသာ အဓိက သွက် app ဏအ်ရ၊၊";
+// Fuzzy
 "settings-search-footer-text" = "ဖျေဟ်ဒၞာဲ app သွက်ဂွံ ပံက် ပ္ဍဲ ဒၞာဲတေပ် ဂၠာဲ စၞး ဒၞာဲတေပ် Explore";
 "settings-search-open-app-on-search" = "ပံက် app ပ္ဍဲ ဒၞာဲတေပ် ဂၠာဲ";
 "settings-storage-and-syncing-enable-sync-footer-text" = "ကဵုအခေါင် ကုဝဳကဳမဳဒဳယာ သွက်ဂွံ ဂိုင်သိပ် လိက်ပရေင်မဂိုင်သိပ်လဝ် ကေုာံ စရင် လိက်ဗွဟ်မၞး ပ္ဍဲဒၞာဲ မၞိဟ်မသုင်စောဲမဒးဂၞပ် ကာလ မၞးလုပ်လံက်အေန် ကေုာံ ကချဳဓရာင်၊၊";

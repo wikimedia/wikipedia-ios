@@ -196,6 +196,8 @@
 "page-history-revision-minor-edit-accessibility-label" = "ചെറു തിരുത്ത്";
 "saved-title" = "സേവ് ചെയ്തു";
 "search-field-placeholder-text" = "വിക്കിപീഡിയയിൽ തിരയുക";
+"search-interleaved-info-experiment" = "തിരയൽ മെച്ചപ്പെടുത്താൻ സഹായിക്കുന്ന ഒരു പരീക്ഷണമാണിത്.";
+"search-interleaved-info-turn-off" = "സവിശേഷത ഓഫ് ചെയ്യുക";
 "search-recent-clear-confirmation-heading" = "എല്ലാ സമീപകാല തിരച്ചിലുകളും ഒഴിവാക്കണോ ?";
 "search-recent-clear-delete-all" = "എല്ലാം മായ്ക്കുക";
 "search-recent-title" = "സമീപകാലത്ത് തിരഞ്ഞത്";
@@ -204,6 +206,7 @@
 "settings-help-and-feedback" = "സഹായവും പ്രതികരണവും";
 "settings-my-languages" = "എന്റെ ഭാഷകൾ";
 "settings-primary-language" = "ആദ്യത്തെ";
+// Fuzzy
 "settings-search-footer-text" = "അപ്ലിക്കേഷൻ പര്യവേക്ഷണ ടാബിന് പകരം തിരയൽ ടാബിലേക്ക് തുറക്കാൻ അപ്ലിക്കേഷൻ സജ്ജമാക്കുക";
 "settings-search-open-app-on-search" = "തിരയൽ ടാബിൽ അപ്ലിക്കേഷൻ തുറക്കുക";
 "settings-title" = "സജ്ജീകരണങ്ങൾ";

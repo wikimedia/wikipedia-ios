@@ -785,6 +785,8 @@
 "home-community-error-title" = "Could not load content";
 "home-community-more-on-this-day" = "More on this day";
 "home-community-more-top-read" = "More top read";
+"home-community-news-story-carousel-hint" = "Opens the story with its articles. Swipe left or right with three fingers to go to the other stories.";
+"home-community-news-story-hint" = "Opens the story with its articles.";
 "home-community-picture-of-the-day-hint" = "Opens the picture in full screen, with its description and license.";
 "home-community-see-past-content" = "See past community content";
 "home-community-tab-title" = "Community";
@@ -799,6 +801,9 @@
 "home-feed-for-you-because-you-read-subtitle" = "Suggestions based on a recent article from your history";
 "home-feed-for-you-because-you-read-title" = "Because you read";
 "home-feed-for-you-continue-reading-subtitle" = "Jump back into articles you didn't finish";
+"home-feed-for-you-games-subtitle" = "A preview of today's game";
+"home-feed-for-you-games-title" = "Games";
+"home-feed-for-you-random-subtitle" = "A new random article every day";
 "home-feed-for-you-settings-header" = "Turning off a module hides it from your \"For you\" feed. You can re-enable it here at any time.";
 "home-feed-for-you-settings-title" = "Modules";
 "home-feed-interests-deselect-all" = "Deselect all";
@@ -839,6 +844,8 @@
 "home-for-you-card-position-accessibility-value" = "$1 of $2";
 "home-for-you-next-module-accessibility-action" = "Next module";
 "home-for-you-previous-module-accessibility-action" = "Previous module";
+"home-for-you-random-article" = "Random article";
+"home-for-you-random-shuffle" = "Shuffle";
 "home-for-you-tab-title" = "For You";
 "home-manage-languages-title" = "Manage languages";
 "home-menu-hide-module" = "Hide module";
@@ -1338,8 +1345,6 @@
 "search-interleaved-info-summary" = "Some results include passages drawn from articles that people researched, wrote, and edited, each one backed by cited sources you can check.";
 "search-interleaved-info-turn-off" = "Turn feature off";
 "search-interleaved-results-feedback-question" = "Is this result relevant?";
-"search-interleaved-results-feedback-thumbs-down-accessibility" = "No";
-"search-interleaved-results-feedback-thumbs-up-accessibility" = "Yes";
 "search-interleaved-results-info-accessibility-label" = "About these results";
 "search-interleaved-results-lead-section" = "Lead";
 "search-recent-clear-confirmation-heading" = "Delete all recent searches?";
@@ -1417,8 +1422,9 @@
 "settings-primary-language" = "Primary";
 "settings-primary-language-details" = "The first language in this list is used as the primary language for the app.";
 "settings-recommendations-header" = "Recommendations";
-"settings-search-footer-text" = "Set the app to open to the Search tab instead of the Explore tab";
-"settings-search-footer-text-home" = "Set the app to open to the Search tab instead of the Home tab";
+"settings-search-footer-text" = "Set the app to open the Search tab instead of the Explore tab";
+"settings-search-footer-text-home" = "Set the app to open the Search tab instead of the Home tab";
+"settings-search-interleaved-results-subtitle" = "Some results include passages from articles that people researched, wrote, and edited.";
 "settings-search-open-app-on-search" = "Open app on Search tab";
 "settings-search-semantic-search-subtitle" = "Jump straight into the relevant passage";
 "settings-search-semantic-search-title" = "Search within articles";

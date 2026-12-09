@@ -15,27 +15,37 @@ public enum WMFForYouModule {
     case basedOnInterests
     case becauseYouRead
     case continueReading
-    
+    case random
+    case games
+
     public var loggingId: String {
         switch self {
         case .basedOnInterests: return "BasedOnInterestCard"
         case .becauseYouRead: return "BecauseYouReadCard"
         case .continueReading: return "ContinueReadingCard"
+        case .random: return "RandomCard"
+        case .games: return "WikiGameCard"
         }
     }
 }
 
 /// A default argument runs in the context of the caller, which is not the main actor. This type
-/// only carries three flags, thus it needs no isolation.
+/// only carries flags, thus it needs no isolation.
 public nonisolated struct WMFForYouModuleVisibility {
     public var basedOnInterests: Bool
     public var becauseYouRead: Bool
     public var continueReading: Bool
 
-    public init(basedOnInterests: Bool, becauseYouRead: Bool, continueReading: Bool) {
+    /// False when the module is off in settings, or when the reader hid it today.
+    public var random: Bool
+    public var games: Bool
+
+    public init(basedOnInterests: Bool, becauseYouRead: Bool, continueReading: Bool, random: Bool, games: Bool = true) {
         self.basedOnInterests = basedOnInterests
         self.becauseYouRead = becauseYouRead
         self.continueReading = continueReading
+        self.random = random
+        self.games = games
     }
 
     public func isVisible(_ module: WMFForYouModule) -> Bool {
@@ -43,6 +53,8 @@ public nonisolated struct WMFForYouModuleVisibility {
         case .basedOnInterests: return basedOnInterests
         case .becauseYouRead: return becauseYouRead
         case .continueReading: return continueReading
+        case .random: return random
+        case .games: return games
         }
     }
 }
@@ -51,8 +63,9 @@ public nonisolated struct WMFForYouModuleVisibility {
 
 public struct WMFForYouHeaderLabel {
     public let symbol: WMFSFSymbolIcon?
+    /// A format string with one placeholder for `highlight`, or plain text when `highlight` is nil.
     public let format: String
-    public let highlight: String
+    public let highlight: String?
 
     public init(symbol: WMFSFSymbolIcon? = nil, format: String, highlight: String) {
         self.symbol = symbol
@@ -60,8 +73,17 @@ public struct WMFForYouHeaderLabel {
         self.highlight = highlight
     }
 
+    /// A label with no highlighted part. The text is shown as it is, not used as a format, so a
+    /// translation that contains "%" stays correct.
+    public init(symbol: WMFSFSymbolIcon? = nil, text: String) {
+        self.symbol = symbol
+        self.format = text
+        self.highlight = nil
+    }
+
     public var accessibilityText: String {
-        String.localizedStringWithFormat(format, highlight)
+        guard let highlight else { return format }
+        return String.localizedStringWithFormat(format, highlight)
     }
 }
 
@@ -82,12 +104,26 @@ public final class WMFForYouViewModel: ObservableObject {
     public var onSaveCard: ((WMFForYouArticleCardViewModel) -> Void)?
     public var onShareCard: ((WMFForYouArticleCardViewModel) -> Void)?
     public var onUnsaveCard: ((WMFForYouArticleCardViewModel) -> Void)?
+
+    /// The Shuffle button of the Random article card. It opens the randomizer.
+    public var onShuffle: ((WMFForYouArticleCardViewModel) -> Void)?
     public var onUserInteraction: (() -> Void)?
     public var onEmptyViewAppearance: (() -> Void)?
     public let endOfFeedViewModel = WMFForYouEndOfFeedCardViewModel()
 
+    /// Whether the response had a random article. The data controller gives none while the module
+    /// is off in settings, so the feed must load again when the reader turns it on.
+    public let hasRandomArticle: Bool
+
     /// Called with a card that the user really sees on the screen.
     public var onShowCard: ((WMFForYouArticleCardViewModel) -> Void)?
+
+    /// Called when the Games card is on the screen.
+    public var onShowGamesTeaser: ((WMFForYouGamesTeaserViewModel) -> Void)?
+
+    /// The card of the Games module, if the feed has one. It comes from a fetch of its own, so it
+    /// can arrive after the feed: the home view model then builds the feed again with it.
+    public let gamesTeaser: WMFForYouGamesTeaserViewModel?
 
     var emptySubtitle: String {
         let format = WMFLocalizedString("home-empty-for-you-feed-subtitle", value: "Turn on the %1$@“For you”%2$@ modules to start seeing content based on your preferences.", comment: "Message shown on the Home tab's For You segment when the reader has turned off every For You module in settings. “For you” matches the segment name. %1$@ and %2$@ are opening and closing bold.")
@@ -107,27 +143,41 @@ public final class WMFForYouViewModel: ObservableObject {
         lastViewedCardKey = cardKey
     }
 
+    /// Takes the position of the feed this one replaces, when both show the same day's content.
+    /// Pages get new identifiers in each feed, so a page is matched by its first card.
+    func restorePosition(from previous: WMFForYouViewModel) {
+        lastViewedCardKey = previous.lastViewedCardKey
+
+        guard let previousModuleID = previous.lastViewedModuleID else { return }
+        if previousModuleID == previous.endOfFeedViewModel.id {
+            lastViewedModuleID = endOfFeedViewModel.id
+            return
+        }
+        guard let previousFirstCardKey = previous.pages.first(where: { $0.id == previousModuleID })?.firstCardKey else { return }
+        lastViewedModuleID = pages.first { $0.firstCardKey == previousFirstCardKey }?.id
+    }
+
     private let preloader: WMFForYouModulePreloader
 
     private var preloadablePages: [WMFForYouPageViewModel] {
-        pages.filter { page in
-            guard moduleVisibility.isVisible(page.module) else { return false }
-            return page.articleViewModels.contains { !hiddenCardKeys.contains($0.cardUniqueKey) }
-        }
+        pages.filter { isShown($0) }
     }
 
     /// The preloader starts network requests when the feed is built, so tests must give a mocked
     /// `summaryDataController`.
     public init(
         response: WMFForYouResponse,
-        moduleVisibility: WMFForYouModuleVisibility = WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true),
+        gamesTeaser: WMFForYouGamesTeaserViewModel? = nil,
+        moduleVisibility: WMFForYouModuleVisibility = WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, random: true),
         hiddenCardKeys: Set<String> = [],
         summaryDataController: WMFArticleSummaryDataControlling & Sendable = WMFArticleSummaryDataController.shared
     ) {
         self.moduleVisibility = moduleVisibility
         self.hiddenCardKeys = hiddenCardKeys
         self.preloader = WMFForYouModulePreloader(summaryDataController: summaryDataController)
-        self.pages = Self.makePages(from: response)
+        self.gamesTeaser = gamesTeaser
+        self.pages = Self.makePages(from: response, gamesTeaser: gamesTeaser)
+        self.hasRandomArticle = response.randomArticle != nil
 
         preloader.preloadInitialModules(in: preloadablePages, hiddenCardKeys: hiddenCardKeys)
         endOfFeedViewModel.variant = pages.isEmpty ? .emptyFeed : .endOfFeed
@@ -135,9 +185,23 @@ public final class WMFForYouViewModel: ObservableObject {
 
     // MARK: - Building the feed
 
-    private static func makePages(from response: WMFForYouResponse) -> [WMFForYouPageViewModel] {
+    /// Whether the feed shows the page: its module is on, and the reader has not hidden all of
+    /// its cards.
+    func isShown(_ page: WMFForYouPageViewModel) -> Bool {
+        guard moduleVisibility.isVisible(page.module) else { return false }
+        if let gamesTeaser = page.gamesTeaser {
+            return !hiddenCardKeys.contains(gamesTeaser.cardUniqueKey)
+        }
+        return page.articleViewModels.contains { !hiddenCardKeys.contains($0.cardUniqueKey) }
+    }
+
+    private static func makePages(from response: WMFForYouResponse, gamesTeaser: WMFForYouGamesTeaserViewModel?) -> [WMFForYouPageViewModel] {
         var deduplicator = ArticleDeduplicator()
 
+        // Built first, so that the random article keeps its card when another module has the same
+        // article. This module has one card, and its article stays for the day: if it lost the
+        // card, the module would be gone until tomorrow. The other module drops its copy.
+        let randomPages = makeRandomPages(from: response, deduplicator: &deduplicator)
         let interestPages = makeInterestPages(from: response, deduplicator: &deduplicator)
         let becauseYouReadPages = makeBecauseYouReadPages(from: response, deduplicator: &deduplicator)
         let continueReadingPages = makeContinueReadingPages(from: response, deduplicator: &deduplicator)
@@ -146,7 +210,9 @@ public final class WMFForYouViewModel: ObservableObject {
         let leadingInterestPages = Array(interestPages.prefix(maxLeadingInterestPages))
         let trailingInterestPages = Array(interestPages.dropFirst(maxLeadingInterestPages))
 
-        return leadingInterestPages + becauseYouReadPages + continueReadingPages + trailingInterestPages
+        let gamesPages = gamesTeaser.map { [WMFForYouPageViewModel(gamesTeaser: $0)] } ?? []
+
+        return leadingInterestPages + becauseYouReadPages + continueReadingPages + randomPages + gamesPages + trailingInterestPages
     }
 
     private static let maxLeadingInterestPages = 3
@@ -224,6 +290,18 @@ public final class WMFForYouViewModel: ObservableObject {
         guard !cards.isEmpty else { return [] }
         return [WMFForYouPageViewModel(module: .continueReading, articleViewModels: cards)]
     }
+
+    /// One page with one card: the random article of the day. It needs no interests and no
+    /// reading history, so it is also what a new reader sees.
+    private static func makeRandomPages(from response: WMFForYouResponse, deduplicator: inout ArticleDeduplicator) -> [WMFForYouPageViewModel] {
+        guard let randomArticle = response.randomArticle else { return [] }
+
+        let articles = deduplicator.removingDuplicates(from: [randomArticle])
+        guard !articles.isEmpty else { return [] }
+
+        let header = WMFForYouHeaderLabel(text: WMFHomeLocalizedStrings.randomArticle)
+        return [WMFForYouPageViewModel(module: .random, headerLabel: header, articles: articles)]
+    }
 }
 
 /// Keeps an article from appearing more than once in the feed, whichever module it came from.
@@ -251,8 +329,23 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
     public let module: WMFForYouModule
     public let articleViewModels: [WMFForYouArticleCardViewModel]
 
+    /// The card of a Games page. A Games page has no article cards.
+    public let gamesTeaser: WMFForYouGamesTeaserViewModel?
+
+    /// Identifies the page across two builds of the feed, which give the page a new `id`.
+    var firstCardKey: String? {
+        gamesTeaser?.cardUniqueKey ?? articleViewModels.first?.cardUniqueKey
+    }
+
+    public init(gamesTeaser: WMFForYouGamesTeaserViewModel) {
+        self.module = .games
+        self.articleViewModels = []
+        self.gamesTeaser = gamesTeaser
+    }
+
     public init(module: WMFForYouModule, headerLabel: WMFForYouHeaderLabel, articles: [WMFForYouArticle]) {
         self.module = module
+        self.gamesTeaser = nil
         self.articleViewModels = articles.map {
             WMFForYouArticleCardViewModel(article: $0, headerLabel: headerLabel, module: module)
         }
@@ -262,6 +355,7 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
     public init(module: WMFForYouModule, articleViewModels: [WMFForYouArticleCardViewModel]) {
         self.module = module
         self.articleViewModels = articleViewModels
+        self.gamesTeaser = nil
         Self.assignCardIndexes(to: articleViewModels)
     }
 
@@ -352,6 +446,10 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
 
     public var hideModuleTitle: String {
         WMFHomeLocalizedStrings.hideModule
+    }
+
+    public var shuffleTitle: String {
+        WMFHomeLocalizedStrings.shuffle
     }
 
     public let customizeInterestsTitle = WMFLocalizedString("for-you-menu-customize-interests", value: "Customize interests", comment: "Menu action to open the interests customization screen from a For You feed card.")

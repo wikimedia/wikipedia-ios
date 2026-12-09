@@ -158,6 +158,8 @@
 "diff-context-lines-expanded-button-title" = "Agochar";
 "diff-paragraph-moved-direction-down" = "abaixo";
 "diff-paragraph-moved-direction-up" = "arriba";
+"diff-paragraph-moved-distance-line" = "{{PLURAL:$1|1 liña|$1 liñas}}";
+"diff-paragraph-moved-distance-section" = "{{PLURAL:$1|$1 sección|$1 seccións}}";
 "diff-single-header-summary-heading" = "Resumo de edición";
 "diff-single-line-format" = "Liña $1";
 "dim-images" = "Atenuación de imaxes";
@@ -197,7 +199,7 @@
 "empty-no-saved-pages-in-reading-list-title" = "Non foran gardadas páxinas nesta listaxe";
 "empty-no-saved-pages-message" = "Gardar páxinas para velas máis tarde, incluso sen conexión";
 "empty-no-saved-pages-title" = "Aínda non hai páxinas gardadas";
-"empty-no-search-results-message" = "No se atoparon resultados";
+"empty-no-search-results-message" = "Non se atopou ningún resultado";
 "error-generic-recovery-suggestion" = "Por favor, ténteo de novo máis tarde";
 "error-unknown" = "Houbo un erro descoñecido";
 "explore-another-random" = "Outro artigo aleatorio";
@@ -379,8 +381,7 @@
 "navbar-title-mode-edit-wikitext-preview" = "Vista previa";
 "nearby-distance-label-feet" = "{{PLURAL:$1|$1 pé|$1 pés}}";
 "nearby-distance-label-km" = "$1 km";
-// Fuzzy
-"nearby-distance-label-meters" = "$1 m";
+"nearby-distance-label-meters" = "{{PLURAL:$1|$1 metro|$1 metros}}";
 "nearby-distance-label-miles" = "$1 millas";
 "new-password-instructions" = "Conectouse cun contrasinal temporal. Para rematar a conexión, escolla un novo contrasinal aquí.";
 "new-password-title" = "Insira o seu contrasinal";
@@ -465,10 +466,8 @@
 "reading-list-list-limit-reached" = "Alcanzou o límite de $1 listas de lectura por conta";
 "reading-list-login-or-create-account-button-title" = "Iniciar sesión ou crear unha conta";
 "reading-list-name-user-created-annotation" = "_[creada polo usuario]";
-// Fuzzy
-"reading-list-new-list-description-placeholder" = "descrición breve opcional";
-// Fuzzy
-"reading-list-new-list-name-placeholder" = "título da lista de lectura";
+"reading-list-new-list-description-placeholder" = "Descrición breve opcional";
+"reading-list-new-list-name-placeholder" = "Título da lista de lectura";
 "reading-list-sync-disabled-panel-message" = "A sincronización das listaxes de lectura foi desactivada para a súa conta da Wikipedia noutro dispositivo. Pode reactivar a sincronización mudando os seus axustes.";
 "reading-list-sync-disabled-panel-title" = "Sincronización desactivada";
 "reading-list-sync-enable-button-title" = "Activar a sincronización";
@@ -511,12 +510,18 @@
 "reading-themes-controls-syntax-highlighting" = "Resaltado de sintaxe";
 "reference-title" = "Referencia $1";
 "relative-date-days-ago" = "{{PLURAL:$1|0=Hoxe|1=Onte|Hai $1 días}}";
-"relative-date-hours-abbreviated" = "$1h";
+"relative-date-hours-abbreviated" = "$1 h";
 "relative-date-hours-ago" = "{{PLURAL:$1|0=Recentemente|Hai $1 hora|Hai $1 horas}}";
-"relative-date-minutes-abbreviated" = "$1m";
+"relative-date-hours-ago-abbreviated" = "hai $1 h";
+"relative-date-hrs-ago" = "{{PLURAL:$1|0=Recentemente|Hai $1 hora|Hai $1 horas}}";
+"relative-date-min-ago" = "{{PLURAL:$1|0=Agora|Hai $1 minuto|Hai $1 minutos}}";
+"relative-date-minutes-abbreviated" = "$1 min";
 "relative-date-minutes-ago" = "{{PLURAL:$1|0=Xusto agora|Hai $1 minuto|Hai $1 minutos}}";
-"relative-date-seconds-abbreviated" = "$1s";
-"relative-date-years-ago" = "{{PLURAL:$1|0=Este ano|1=O último ano|hai $1 anos}}";
+"relative-date-minutes-ago-abbreviated" = "hai $1 min";
+"relative-date-months-ago" = "{{PLURAL:$1|0=Este mes|1=O mes pasado|Hai $1 meses}}";
+"relative-date-seconds-abbreviated" = "$1 s";
+"relative-date-seconds-ago-abbreviated" = "hai $1 s";
+"relative-date-years-ago" = "{{PLURAL:$1|0=Este ano|1=O ano pasado|Hai $1 anos}}";
 "saved-all-articles-title" = "Todos os artigos";
 "saved-default-reading-list-tag" = "Esta lista non pode ser eliminada";
 "saved-pages-image-download-error" = "Erro ó descargar as imaxes desta páxina gardada.";
@@ -549,6 +554,7 @@
 "settings-notifications" = "Notificacións de tipo push";
 "settings-primary-language" = "Principal";
 "settings-primary-language-details" = "A primeira lingua nesta lista úsase como lingua principal para a app.";
+// Fuzzy
 "settings-search-footer-text" = "Configurar a aplicación para abrir na pestana Procurar no canto da pestana Explorar";
 "settings-search-open-app-on-search" = "Abrir aplicación na pestana de procura";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Permitir que, cando se autenticar e sincronizar, a Wikimedia garde nas súas preferencias os artigos gardados e as listaxes de lectura.";

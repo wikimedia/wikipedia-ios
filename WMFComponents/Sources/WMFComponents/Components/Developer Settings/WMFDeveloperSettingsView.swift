@@ -19,6 +19,16 @@ struct WMFDeveloperSettingsView: View {
             .listRowBackground(rowBackground)
 
             Section {
+                Toggle("Enable Community Feed", isOn: $viewModel.enableCommunityFeed)
+                captionedRow(caption: "Turns on the For You modules that are not released yet (T446651). Includes: Random article module (T431051), Games module (T430755). Hides the Explore game card.") {
+                    Toggle("Enable New For You Modules", isOn: $viewModel.enableNewForYouModules)
+                }
+            } header: {
+                sectionHeader("For You")
+            }
+            .listRowBackground(rowBackground)
+
+            Section {
                 Button {
                     viewModel.copyAppInstallID()
                 } label: {
@@ -71,6 +81,14 @@ struct WMFDeveloperSettingsView: View {
                         viewModel.resetYiRSwipeOnboarding()
                     } label: {
                         Text("Reset Year in Review swipe hint")
+                            .foregroundStyle(Color(theme.link))
+                    }
+                }
+                captionedRow(caption: "Forgets that the announcement, the intro slide, the swipe hint, the survey and the badges were seen. Keeps the report and the Settings toggle.") {
+                    Button {
+                        viewModel.resetYiRSeenState()
+                    } label: {
+                        Text("Reset Year in Review 2026")
                             .foregroundStyle(Color(theme.link))
                     }
                 }

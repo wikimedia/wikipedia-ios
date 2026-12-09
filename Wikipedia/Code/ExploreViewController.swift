@@ -167,6 +167,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         super.viewDidAppear(animated)
         startMonitoringReachabilityIfNeeded()
         showOfflineEmptyViewIfNeeded()
+        loadEmptyFeedIfNeeded()
         imageScaleTransitionView = nil
         detailTransitionSourceRect = nil
         logFeedImpressionAfterDelay()
@@ -406,8 +407,8 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         let oldestDate = Calendar.current.date(byAdding: .day, value: -WMFExploreFeedMaximumNumberOfDays, to: today) ?? today
         
         if isEmbeddedInHomeTab {
-            // Remove because you read / related articles
-            fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@ && contentGroupKindInteger != %@", "feed", oldestDate as NSDate, NSNumber(value: 3))
+            let excludedKinds = WMFContentGroupKind.kindsExcludedFromCommunityFeed.map { NSNumber(value: $0.rawValue) }
+            fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@ && NOT (contentGroupKindInteger IN %@)", "feed", oldestDate as NSDate, excludedKinds)
         } else {
             fetchRequest.predicate = NSPredicate(format: "isVisible == YES && (placement == NULL || placement == %@) && midnightUTCDate >= %@", "feed", oldestDate as NSDate)
         }
@@ -467,16 +468,11 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
     }
 
     lazy var reachabilityNotifier: ReachabilityNotifier = {
-        let notifier = ReachabilityNotifier(Configuration.current.defaultSiteDomain) { [weak self] (reachable, flags) in
+        let notifier = ReachabilityNotifier { [weak self] reachable in
             if reachable {
-                DispatchQueue.main.async {
-                    self?.updateFeedSources(userInitiated: false)
-                }
+                self?.loadFeedOrRetryAfterCurrentLoad()
             } else {
-                DispatchQueue.main.async {
-                    self?.showOfflineEmptyViewIfNeeded()
-
-                }
+                self?.showOfflineEmptyViewIfNeeded()
             }
         }
         return notifier
@@ -516,6 +512,40 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
         wmf_showEmptyView(of: .noFeed, frame: view.bounds)
     }
 
+    private var didLoadEmptyFeedOnAppearance = false
+
+    /// Loads an empty feed when it appears, because the notifier does not report a session that
+    /// starts online. After the first time, this only loads a feed that still shows the offline
+    /// empty view, so that a feed that stays empty does not refresh on every appearance.
+    private func loadEmptyFeedIfNeeded() {
+        guard numberOfSectionsInExploreFeed == 0,
+              !didLoadEmptyFeedOnAppearance || wmf_isShowingEmptyView() else {
+            return
+        }
+        didLoadEmptyFeedOnAppearance = true
+        loadFeedOrRetryAfterCurrentLoad()
+    }
+
+    private var shouldRetryEmptyFeedAfterLoad = false
+
+    /// `updateFeedSources` ignores a request during another load. That load may have started
+    /// offline and fail, so retry once after it if the feed is still empty.
+    private func loadFeedOrRetryAfterCurrentLoad() {
+        guard !isLoadingNewContent else {
+            shouldRetryEmptyFeedAfterLoad = true
+            return
+        }
+        updateFeedSources(userInitiated: false)
+    }
+
+    private func retryEmptyFeedAfterLoadIfNeeded() {
+        let shouldRetry = shouldRetryEmptyFeedAfterLoad && numberOfSectionsInExploreFeed == 0
+        shouldRetryEmptyFeedAfterLoad = false
+        if shouldRetry {
+            updateFeedSources(userInitiated: false)
+        }
+    }
+
     var isLoadingNewContent = false
 
     @objc(updateFeedSourcesWithDate:userInitiated:completion:)
@@ -541,6 +571,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
                     self.showOfflineEmptyViewIfNeeded()
                 }
                 completion()
+                self.retryEmptyFeedAfterLoadIfNeeded()
             }
         }
     }

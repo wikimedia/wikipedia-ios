@@ -1275,6 +1275,12 @@
 "search-button-accessibility-label" = "Rechercher dans Wikipédia";
 "search-clear-title" = "Effacer";
 "search-field-placeholder-text" = "Rechercher dans Wikipédia";
+"search-interleaved-info-experiment" = "Nous testons cette fonctionnalité pour améliorer la recherche.";
+"search-interleaved-info-summary" = "Certains résultats contiennent des passages tirés d’articles que des personnes ont rédigés et révisés après avoir fait des recherches. Chaque passage s’appuie sur des sources citées que vous pouvez consulter.";
+"search-interleaved-info-turn-off" = "Désactiver la fonctionnalité";
+"search-interleaved-results-feedback-question" = "Ce résultat est-il pertinent ?";
+"search-interleaved-results-info-accessibility-label" = "À propos de ces résultats";
+"search-interleaved-results-lead-section" = "Introduction";
 "search-recent-clear-confirmation-heading" = "Supprimer toutes les recherches récentes ?";
 "search-recent-clear-confirmation-sub-heading" = "Cette action ne peut pas être annulée !";
 "search-recent-clear-delete-all" = "Supprimer tout";
@@ -1341,8 +1347,11 @@
 "settings-on" = "Activé";
 "settings-primary-language" = "Principal";
 "settings-primary-language-details" = "La première langue dans cette liste est utilisée comme langue principale de votre application.";
+// Fuzzy
 "settings-search-footer-text" = "Configurez l’application pour qu’elle s’ouvre sur l’onglet Rechercher plutôt que sur l’onglet Découvrir";
+// Fuzzy
 "settings-search-footer-text-home" = "L’application s’ouvre sur l’onglet « Recherche » au lieu de l’onglet « Accueil »";
+"settings-search-interleaved-results-subtitle" = "Certains résultats contiennent des passages d’articles que des personnes ont rédigés et révisés après avoir fait des recherches.";
 "settings-search-open-app-on-search" = "Ouvrir l’application dans l’onglet Rechercher";
 "settings-search-semantic-search-subtitle" = "Aller directement au passage concerné";
 "settings-search-semantic-search-title" = "Rechercher dans les articles";

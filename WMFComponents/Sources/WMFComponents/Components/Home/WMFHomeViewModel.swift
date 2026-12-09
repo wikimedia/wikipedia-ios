@@ -13,7 +13,21 @@ public final class WMFHomeViewModel: ObservableObject {
     public var didShareForYouCard: ((WMFForYouArticleCardViewModel) -> Void)?
     public var isArticleSaved: ((WMFForYouArticleCardViewModel) -> Bool)?
 
+    /// The Shuffle button of the Random article card. The coordinator opens the randomizer for the
+    /// card's wiki.
+    public var didTapForYouShuffle: (@MainActor @Sendable (WMFForYouArticleCardViewModel) -> Void)?
+
     public var didInteractWithForYouFeed: (() -> Void)?
+
+    /// The button or an event card of the Games card. The coordinator opens the game, or its
+    /// results when the reader completed it.
+    public var didTapForYouGame: (@MainActor @Sendable (WMFForYouGamesTeaserViewModel) -> Void)?
+    /// Share in the menu of a completed Games card. The coordinator shares the score.
+    public var didShareForYouGame: (@MainActor @Sendable (WMFForYouGamesTeaserViewModel) -> Void)?
+    /// A tap on the Games card, with the element ID to log: `play_click`, `continue_click` or
+    /// `review_click`.
+    public var logGamesCardDidTapPlay: (@MainActor @Sendable (_ elementID: String) -> Void)?
+    public var logGamesCardDidTapShare: (@MainActor @Sendable () -> Void)?
 
     public var didChangeTab: (@MainActor @Sendable (Tab) -> Void)?
     
@@ -25,6 +39,7 @@ public final class WMFHomeViewModel: ObservableObject {
     public var logCardDidUnsave: (@MainActor @Sendable (WMFForYouArticleCardViewModel) -> Void)?
     public var logCardDidTapHideCard: (@MainActor @Sendable (String) -> Void)?
     public var logCardDidTapHideModule: (@MainActor @Sendable (String) -> Void)?
+    public var logCardDidTapShuffle: (@MainActor @Sendable (String) -> Void)?
     public var logDidTapCustomizeInterests: (@MainActor @Sendable (String, String) -> Void)?
     public var logEmptyViewImpression: (@MainActor @Sendable () -> Void)?
     public var logCardDidTapArticle: (@MainActor @Sendable (String, String) -> Void)?
@@ -109,18 +124,32 @@ public final class WMFHomeViewModel: ObservableObject {
         }
     }
     @Published public var forYouFeedError: Error?
+    private var randomArticleReloadTask: Task<Void, Never>?
+
+    /// The response of the feed on screen. The Games card arrives after it, and the feed is then
+    /// built again from it.
+    private var forYouResponse: WMFForYouResponse?
+    private var gamesTeaserViewModel: WMFForYouGamesTeaserViewModel?
+    private var gamesTeaserTask: Task<Void, Never>?
     @Published public var isLoadingForYou: Bool = false
     @Published public private(set) var isRefreshingForYou: Bool = false
+    /// The days of the feed, newest first. Only `setCommunityFirstPage` replaces the first day and
+    /// sets `feedDay`. Earlier days are only appended, so an append after midnight cannot hide the
+    /// day change from `refreshFeedsIfDayChanged`.
     @Published public var communityPages: [WMFHomeCommunityViewModel] = [] {
         didSet {
-            if !communityPages.isEmpty {
-                feedDay = Date()
-            }
             refreshCommunitySavedStates()
         }
     }
-    /// Set when the first page fails. The tab then shows the error state instead of the feed.
+    /// Set when the first page fails and there is nothing to show. The tab then shows the error
+    /// state instead of the feed.
     @Published public var communityFeedError: Error?
+    /// Set when today cannot load but a stored earlier day is on screen, such as on the first
+    /// launch of a day while offline. The feed stays, with a note and a retry above it.
+    @Published public private(set) var communityTodayError: Error?
+    /// True while the retry of the today-error note runs. The note then shows progress, and a
+    /// second tap does nothing.
+    @Published public private(set) var isRetryingCommunityToday: Bool = false
     @Published public var isLoadingCommunity: Bool = false
     @Published public var isLoadingCommunityPreviousPage: Bool = false
     /// Set when "See past community content" fails. The feed stays, and its footer offers a retry.
@@ -208,20 +237,45 @@ public final class WMFHomeViewModel: ObservableObject {
         savedCommunityArticleKeys.contains(Self.communityArticleKey(title: title, project: project))
     }
 
+    /// Asks the coordinator again about every article of the loaded pages. For a change to one
+    /// article, `refreshCommunitySavedStates(where:)` asks only about that article.
     public func refreshCommunitySavedStates() {
         guard let isCommunityArticleSaved else { return }
         var saved: Set<String> = []
         for page in communityPages {
-            let articles = [page.featuredArticleItem].compactMap { $0 }
-                + page.topReadItems
-                + (page.onThisDayItems ?? []).flatMap(\.pages)
-            for article in articles where isCommunityArticleSaved(article.title, page.project) {
+            for article in Self.communityArticles(of: page) where isCommunityArticleSaved(article.title, page.project) {
                 saved.insert(Self.communityArticleKey(title: article.title, project: page.project))
             }
         }
         if saved != savedCommunityArticleKeys {
             savedCommunityArticleKeys = saved
         }
+    }
+
+    /// Asks the coordinator again only about the articles that `matches` selects, such as the one
+    /// article that a save or an unsave changed. The other articles keep their saved state.
+    public func refreshCommunitySavedStates(where matches: (_ title: String, _ project: WMFProject) -> Bool) {
+        guard let isCommunityArticleSaved else { return }
+        var saved = savedCommunityArticleKeys
+        for page in communityPages {
+            for article in Self.communityArticles(of: page) where matches(article.title, page.project) {
+                let key = Self.communityArticleKey(title: article.title, project: page.project)
+                if isCommunityArticleSaved(article.title, page.project) {
+                    saved.insert(key)
+                } else {
+                    saved.remove(key)
+                }
+            }
+        }
+        if saved != savedCommunityArticleKeys {
+            savedCommunityArticleKeys = saved
+        }
+    }
+
+    private static func communityArticles(of page: WMFHomeCommunityViewModel) -> [WMFCommunityArticle] {
+        [page.featuredArticleItem].compactMap { $0 }
+            + page.topReadItems
+            + (page.onThisDayItems ?? []).flatMap(\.pages)
     }
 
     /// Opens the day's full Top read list ("More top read").
@@ -263,7 +317,7 @@ public final class WMFHomeViewModel: ObservableObject {
 
         refreshForYouModuleVisibility()
         forYouViewModel.hiddenCardKeys = hiddenCardKeys
-        forYouViewModel.onRefresh = { [weak self] in await self?.refreshForYouFeed() }
+        forYouViewModel.onRefresh = { [weak self] in await self?.refreshForYouFeed(policy: .hardRefresh) }
         forYouViewModel.onHideModule = { [weak self] in
             self?.logCardDidTapHideModule?($0.module.loggingId)
             self?.hideForYouModule($0.module)
@@ -299,6 +353,10 @@ public final class WMFHomeViewModel: ObservableObject {
             self?.logCardDidUnsave?($0)
             self?.didTapUnsaveForYouCard?($0)
         }
+        forYouViewModel.onShuffle = { [weak self] in
+            self?.logCardDidTapShuffle?($0.module.loggingId)
+            self?.didTapForYouShuffle?($0)
+        }
         
         forYouViewModel.onEmptyViewAppearance = { [weak self] in
             self?.logEmptyViewImpression?()
@@ -316,6 +374,14 @@ public final class WMFHomeViewModel: ObservableObject {
         }
         
         forYouViewModel.onUserInteraction = { [weak self] in self?.didInteractWithForYouFeed?() }
+        forYouViewModel.onShowGamesTeaser = { [weak self] teaser in
+            guard let self, teaser.cardUniqueKey != self.lastLoggedImpressionCardKey else { return }
+            self.logCardImpression?(WMFForYouModule.games.loggingId, 0)
+            self.lastLoggedImpressionCardKey = teaser.cardUniqueKey
+        }
+        if let gamesTeaser = forYouViewModel.gamesTeaser {
+            configureGamesTeaser(gamesTeaser)
+        }
         forYouViewModel.onShowCard = { [weak self] card in
             
             // checking lastLoggedImpressionCardKey prevents duplicate impression events
@@ -328,23 +394,95 @@ public final class WMFHomeViewModel: ObservableObject {
         }
     }
 
+    private func configureGamesTeaser(_ teaser: WMFForYouGamesTeaserViewModel) {
+        teaser.onPlay = { [weak self] teaser in
+            self?.logGamesCardDidTapPlay?(teaser.playLoggingElementID)
+            self?.didTapForYouGame?(teaser)
+        }
+        teaser.onShare = { [weak self] teaser in
+            self?.logGamesCardDidTapShare?()
+            self?.didShareForYouGame?(teaser)
+        }
+        teaser.onHideCard = { [weak self] teaser in
+            self?.logCardDidTapHideCard?(WMFForYouModule.games.loggingId)
+            self?.hideCard(key: teaser.cardUniqueKey)
+        }
+        teaser.onHideModule = { [weak self] _ in
+            self?.logCardDidTapHideModule?(WMFForYouModule.games.loggingId)
+            self?.hideForYouModule(.games)
+        }
+    }
+
     // MARK: - For You
+
+    /// Builds the feed from a response, with the Games card when it has arrived.
+    private func makeForYouViewModel(response: WMFForYouResponse) -> WMFForYouViewModel {
+        forYouResponse = response
+        return WMFForYouViewModel(response: response, gamesTeaser: gamesTeaserViewModel)
+    }
+
+    /// Fetches the Games card, unless the feed has today's card already. When it arrives after the
+    /// feed, the feed is built again with it, and the reader stays on their card.
+    private func loadGamesTeaserIfNeeded(project: WMFProject, now: Date = Date()) {
+        let dailyGameDate = DateFormatter.onThisDayAPIDateFormatter.string(from: now)
+        if let gamesTeaserViewModel, gamesTeaserViewModel.project == project, gamesTeaserViewModel.dailyGameDate == dailyGameDate {
+            return
+        }
+        guard dataController.isForYouGamesVisible(), gamesTeaserTask == nil else { return }
+
+        let dataController = self.dataController
+        gamesTeaserTask = Task { [weak self] in
+            let teaser = await dataController.fetchForYouGamesTeaser(project: project, date: now)
+            guard let self, !Task.isCancelled else { return }
+            self.gamesTeaserTask = nil
+            guard let teaser, self.selectedLanguage.map({ WMFProject.wikipedia($0) }) == project else { return }
+
+            let teaserViewModel = WMFForYouGamesTeaserViewModel(teaser: teaser, dataController: dataController)
+            self.gamesTeaserViewModel = teaserViewModel
+
+            guard let current = self.forYouViewModel, let response = self.forYouResponse else { return }
+            let updated = self.makeForYouViewModel(response: response)
+            updated.restorePosition(from: current)
+            self.forYouViewModel = updated
+            self.refreshSavedStates()
+            // This rebuild replaces the feed object, so a random article reload that was in
+            // progress drops its result. Check again for a cached random article.
+            self.handleForYouRandomArticleDidLoad()
+        }
+    }
+
+    /// Reads the state of today's game again, for the button of the Games card.
+    public func refreshGameState() {
+        gamesTeaserViewModel?.refreshState()
+    }
+
+    private func discardGamesTeaser() {
+        gamesTeaserTask?.cancel()
+        gamesTeaserTask = nil
+        gamesTeaserViewModel = nil
+    }
 
     public func refreshForYouModuleVisibility() {
         forYouViewModel?.moduleVisibility = WMFForYouModuleVisibility(
             basedOnInterests: dataController.forYouBasedOnInterestsIsOn(),
             becauseYouRead: dataController.forYouBecauseYouReadIsOn(),
-            continueReading: dataController.forYouContinueReadingIsOn()
+            continueReading: dataController.forYouContinueReadingIsOn(),
+            random: dataController.isForYouRandomVisible(),
+            games: dataController.isForYouGamesVisible()
         )
     }
 
 
+    /// Asks the coordinator again about every article of both feeds, for example when the screen
+    /// comes back.
     public func refreshSavedStates() {
+        refreshCommunitySavedStates()
         refreshSavedStates(where: { _ in true })
     }
 
+    /// Asks the coordinator again about the For You cards that `matches` selects. For Community
+    /// articles, use `refreshCommunitySavedStates(where:)`.
     public func refreshSavedStates(where matches: (WMFForYouArticleCardViewModel) -> Bool) {
-        refreshCommunitySavedStates()
         guard let isArticleSaved else { return }
         forYouViewModel?.pages.forEach { page in
             for card in page.articleViewModels where matches(card) {
@@ -361,6 +499,12 @@ public final class WMFHomeViewModel: ObservableObject {
             dataController.setForYouBecauseYouReadIsOn(false)
         case .continueReading:
             dataController.setForYouContinueReadingIsOn(false)
+        case .random:
+            // Only for today: the module comes back with tomorrow's article. The settings switch
+            // turns it off for good.
+            dataController.hideForYouRandomForToday()
+        case .games:
+            dataController.setForYouGamesIsOn(false)
         }
         withAnimation {
             refreshForYouModuleVisibility()
@@ -371,7 +515,9 @@ public final class WMFHomeViewModel: ObservableObject {
         hideCard(key: card.cardUniqueKey)
     }
 
-    public func refreshForYouFeed(minimumIndicatorDuration: TimeInterval = 1) async {
+    /// - Parameter policy: `.hardRefresh` for pull to refresh, which gives the Random article module
+    ///   a new article. `.rebuild` for a rebuild the reader did not ask for, which keeps it.
+    public func refreshForYouFeed(policy: WMFForYouFetchPolicy, minimumIndicatorDuration: TimeInterval = 1) async {
         guard let language = selectedLanguage else { return }
         let project = WMFProject.wikipedia(language)
 
@@ -380,8 +526,9 @@ public final class WMFHomeViewModel: ObservableObject {
         let start = Date()
 
         do {
-            let response = try await dataController.fetchForYou(project: project, forceFetch: true)
-            self.forYouViewModel = WMFForYouViewModel(response: response)
+            loadGamesTeaserIfNeeded(project: project)
+            let response = try await dataController.fetchForYou(project: project, policy: policy)
+            self.forYouViewModel = makeForYouViewModel(response: response)
             self.forYouFeedError = nil
             self.refreshSavedStates()
         } catch {
@@ -409,7 +556,10 @@ public final class WMFHomeViewModel: ObservableObject {
     // MARK: - Daily refresh
 
     public func refreshFeedsIfDayChanged(now: Date = Date()) {
-        guard let feedDay, !Calendar.current.isDate(feedDay, inSameDayAs: now) else { return }
+        guard let feedDay, !Calendar.current.isDate(feedDay, inSameDayAs: now) else {
+            loadCommunityTodayIfBehind(now: now)
+            return
+        }
 
         discardLoadedFeeds()
         loadCurrentTabFeedIfNeeded()
@@ -422,7 +572,9 @@ public final class WMFHomeViewModel: ObservableObject {
         forYouLoadTask = nil
         isLoadingForYou = false
         forYouViewModel = nil
+        forYouResponse = nil
         forYouFeedError = nil
+        discardGamesTeaser()
 
         communityLoadTask?.cancel()
         communityLoadTask = nil
@@ -430,6 +582,7 @@ public final class WMFHomeViewModel: ObservableObject {
         cancelCommunityPreviousPageLoad()
         communityPages = []
         communityFeedError = nil
+        communityTodayError = nil
     }
 
     private func cancelCommunityPreviousPageLoad() {
@@ -450,12 +603,13 @@ public final class WMFHomeViewModel: ObservableObject {
             return
         }
         let project = WMFProject.wikipedia(language)
+        loadGamesTeaserIfNeeded(project: project)
         forYouLoadTask = Task { [weak self] in
             guard let self else { return }
             do {
                 let response = try await self.dataController.fetchForYou(project: project)
                 guard !Task.isCancelled else { return }
-                self.forYouViewModel = WMFForYouViewModel(response: response)
+                self.forYouViewModel = self.makeForYouViewModel(response: response)
                 self.refreshSavedStates()
             } catch {
                 guard !Task.isCancelled else { return }
@@ -467,51 +621,134 @@ public final class WMFHomeViewModel: ObservableObject {
 
     // MARK: - Community
 
+    /// The retry of the today-error note. One retry runs at a time.
+    public func retryCommunityToday() {
+        guard !isRetryingCommunityToday else { return }
+        isRetryingCommunityToday = true
+        Task { [weak self] in
+            guard let self else { return }
+            await self.refreshCommunityFeed()
+            self.isRetryingCommunityToday = false
+        }
+    }
+
     /// Pull to refresh. The feed starts over at today: the older days it had loaded are dropped.
     /// A failure keeps the feed that is on screen.
     public func refreshCommunityFeed() async {
         guard let language = selectedLanguage else { return }
-        let project = WMFProject.wikipedia(language)
-        do {
-            let response = try await dataController.fetchCommunity(project: project, forceFetch: true)
-            guard selectedLanguage?.id == language.id else { return }
-            // Only now does the old feed end. A day still loading for it, including one the reader
-            // asked for during the refresh, must not be appended to the new feed. If the refresh
-            // fails, that day still belongs to the feed on screen, so it is left to finish.
-            cancelCommunityPreviousPageLoad()
-            self.communityPages = [WMFHomeCommunityViewModel(response: response, project: project)]
-            self.communityFeedError = nil
-            loadEarlierDayIfTodayIsEmpty()
-        } catch {
-            guard selectedLanguage?.id == language.id else { return }
-            if communityPages.isEmpty {
-                self.communityFeedError = error
-            }
-        }
+        await loadCommunityToday(project: WMFProject.wikipedia(language), now: Date(), forceFetch: true)
     }
 
-    public func loadCommunityFeedIfNeeded() {
+    /// Opens the feed. A page stored on an earlier launch shows first, with its own date, so the
+    /// feed has content before any network answer, also offline. Today then replaces it.
+    public func loadCommunityFeedIfNeeded(now: Date = Date()) {
         guard makeEmbeddedCommunityViewController == nil else { return }
         guard communityPages.isEmpty, !isLoadingCommunity else { return }
         guard let language = selectedLanguage else { return }
         let project = WMFProject.wikipedia(language)
         isLoadingCommunity = true
         communityFeedError = nil
+        communityTodayError = nil
         refreshCommunityModuleVisibility()
         hiddenCardKeys = Set(dataController.hiddenCardKeys())
         communityLoadTask = Task { [weak self] in
             guard let self else { return }
-            do {
-                let response = try await self.dataController.fetchCommunity(project: project)
-                guard !Task.isCancelled else { return }
-                self.communityPages = [WMFHomeCommunityViewModel(response: response, project: project)]
-            } catch {
-                guard !Task.isCancelled else { return }
-                self.communityFeedError = error
+            // A stored page that cannot be read is the same as none: today loads as on a first launch.
+            if let stored = try? await self.dataController.lastStoredCommunity(project: project),
+               !Task.isCancelled, self.communityPages.isEmpty {
+                self.setCommunityFirstPage(stored, project: project, now: now)
             }
+            guard !Task.isCancelled else { return }
+            await self.loadCommunityToday(project: project, now: now, forceFetch: false)
+            guard !Task.isCancelled else { return }
             self.isLoadingCommunity = false
-            self.loadEarlierDayIfTodayIsEmpty()
         }
+    }
+
+    /// Loads today when the feed shows an earlier day, for example a stored page after a failed
+    /// load. Called when the app comes back to the foreground on the same day.
+    private func loadCommunityTodayIfBehind(now: Date) {
+        guard makeEmbeddedCommunityViewController == nil,
+              !isLoadingCommunity,
+              let first = communityPages.first,
+              first.day < WMFFeedDay.today(now: now),
+              let language = selectedLanguage else { return }
+        let project = WMFProject.wikipedia(language)
+        isLoadingCommunity = true
+        communityLoadTask = Task { [weak self] in
+            guard let self else { return }
+            await self.loadCommunityToday(project: project, now: now, forceFetch: false)
+            guard !Task.isCancelled else { return }
+            self.isLoadingCommunity = false
+        }
+    }
+
+    /// Fetches today and puts it at the top of the feed. Yesterday is fetched at the same time:
+    /// a small wiki often has nothing yet for today, and then the feed shows yesterday without a
+    /// second wait. The fetch of yesterday also serves the first "See past" tap.
+    private func loadCommunityToday(project: WMFProject, now: Date, forceFetch: Bool) async {
+        let today = WMFFeedDay.today(now: now)
+        let dataController = self.dataController
+        async let todayResponse = dataController.fetchCommunity(project: project, day: today, forceFetch: forceFetch)
+        // Not an `async let`: this function would then wait for yesterday also when it does not
+        // use it. The request runs on, so its answer still serves the first "See past" tap.
+        let yesterdayTask = Task { try? await dataController.fetchCommunity(project: project, day: today.adding(days: -1)) }
+
+        do {
+            let response = try await todayResponse
+            guard !Task.isCancelled, isCurrentCommunityProject(project) else { return }
+            setCommunityFirstPage(response, project: project, now: now)
+            communityFeedError = nil
+            communityTodayError = nil
+
+            guard let first = communityPages.first, !hasCommunityContent(first), !isCommunityFeedEmpty else { return }
+            let yesterday = await yesterdayTask.value
+            guard !Task.isCancelled, isCurrentCommunityProject(project) else { return }
+            if let yesterday, let page = appendCommunityPageIfNext(yesterday, project: project) {
+                if !hasCommunityContent(page) {
+                    loadCommunityPreviousPage()
+                }
+                return
+            }
+            // Another load (a "See past" tap, a refresh) added yesterday during the wait. It goes
+            // on from there, so this load adds nothing more.
+            guard communityPages.count == 1, communityPages.first?.day == today else { return }
+            loadCommunityPreviousPage()
+        } catch {
+            guard !Task.isCancelled, isCurrentCommunityProject(project) else { return }
+            if communityPages.isEmpty {
+                communityFeedError = error
+            } else if let first = communityPages.first, first.day < today {
+                // A failed pull to refresh over today's feed says nothing, as before. Only an
+                // earlier day on screen needs the note: the reader may not know it is not today.
+                communityTodayError = error
+            }
+        }
+    }
+
+    /// Replaces the whole feed with one day. This is the only place that sets `feedDay` for
+    /// Community, and it stops a "See past" load of the feed it replaces.
+    private func setCommunityFirstPage(_ response: WMFCommunityResponse, project: WMFProject, now: Date) {
+        cancelCommunityPreviousPageLoad()
+        communityPages = [WMFHomeCommunityViewModel(response: response, project: project, now: now)]
+        feedDay = now
+    }
+
+    /// Appends a day only when it is the day before the oldest day of the feed, in the same wiki.
+    /// A day fetched for a feed that a refresh or a language change has replaced fails this
+    /// check and is dropped, so a late answer cannot land in the wrong place.
+    @discardableResult
+    private func appendCommunityPageIfNext(_ response: WMFCommunityResponse, project: WMFProject) -> WMFHomeCommunityViewModel? {
+        guard let oldest = communityPages.last,
+              oldest.project == project,
+              response.day == oldest.day.adding(days: -1) else { return nil }
+        let page = WMFHomeCommunityViewModel(response: response, project: project)
+        communityPages.append(page)
+        return page
+    }
+
+    private func isCurrentCommunityProject(_ project: WMFProject) -> Bool {
+        selectedLanguage.map { WMFProject.wikipedia($0) } == project
     }
 
     /// True when the native feed has loaded but every module is turned off in settings. The tab then
@@ -575,17 +812,10 @@ public final class WMFHomeViewModel: ObservableObject {
         !page.visibleModules(visibility: communityModuleVisibility, hiddenCardKeys: []).isEmpty
     }
 
-    /// Today often has nothing in a small wiki until its editors fill the day in. The feed then
-    /// goes back to the latest day that has content instead of showing only a date.
-    private func loadEarlierDayIfTodayIsEmpty() {
-        guard let today = communityPages.first, communityPages.count == 1,
-              !hasCommunityContent(today), !isCommunityFeedEmpty else { return }
-        loadCommunityPreviousPage()
-    }
-
     public func loadCommunityPreviousPage() {
-        guard !isLoadingCommunityPreviousPage, !communityPages.isEmpty else { return }
-        guard let language = selectedLanguage else { return }
+        guard !isLoadingCommunityPreviousPage,
+              let oldest = communityPages.last,
+              let language = selectedLanguage else { return }
         let project = WMFProject.wikipedia(language)
         isLoadingCommunityPreviousPage = true
         communityPreviousPageError = nil
@@ -596,16 +826,16 @@ public final class WMFHomeViewModel: ObservableObject {
                 // some of them) adds nothing to the feed, so the tap would seem to do nothing.
                 // Such days are skipped, up to a limit, so a wiki with no feed content cannot
                 // start an endless run of requests.
+                var day = oldest.day.adding(days: -1)
                 var emptyDaysSkipped = 0
                 while true {
-                    let response = try await self.dataController.fetchCommunityPreviousPage(project: project)
+                    let response = try await self.dataController.fetchCommunity(project: project, day: day)
                     guard !Task.isCancelled else { return }
-                    let page = WMFHomeCommunityViewModel(response: response, project: project)
-                    if !self.communityPages.contains(where: { $0.id == page.id }) {
-                        self.communityPages.append(page)
-                    }
-                    guard !self.hasCommunityContent(page), emptyDaysSkipped < Self.maxEmptyCommunityDaysSkipped else { break }
+                    guard let page = self.appendCommunityPageIfNext(response, project: project),
+                          !self.hasCommunityContent(page),
+                          emptyDaysSkipped < Self.maxEmptyCommunityDaysSkipped else { break }
                     emptyDaysSkipped += 1
+                    day = day.adding(days: -1)
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -629,6 +859,7 @@ public final class WMFHomeViewModel: ObservableObject {
         NotificationCenter.default.addObserver(self, selector: #selector(handleCoreDataStoreSetup), name: WMFNSNotification.coreDataStoreSetup, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouVisibilityChange), name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouInterestsDidChange), name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleForYouRandomArticleDidLoad), name: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
     }
 
     // MARK: - Notification handlers
@@ -642,12 +873,51 @@ public final class WMFHomeViewModel: ObservableObject {
     }
 
     @objc private func handleForYouVisibilityChange() {
+        let randomWasVisible = forYouViewModel?.moduleVisibility.random ?? false
         refreshForYouModuleVisibility()
+
+        // The data controller does not fetch a random article while the module is off. When the
+        // reader turns it on, the feed on screen has none, so load it again: the other modules
+        // come from today's cache. Only that change reloads: hiding another module must not
+        // reload a feed whose random fetch failed.
+        if let forYouViewModel, !randomWasVisible, forYouViewModel.moduleVisibility.random, !forYouViewModel.hasRandomArticle {
+            self.forYouViewModel = nil
+            loadForYouFeedIfNeeded()
+            return
+        }
+
+        // The Games card is not fetched while the module is off, so fetch it when the reader turns
+        // the module on.
+        if forYouViewModel?.gamesTeaser == nil, dataController.isForYouGamesVisible(), let language = selectedLanguage {
+            loadGamesTeaserIfNeeded(project: WMFProject.wikipedia(language))
+        }
+    }
+
+    /// The feed on screen came from today's cache before the random article was there. Now the
+    /// article is cached, so the feed is built again with it: the other modules come from the
+    /// same cache, and the reader stays on the card they are on.
+    @objc private func handleForYouRandomArticleDidLoad() {
+        guard let language = selectedLanguage,
+              let current = forYouViewModel, current.moduleVisibility.random, !current.hasRandomArticle else { return }
+        let project = WMFProject.wikipedia(language)
+
+        randomArticleReloadTask?.cancel()
+        randomArticleReloadTask = Task { [weak self] in
+            guard let self, let response = try? await self.dataController.fetchForYou(project: project) else { return }
+            // The reader may have changed the language or refreshed the feed during the wait.
+            guard !Task.isCancelled, response.randomArticle != nil,
+                  self.forYouViewModel === current, self.selectedLanguage == language else { return }
+            let updated = self.makeForYouViewModel(response: response)
+            updated.restorePosition(from: current)
+            self.forYouViewModel = updated
+            self.refreshSavedStates()
+        }
     }
 
     @objc private func handleForYouInterestsDidChange() {
         forYouViewModel = nil
-        Task { await refreshForYouFeed() }
+        // New interests change the personalized modules, not the article of the day.
+        Task { await refreshForYouFeed(policy: .rebuild) }
     }
 
     // MARK: - Helpers

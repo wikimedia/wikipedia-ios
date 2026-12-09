@@ -5,7 +5,6 @@ public struct WMFWhichCameFirstView: View {
 
     @ObservedObject var viewModel: WMFWhichCameFirstViewModel
     @ObservedObject var appEnvironment = WMFAppEnvironment.current
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var theme: WMFTheme { appEnvironment.theme }
 
@@ -87,7 +86,7 @@ public struct WMFWhichCameFirstView: View {
                     if viewModel.showTitle {
                         Text(viewModel.localizedStrings.title)
                             .minimumScaleFactor(0.3)
-                            .font(horizontalSizeClass == .regular ? Font.custom("Georgia", size: 44) : Font(WMFFont.for(.georgiaTitle1)))
+                            .font(Font(WMFFont.for(.georgiaTitle1)))
                             .foregroundColor(Color(uiColor: theme.baseBackground))
                             .multilineTextAlignment(.center)
                             .layoutPriority(1)
@@ -129,7 +128,6 @@ public struct WMFWhichCameFirstView: View {
                     
                     footerArea
                 }
-                .frame(maxWidth: horizontalSizeClass == .regular ? 750 : .infinity)
                 .padding(.top, viewModel.cardViewModelA?.isRevealed == true ? -96 : -16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Color(uiColor: theme.midBackground))
@@ -164,12 +162,12 @@ public struct WMFWhichCameFirstView: View {
 
                         Text(viewModel.localizedStrings.submitButton)
                             .minimumScaleFactor(0.2)
-                            .font(Font(WMFFont.for(horizontalSizeClass == .regular ? .semiboldHeadline : .semiboldSubheadline)))
+                            .font(Font(WMFFont.for(.semiboldSubheadline)))
                             .multilineTextAlignment(.center)
 
                         if let image = WMFSFSymbolIcon.for(
                             symbol: .chevronForward,
-                            font: horizontalSizeClass == .regular ? .semiboldHeadline : .semiboldSubheadline,
+                            font: .semiboldSubheadline,
                             compatibleWith: .wmfCappedForSFSymbols
                         ) {
                             Image(uiImage: image)
@@ -199,12 +197,12 @@ public struct WMFWhichCameFirstView: View {
                             : viewModel.localizedStrings.nextButton
                         )
                         .minimumScaleFactor(0.2)
-                        .font(Font(WMFFont.for(horizontalSizeClass == .regular ? .semiboldHeadline : .semiboldSubheadline)))
+                        .font(Font(WMFFont.for(.semiboldSubheadline)))
                         .multilineTextAlignment(.center)
 
                         if let image = WMFSFSymbolIcon.for(
                             symbol: .chevronForward,
-                            font: horizontalSizeClass == .regular ? .semiboldHeadline : .semiboldSubheadline,
+                            font: .semiboldSubheadline,
                             compatibleWith: .wmfCappedForSFSymbols
                         ) {
                             Image(uiImage: image)
@@ -296,11 +294,9 @@ private struct ProgressDotsView: View {
 
     @ScaledMetric(relativeTo: .title3) private var scaledDotSize: CGFloat = 20
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var dotSize: CGFloat {
-        let size = dynamicTypeSize <= .xLarge ? scaledDotSize : scaledDotSize(for: .xLarge)
-        return horizontalSizeClass == .regular ? size * 1.5 : size
+        dynamicTypeSize <= .xLarge ? scaledDotSize : scaledDotSize(for: .xLarge)
     }
 
     private func scaledDotSize(for size: DynamicTypeSize) -> CGFloat {
@@ -309,7 +305,7 @@ private struct ProgressDotsView: View {
     }
 
     var body: some View {
-        HStack(spacing: horizontalSizeClass == .regular ? 12 : 8) {
+        HStack(spacing: 8) {
             ForEach(Array(progressResults.enumerated()), id: \.offset) { index, result in
                 ZStack {
                     if let result = result {

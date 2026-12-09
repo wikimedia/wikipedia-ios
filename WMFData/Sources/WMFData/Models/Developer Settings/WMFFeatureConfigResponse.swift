@@ -132,13 +132,14 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             self.yir = yir
         }
 
-        // Older apps read `yir`, which is now empty, so they do not show an incomplete 2026 Year
-        // in Review. This app reads only `yirv2`.
+        // Each key belongs to a group of app versions. Apps up to 2026.11.24 read `yir` or `yirv2`,
+        // and cannot read `iosv1.yirMinAppVersion`. This app reads only `yirv3`, so the remote
+        // config can turn off Year in Review for the older apps and keep it for this one.
         enum CodingKeys: String, CodingKey {
-            case yir = "yirv2"
+            case yir = "yirv3"
         }
 
-        // A config without `yirv2`, such as the test wiki config, must still decode, because the
+        // A config without `yirv3`, such as the test wiki config, must still decode, because the
         // other features read the same response.
         public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -156,6 +157,63 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
         /// The share of readers in the Discover experiment's control group, 0 to 100. Nil keeps
         /// the app default.
         public let discoverExperimentControlPercentage: Int?
+        /// Lets new readers into the donation reminder experiment. Nil keeps new readers out.
+        /// Readers who are already in the experiment continue.
+        public let donationReminderExperimentEnabled: Bool?
+        /// The lowest build number (CFBundleVersion) of the App Store app that shows Year in Review.
+        /// Android reads the same key from `androidv1`.
+        public let yirMinAppVersion: Int?
+        /// The settings of the semantic search interleaved experiment. Nil keeps the experiment off.
+        public let semanticSearchInterleaved: SemanticSearchInterleaved?
+
+        /// A key that the config does not have gets the value that keeps the experiment off or the
+        /// number that the app used before the remote config.
+        public struct SemanticSearchInterleaved: Codable, Sendable, Equatable {
+            /// The kill switch. Off returns every reader to lexical search and keeps their arm.
+            public let enabled: Bool
+            /// The language codes of the wikis that take part.
+            public let languages: [String]
+            /// How many results the list shows. Each request asks for the same number.
+            public let listLength: Int
+            /// How long the search waits after the last keystroke, for readers who see the interleaved list.
+            public let debounceMillis: Int
+            /// How long the semantic request can take before the reader gets the lexical list.
+            public let timeoutMillis: Int
+            /// The share of installs in the experiment, 0 to 1. It only goes up.
+            public let enrollmentPercentage: Double
+            /// The version of these settings. The events report it. 0 means the app defaults.
+            public let generation: Int
+
+            public init(
+                enabled: Bool = false,
+                languages: [String] = [],
+                listLength: Int = 10,
+                debounceMillis: Int = 500,
+                timeoutMillis: Int = 5000,
+                enrollmentPercentage: Double = 0,
+                generation: Int = 0
+            ) {
+                self.enabled = enabled
+                self.languages = languages
+                self.listLength = listLength
+                self.debounceMillis = debounceMillis
+                self.timeoutMillis = timeoutMillis
+                self.enrollmentPercentage = enrollmentPercentage
+                self.generation = generation
+            }
+
+            public init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                let defaults = SemanticSearchInterleaved()
+                enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? defaults.enabled
+                languages = try container.decodeIfPresent([String].self, forKey: .languages) ?? defaults.languages
+                listLength = try container.decodeIfPresent(Int.self, forKey: .listLength) ?? defaults.listLength
+                debounceMillis = try container.decodeIfPresent(Int.self, forKey: .debounceMillis) ?? defaults.debounceMillis
+                timeoutMillis = try container.decodeIfPresent(Int.self, forKey: .timeoutMillis) ?? defaults.timeoutMillis
+                enrollmentPercentage = try container.decodeIfPresent(Double.self, forKey: .enrollmentPercentage) ?? defaults.enrollmentPercentage
+                generation = try container.decodeIfPresent(Int.self, forKey: .generation) ?? defaults.generation
+            }
+        }
         
         public struct HCaptcha: Codable, Sendable {
             public let baseURL: String
@@ -169,13 +227,26 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             public let editApiKey: String?
         }
 
-        public init(hCaptcha: HCaptcha?, visualEditorEnabled: Bool? = nil, semanticSearchLanguages: [String] = [], semanticSearchEnabled: Bool? = nil, discoverExperimentEnabled: Bool? = nil, discoverExperimentControlPercentage: Int? = nil) {
+        public init(
+            hCaptcha: HCaptcha?,
+            visualEditorEnabled: Bool? = nil,
+            semanticSearchLanguages: [String] = [],
+            semanticSearchEnabled: Bool? = nil,
+            discoverExperimentEnabled: Bool? = nil,
+            discoverExperimentControlPercentage: Int? = nil,
+            donationReminderExperimentEnabled: Bool? = nil,
+            yirMinAppVersion: Int? = nil,
+            semanticSearchInterleaved: SemanticSearchInterleaved? = nil
+        ) {
             self.hCaptcha = hCaptcha
             self.visualEditorEnabled = visualEditorEnabled
             self.semanticSearchLanguages = semanticSearchLanguages
             self.semanticSearchEnabled = semanticSearchEnabled
             self.discoverExperimentEnabled = discoverExperimentEnabled
             self.discoverExperimentControlPercentage = discoverExperimentControlPercentage
+            self.donationReminderExperimentEnabled = donationReminderExperimentEnabled
+            self.yirMinAppVersion = yirMinAppVersion
+            self.semanticSearchInterleaved = semanticSearchInterleaved
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -185,6 +256,9 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             case semanticSearchEnabled = "semanticSearchEnabledv2"
             case discoverExperimentEnabled
             case discoverExperimentControlPercentage
+            case donationReminderExperimentEnabled
+            case yirMinAppVersion
+            case semanticSearchInterleaved = "semanticSearchv3"
         }
 
         public init(from decoder: Decoder) throws {
@@ -195,6 +269,10 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             semanticSearchEnabled = try container.decodeIfPresent(Bool.self, forKey: .semanticSearchEnabled)
             discoverExperimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .discoverExperimentEnabled)
             discoverExperimentControlPercentage = try container.decodeIfPresent(Int.self, forKey: .discoverExperimentControlPercentage)
+            donationReminderExperimentEnabled = try container.decodeIfPresent(Bool.self, forKey: .donationReminderExperimentEnabled)
+            yirMinAppVersion = try container.decodeIfPresent(Int.self, forKey: .yirMinAppVersion)
+            // A wrong type in this object must not break the other settings. It only keeps the experiment off.
+            semanticSearchInterleaved = try? container.decodeIfPresent(SemanticSearchInterleaved.self, forKey: .semanticSearchInterleaved)
         }
     }
     

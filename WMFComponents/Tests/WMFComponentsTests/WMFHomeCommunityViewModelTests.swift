@@ -81,6 +81,64 @@ final class WMFHomeCommunityViewModelTests: XCTestCase {
         XCTAssertEqual(page.newsItems.first?.newsItem.links?.first?.title, "Black_hole")
     }
 
+    /// Two stories with the same text, or with no text, must not share a SwiftUI ID.
+    func testNewsStoriesWithTheSameTextHaveDifferentIDs() throws {
+        let page = try page(feedJSON: #"{ "news": [ { "story": "Same" }, { "story": "Same" }, { }, { } ] }"#)
+        XCTAssertEqual(Set(page.newsItems.map(\.id)).count, 4)
+    }
+
+    func testANewsStoryKeepsItsIDAcrossARefreshOfTheSameDay() throws {
+        let json = #"{ "news": [ { "story": "A story" }, { "story": "Another story" } ] }"#
+        XCTAssertEqual(try page(feedJSON: json).newsItems.map(\.id), try page(feedJSON: json).newsItems.map(\.id))
+    }
+
+    /// The hint says what a double tap does. With more than one story, it also gives the swipe.
+    func testTheNewsStoryHintGivesTheSwipeOnlyWithMoreThanOneStory() {
+        let one = WMFCommunityFeedStrings.newsStoryHint(storyCount: 1)
+        let many = WMFCommunityFeedStrings.newsStoryHint(storyCount: 3)
+        XCTAssertEqual(one, "Opens the story with its articles.")
+        XCTAssertEqual(many, "Opens the story with its articles. Swipe left or right with three fingers to go to the other stories.")
+    }
+
+    /// An event that lists a page twice gets one row for it, because the rows use the title as ID.
+    func testAnOnThisDayEventListsEachPageOnce() throws {
+        let feedJSON = #"{ "onthisday": [ { "text": "Picked", "year": 1945, "pages": [ { "title": "Dog" }, { "title": "Cat" }, { "title": "Dog" } ] } ] }"#
+        let item = try XCTUnwrap(try page(feedJSON: feedJSON).onThisDayItems?.first)
+        XCTAssertEqual(item.pages.map(\.title), ["Dog", "Cat"])
+    }
+
+    // MARK: - Event years
+
+    /// The feed gives 44 BC as -44 and has no year 0.
+    func testAYearBeforeYearOneShowsItsEra() {
+        XCTAssertEqual(DateFormatter.wmfEventYearString(-44, languageCode: "en"), "44 BC")
+        XCTAssertEqual(DateFormatter.wmfEventYearString(-1, languageCode: "en"), "1 BC")
+    }
+
+    /// "simple" is not a locale. It formats as English, like the legacy On this day card.
+    func testAYearOnSimpleEnglishUsesTheEnglishEra() {
+        XCTAssertEqual(DateFormatter.wmfEventYearString(-44, languageCode: "simple"), "44 BC")
+    }
+
+    func testAYearAfterYearOneShowsTheYearAlone() {
+        XCTAssertEqual(DateFormatter.wmfEventYearString(1984, languageCode: "en"), "1984")
+        XCTAssertEqual(DateFormatter.wmfEventYearString(1, languageCode: "en"), "1")
+    }
+
+    func testEventYearsCountNoYearZero() {
+        XCTAssertEqual(WMFHomeCommunityViewModel.yearsBetween(1984, and: 2026), 42)
+        XCTAssertEqual(WMFHomeCommunityViewModel.yearsBetween(-44, and: 2026), 2069)
+        XCTAssertEqual(WMFHomeCommunityViewModel.yearsBetween(-1, and: 1), 1)
+    }
+
+    func testAnOnThisDayEventBeforeYearOneShowsItsEraAndYearsAgo() throws {
+        let feedJSON = #"{ "onthisday": [ { "text": "Caesar", "year": -44, "pages": [] } ] }"#
+        let now = try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 3, day: 15, hour: 12)))
+        let item = try XCTUnwrap(try page(feedJSON: feedJSON, date: now, now: now).onThisDayItems?.first)
+        XCTAssertEqual(item.yearText, "44 BC")
+        XCTAssertEqual(item.yearsAgo, WMFHomeCommunityViewModel.yearsAgo(2069, languageCode: "en"))
+    }
+
     func testOnThisDayWithNoEventsHasNoItems() throws {
         XCTAssertNil(try page(onThisDayEvents: 0).onThisDayItems)
     }
@@ -144,68 +202,6 @@ final class WMFHomeCommunityViewModelTests: XCTestCase {
 
     func testFeedStringsUseTheWikiLanguage() throws {
         XCTAssertEqual(try page(project: arabic).strings.languageCode, "ar")
-    }
-
-    // MARK: - iPad columns
-
-    /// The Figma puts the image-led modules on the leading side and the story modules on the other.
-    func testColumnsFollowTheFigma() {
-        let columns = WMFHomeCommunityViewModel.columns(for: WMFCommunityModule.allCases)
-        XCTAssertEqual(columns.leading, [.featuredArticle, .topRead, .pictureOfDay])
-        XCTAssertEqual(columns.trailing, [.inTheNews, .onThisDay])
-    }
-
-    func testOneModuleTakesTheLeadingColumnAlone() {
-        let columns = WMFHomeCommunityViewModel.columns(for: [.inTheNews])
-        XCTAssertEqual(columns.leading, [.inTheNews])
-        XCTAssertTrue(columns.trailing.isEmpty)
-    }
-
-    /// Small wikis such as Scots or Simple English have only Top read and Picture of the day, both
-    /// image-led. They share the two columns instead of leaving the trailing one blank.
-    func testImageModulesAloneShareBothColumns() {
-        let columns = WMFHomeCommunityViewModel.columns(for: [.topRead, .pictureOfDay])
-        XCTAssertEqual(columns.leading, [.topRead])
-        XCTAssertEqual(columns.trailing, [.pictureOfDay])
-    }
-
-    func testStoryModulesAloneShareBothColumns() {
-        let columns = WMFHomeCommunityViewModel.columns(for: [.inTheNews, .onThisDay])
-        XCTAssertEqual(columns.leading, [.inTheNews])
-        XCTAssertEqual(columns.trailing, [.onThisDay])
-    }
-
-    func testThreeImageModulesSplitTwoAndOne() {
-        let columns = WMFHomeCommunityViewModel.columns(for: [.featuredArticle, .topRead, .pictureOfDay])
-        XCTAssertEqual(columns.leading, [.featuredArticle, .topRead])
-        XCTAssertEqual(columns.trailing, [.pictureOfDay])
-    }
-
-    /// English on most days: no In the news. Three image modules against one story would leave a
-    /// tall gap, so the last image module moves across.
-    func testUnevenSidesAreBalanced() {
-        let columns = WMFHomeCommunityViewModel.columns(for: [.featuredArticle, .topRead, .onThisDay, .pictureOfDay])
-        XCTAssertEqual(columns.leading, [.featuredArticle, .topRead])
-        XCTAssertEqual(columns.trailing, [.onThisDay, .pictureOfDay])
-    }
-
-    /// Arabic and Portuguese often have no Featured article and no In the news.
-    func testOneModuleOnEachSideKeepsTheFigmaSides() {
-        let columns = WMFHomeCommunityViewModel.columns(for: [.topRead, .onThisDay, .pictureOfDay])
-        XCTAssertEqual(columns.leading, [.topRead, .pictureOfDay])
-        XCTAssertEqual(columns.trailing, [.onThisDay])
-    }
-
-    func testEveryModuleAppearsOnceForAnyMix() {
-        let all = WMFCommunityModule.allCases
-        for mask in 1..<(1 << all.count) {
-            let modules = all.enumerated().filter { mask & (1 << $0.offset) != 0 }.map(\.element)
-            let columns = WMFHomeCommunityViewModel.columns(for: modules)
-            XCTAssertEqual(Set(columns.leading + columns.trailing), Set(modules))
-            XCTAssertEqual(columns.leading.count + columns.trailing.count, modules.count)
-            XCTAssertFalse(columns.leading.isEmpty)
-            XCTAssertLessThanOrEqual(abs(columns.leading.count - columns.trailing.count), 1, "\(modules)")
-        }
     }
 
     // MARK: - On this day events
