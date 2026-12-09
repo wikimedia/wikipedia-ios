@@ -122,6 +122,9 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     typealias ThumbnailProvider = @MainActor @Sendable (URL) async -> UIImage?
     public typealias AttributionProvider = @Sendable (WMFProject, String) async throws -> WMFSemanticSearchAttribution
     public typealias InfoAction = @MainActor @Sendable () -> Void
+    /// The page summary of the card of a lexical result answered with an extract. The values are the result,
+    /// its index in the list and the extract.
+    public typealias SummaryExtractLoadedAction = @MainActor @Sendable (SearchResult, Int, String) -> Void
 
     /// How the list draws its results. The semantic search interleaved treatment uses its own rows.
     public enum RowStyle: Equatable, Sendable {
@@ -163,6 +166,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     private let saveOrUnsaveAction: SaveAction
     private let shareAction: ShareAction
     private let ratingAction: RatingAction
+    private let summaryExtractLoadedAction: SummaryExtractLoadedAction
     private let summaryProvider: SummaryProvider
     private let attributionProvider: AttributionProvider
     private let interleavedInfoAction: InfoAction?
@@ -179,6 +183,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         saveOrUnsaveAction: @escaping SaveAction,
         shareAction: @escaping ShareAction,
         ratingAction: @escaping RatingAction = { _, _, _ in true },
+        summaryExtractLoadedAction: @escaping SummaryExtractLoadedAction = { _, _, _ in },
         summaryProvider: SummaryProvider? = nil,
         attributionProvider: AttributionProvider? = nil,
         interleavedInfoAction: InfoAction? = nil
@@ -194,6 +199,7 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         self.saveOrUnsaveAction = saveOrUnsaveAction
         self.shareAction = shareAction
         self.ratingAction = ratingAction
+        self.summaryExtractLoadedAction = summaryExtractLoadedAction
         self.interleavedInfoAction = interleavedInfoAction
         self.summaryProvider = summaryProvider ?? { project, title in
             try await WMFArticleSummaryDataController.shared.fetchArticleSummary(project: project, title: title)
@@ -396,6 +402,21 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         return makeInterleavedRowViewModel(for: result)
     }
 
+    /// Where the page summary of the card of a lexical result is. The events of the interleaved list report it.
+    public enum SummaryExtractState: Equatable, Sendable {
+        case loading
+        /// The summary answered. The extract is nil when the summary has none or failed.
+        case loaded(String?)
+    }
+
+    /// The state of the page summary of the card of `result` in the interleaved list.
+    public func summaryExtractState(for result: SearchResult) -> SummaryExtractState {
+        guard let rowViewModel = interleavedRowViewModels[result.id], rowViewModel.hasLoadedSummaryExtract else {
+            return .loading
+        }
+        return .loaded(rowViewModel.summaryExtract)
+    }
+
     private func makeInterleavedRowViewModels(for results: [SearchResult]) -> [String: WMFSearchResultInterleavedRowViewModel] {
         Dictionary(results.map { ($0.id, makeInterleavedRowViewModel(for: $0)) }, uniquingKeysWith: { first, _ in first })
     }
@@ -410,7 +431,17 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             thumbnailProvider: { [weak self] url in await self?.loadImage(url: url) },
             ratingAction: { [weak self] result, rating in
                 self?.rate(result, rating) ?? false
+            },
+            summaryExtractLoadedAction: { [weak self] result, extract in
+                self?.didLoadSummaryExtract(extract, for: result)
             })
+    }
+
+    /// Passes the extract on, one time for each card of a list. A card of a list that is not on screen
+    /// any more passes nothing.
+    private func didLoadSummaryExtract(_ extract: String, for result: SearchResult) {
+        guard interleavedRowViewModels[result.id]?.hasLoadedSummaryExtract == true, let index = index(of: result) else { return }
+        summaryExtractLoadedAction(result, index, extract)
     }
 
     /// Passes the answer on and thanks the reader. Returns false, with no thanks, when the answer is not sent.

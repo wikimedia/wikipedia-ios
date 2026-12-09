@@ -128,6 +128,41 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
     }
 
     @Test
+    func theSearchEventsCarryTheExperimentOnlyWhenAnAppLanguageIsATargetWiki() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .control
+
+            WMFDataEnvironment.current.appData = WMFAppData(appLanguages: [WMFLanguage(languageCode: "en", languageVariantCode: nil)])
+            #expect(controller.hasEligibleAppLanguage == false)
+            #expect(controller.experimentData != nil, "The install has an arm")
+            #expect(controller.searchEventsExperimentData == nil)
+
+            WMFDataEnvironment.current.appData = WMFAppData(appLanguages: [
+                WMFLanguage(languageCode: "en", languageVariantCode: nil),
+                WMFLanguage(languageCode: "fr", languageVariantCode: nil)
+            ])
+            #expect(controller.hasEligibleAppLanguage)
+            #expect(controller.searchEventsExperimentData?.enrolled == WMFSemanticSearchInterleavedDataController.experimentName)
+            #expect(controller.searchEventsExperimentData?.assigned == "control")
+
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = false
+            #expect(controller.searchEventsExperimentData == nil, "The experiment is off")
+        }
+    }
+
+    @Test
+    func anInstallWithNoArmHasNoExperimentForTheSearchEvents() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            WMFDataEnvironment.current.appData = WMFAppData(appLanguages: [WMFLanguage(languageCode: "fr", languageVariantCode: nil)])
+
+            #expect(controller.hasEligibleAppLanguage)
+            #expect(controller.searchEventsExperimentData == nil)
+        }
+    }
+
+    @Test
     func clearingTheAssignmentRerollsOnTheNextEligibleSearch() async throws {
         try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
             WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
@@ -552,6 +587,104 @@ final class WMFSemanticSearchInterleavedDataControllerTests {
 
             try controller.setTurnedOffInSettings(true)
             #expect(controller.searchDebounceMilliseconds(languageCode: "fr") == nil)
+        }
+    }
+
+    // MARK: - Exposure
+
+    @Test
+    func bothArmsSendTheExposureOnATargetWiki() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .treatment
+            #expect(controller.shouldSendExposure(languageCode: "fr"))
+            #expect(controller.shouldSendExposure(languageCode: "en") == false, "Not a target wiki")
+
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .control
+            #expect(controller.shouldSendExposure(languageCode: "fr"))
+        }
+    }
+
+    @Test
+    func anInstallWithNoArmSendsNoExposure() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            #expect(controller.shouldSendExposure(languageCode: "fr") == false, "The experiment is off")
+
+            try saveRemoteSettings(RemoteSettings(enabled: true, languages: ["fr"], enrollmentPercentage: 0.5))
+            try saveEnrollmentValue(0.9)
+            try controller.enrollIfNeeded(languageCode: "fr")
+            #expect(controller.experimentAssignment == nil)
+            #expect(controller.shouldSendExposure(languageCode: "fr") == false, "The install is not in the enrollment share")
+
+            try saveEnrollmentValue(0.1)
+            try controller.enrollIfNeeded(languageCode: "fr")
+            #expect(controller.shouldSendExposure(languageCode: "fr"))
+        }
+    }
+
+    @Test
+    func anInstallSendsTheExposureThreeTimesAtMost() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .control
+            #expect(WMFSemanticSearchInterleavedDataController.maximumExposureCount == 3)
+
+            for _ in 1...3 {
+                #expect(controller.shouldSendExposure(languageCode: "fr"))
+                #expect(controller.shouldSendExposure(languageCode: "fr"), "A check does not use up an exposure")
+                try controller.markExposureSent()
+            }
+
+            #expect(controller.shouldSendExposure(languageCode: "fr") == false)
+            #expect(controller.shouldSendExposure(languageCode: "ja") == false, "The maximum is for the install, not for each wiki")
+        }
+    }
+
+    @Test
+    func theExposureCountStaysAcrossLaunches() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .treatment
+            let userDefaultsStore = try #require(WMFDataEnvironment.current.userDefaultsStore)
+
+            try controller.markExposureSent()
+            try controller.markExposureSent()
+
+            let saved: Int? = try userDefaultsStore.load(key: WMFUserDefaultsKey.semanticSearchInterleavedExposureSentCount.rawValue)
+            #expect(saved == 2, "The count is in the store, not in memory")
+        }
+    }
+
+    @Test
+    func aReaderWhoTurnedTheListOffSendsNoExposure() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            WMFDeveloperSettingsDataController.shared.forceSemanticSearchInterleavedExperimentAssignment = .treatment
+
+            try controller.setTurnedOffInSettings(true)
+            #expect(controller.shouldSendExposure(languageCode: "fr") == false)
+
+            try controller.setTurnedOffInSettings(false)
+            #expect(controller.shouldSendExposure(languageCode: "fr"))
+        }
+    }
+
+    @Test
+    func clearingTheAssignmentAlsoClearsTheExposureCount() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureEnvironment) {
+            WMFDeveloperSettingsDataController.shared.enableSemanticSearchInterleaved = true
+            try controller.enrollIfNeeded(languageCode: "fr")
+            for _ in 1...3 {
+                try controller.markExposureSent()
+            }
+            #expect(controller.shouldSendExposure(languageCode: "fr") == false)
+
+            try controller.clearExperimentAssignment()
+            #expect(controller.shouldSendExposure(languageCode: "fr") == false, "No arm yet")
+
+            try controller.enrollIfNeeded(languageCode: "fr")
+            #expect(controller.shouldSendExposure(languageCode: "fr"))
         }
     }
 

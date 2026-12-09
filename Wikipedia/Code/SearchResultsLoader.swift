@@ -135,7 +135,9 @@ struct SemanticSearchInterleavedLoader {
         let items: [WMFSemanticSearchInterleavedList.Item]
         /// How the list came out.
         let state: WMFSemanticSearchInterleaveState
-        /// Nil when the lexical list is the list alone, with no semantic results to merge.
+        /// Why the semantic request gave no answer. Nil when it answered, also with no results.
+        let semanticFailure: WMFSemanticSearchFailure?
+        /// Nil when the semantic request gave no answer, and the list is the lexical list alone.
         let merge: WMFInterleaveResult<WMFSemanticSearchInterleavedList.Item>?
         let searchIDs: WMFSemanticSearchInterleavedIDs
         let lexicalResultsByPageID: [Int: MWKSearchResult]
@@ -243,6 +245,7 @@ struct SemanticSearchInterleavedLoader {
         return Outcome(
             items: list.items,
             state: list.state,
+            semanticFailure: list.semanticFailure,
             merge: list.merge,
             searchIDs: WMFSemanticSearchInterleavedIDs(
                 prefix: rawLexical?.prefix.prefixSearchID,

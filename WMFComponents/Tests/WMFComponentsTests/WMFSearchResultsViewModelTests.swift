@@ -30,6 +30,13 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
         var actions = RecordedActions()
         var savedURLs: Set<URL> = []
         var interleavedInfoCount = 0
+        var loadedSummaryExtracts: [LoadedSummaryExtract] = []
+    }
+
+    private struct LoadedSummaryExtract: Equatable {
+        let title: String
+        let index: Int
+        let extract: String
     }
 
     private let localizedStrings = WMFSearchResultsViewModel.LocalizedStrings(
@@ -44,7 +51,7 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
         noInternetConnectionTitle: "No internet connection"
     )
 
-    private func makeResult(_ title: String, titleHTML: String? = nil, isArticle: Bool = true, hasLocation: Bool = false, isSavable: Bool = true) -> SearchResult {
+    private func makeResult(_ title: String, titleHTML: String? = nil, isArticle: Bool = true, hasLocation: Bool = false, isSavable: Bool = true, needsSummaryExtract: Bool = false) -> SearchResult {
         let encodedTitle = title.replacingOccurrences(of: " ", with: "_")
         return SearchResult(
             articleURL: URL(string: "https://en.wikipedia.org/wiki/\(encodedTitle)")!,
@@ -52,6 +59,7 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
             title: title,
             titleHTML: titleHTML ?? title,
             description: nil,
+            needsSummaryExtract: needsSummaryExtract,
             thumbnailURL: nil,
             isArticle: isArticle,
             hasLocation: hasLocation,
@@ -72,6 +80,7 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
             openOnMapAction: { recorder.actions.openedOnMap.append(($0, $1)) },
             saveOrUnsaveAction: { recorder.actions.savedOrUnsaved.append(($0, $1, $2)) },
             shareAction: { recorder.actions.shared.append(($0, $1, $2, $3)) },
+            summaryExtractLoadedAction: { recorder.loadedSummaryExtracts.append(LoadedSummaryExtract(title: $0.title, index: $1, extract: $2)) },
             summaryProvider: summaryProvider,
             attributionProvider: attributionProvider,
             interleavedInfoAction: { recorder.interleavedInfoCount += 1 })
@@ -145,6 +154,55 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
 
         viewModel.showResults([cat], searchTerm: "ca", project: englishProject, rowStyle: .interleaved)
         XCTAssertFalse(first === viewModel.interleavedRowViewModel(for: cat), "A new list starts with new cards")
+    }
+
+    func testSummaryExtractStateFollowsTheCardOfTheResult() async {
+        let viewModel = makeViewModel(recorder: Recorder(), summaryProvider: { _, title in
+            guard title == "Cat" else { throw URLError(.notConnectedToInternet) }
+            return WMFArticleSummary(displayTitle: title, description: nil, extractHtml: "", thumbnailURL: nil, extract: " The cat is a small mammal. ")
+        })
+        let cat = makeResult("Cat", needsSummaryExtract: true)
+        let dog = makeResult("Dog", needsSummaryExtract: true)
+        viewModel.showResults([cat, dog], searchTerm: "c", project: englishProject, rowStyle: .interleaved)
+        XCTAssertEqual(viewModel.summaryExtractState(for: cat), .loading)
+
+        await viewModel.interleavedRowViewModel(for: cat).loadSummaryExtract()
+        XCTAssertEqual(viewModel.summaryExtractState(for: cat), .loaded("The cat is a small mammal."))
+        XCTAssertEqual(viewModel.summaryExtractState(for: dog), .loading)
+
+        await viewModel.interleavedRowViewModel(for: dog).loadSummaryExtract()
+        XCTAssertEqual(viewModel.summaryExtractState(for: dog), .loaded(nil), "A summary that fails is an answer with no extract")
+
+        viewModel.showResults([cat], searchTerm: "ca", project: englishProject, rowStyle: .interleaved)
+        XCTAssertEqual(viewModel.summaryExtractState(for: cat), .loading, "A new list starts with new cards")
+        XCTAssertEqual(viewModel.summaryExtractState(for: dog), .loading, "A result with no card has no answer")
+    }
+
+    func testSummaryExtractIsPassedOnOneTimeForEachCardOfTheList() async {
+        let recorder = Recorder()
+        let viewModel = makeViewModel(recorder: recorder, summaryProvider: { _, title in
+            guard title != "Bird" else { throw URLError(.notConnectedToInternet) }
+            return WMFArticleSummary(displayTitle: title, description: nil, extractHtml: "", thumbnailURL: nil, extract: "The \(title.lowercased()) is an animal.")
+        })
+        let bird = makeResult("Bird", needsSummaryExtract: true)
+        let cat = makeResult("Cat", needsSummaryExtract: true)
+        let dog = makeResult("Dog", needsSummaryExtract: true)
+        viewModel.showResults([bird, cat, dog], searchTerm: "c", project: englishProject, rowStyle: .interleaved)
+
+        await viewModel.interleavedRowViewModel(for: cat).loadSummaryExtract()
+        await viewModel.interleavedRowViewModel(for: cat).loadSummaryExtract()
+        await viewModel.interleavedRowViewModel(for: bird).loadSummaryExtract()
+
+        XCTAssertEqual(recorder.loadedSummaryExtracts, [LoadedSummaryExtract(title: "Cat", index: 1, extract: "The cat is an animal.")], "A summary with no extract passes nothing")
+
+        let cardOfTheFirstList = viewModel.interleavedRowViewModel(for: dog)
+        viewModel.showResults([dog], searchTerm: "do", project: englishProject, rowStyle: .interleaved)
+        await cardOfTheFirstList.loadSummaryExtract()
+        XCTAssertEqual(recorder.loadedSummaryExtracts.count, 1, "A card of a list that is not on screen passes nothing")
+
+        await viewModel.interleavedRowViewModel(for: dog).loadSummaryExtract()
+        XCTAssertEqual(recorder.loadedSummaryExtracts.last, LoadedSummaryExtract(title: "Dog", index: 0, extract: "The dog is an animal."))
+        XCTAssertEqual(recorder.loadedSummaryExtracts.count, 2)
     }
 
     func testResetDropsTheRowViewModels() {

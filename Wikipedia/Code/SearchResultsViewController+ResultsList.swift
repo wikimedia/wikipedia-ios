@@ -9,6 +9,15 @@ extension SearchResultsViewController {
 
     typealias SearchResult = WMFSearchResultsViewModel.SearchResult
 
+    struct DisplayedInterleavedList {
+        let log: WMFSemanticSearchInterleavedListLog
+        let renderedAt: ContinuousClock.Instant
+
+        var millisecondsSinceRender: Int {
+            Int(renderedAt.duration(to: .now) / .milliseconds(1))
+        }
+    }
+
     private static let noSearchResultsMessage = WMFLocalizedString("empty-no-search-results-message", value: "No results found", comment: "Shown when there are no search results")
 
     private static func semanticSearchHiddenToastTitle(languageCode: String) -> String {
@@ -43,22 +52,19 @@ extension SearchResultsViewController {
             },
             tapAction: { [weak self] result, index in
                 guard let self else { return }
-                if let displayedSearchResults = self.displayedSearchResults {
-                    // The position is the index of the row in the response of its own request, as the
-                    // Android app reports it. It restarts at 1 for the rows the full text search appended.
-                    let position = self.searchResultsByArticleURL[result.id]?.index?.intValue ?? (index + 1)
-                    self.instrumentation.logLexicalResultTap(position: position, type: displayedSearchResults.type(ofRow: index), searchIDs: displayedSearchResults.results.lexicalSearchIDs)
-                }
+                self.logResultOpen(result, at: index)
                 self.saveLastSearch()
                 self.openArticle(for: result, needsNewTab: false)
             },
-            openAction: { [weak self] result, _ in
+            openAction: { [weak self] result, index in
                 ArticleTabsFunnel.shared.logLongPressOpen()
+                self?.logResultOpen(result, at: index, menuAction: .open)
                 self?.openArticle(for: result, needsNewTab: false)
             },
-            openInNewTabAction: { [weak self] result, _ in
+            openInNewTabAction: { [weak self] result, index in
                 WMFArticleTabsDataController.shared.didTapOpenNewTab()
                 ArticleTabsFunnel.shared.logLongPressOpenInNewTab()
+                self?.logResultOpen(result, at: index, menuAction: .openInNewTab)
                 self?.openArticle(for: result, needsNewTab: true)
             },
             openInBackgroundTabAction: { [weak self] result, _ in
@@ -69,30 +75,82 @@ extension SearchResultsViewController {
                 UIApplication.shared.open(placesURL)
             },
             saveOrUnsaveAction: { [weak self] result, index, source in
+                guard let self else { return }
                 if source == .contextMenu {
                     ArticleTabsFunnel.shared.logLongPressSave()
+                    let isSaved = self.dataStore.savedPageList.isAnyVariantSaved(result.articleURL)
+                    self.instrumentation.logResultMenuTap(isSaved ? .unsave : .save)
                 }
-                self?.saveOrUnsave(result, at: index)
+                self.saveOrUnsave(result, at: index)
             },
             shareAction: { [weak self] result, _, frame, source in
+                guard let self else { return }
                 if source == .contextMenu {
                     ArticleTabsFunnel.shared.logLongPressShare()
+                    self.instrumentation.logResultMenuTap(.share)
                 }
-                self?.share(result, frame: frame)
+                self.share(result, frame: frame)
             },
             ratingAction: { [weak self] _, index, rating in
-                guard let self, let searchTerm = self.displayedSearchTerm, let siteURL = self.displayedSiteURL,
-                      let project = SearchResultsMapper.project(for: siteURL), let searchIDs = self.displayedInterleavedSearchIDs else { return false }
-                self.instrumentation.logInterleavedResultFeedback(project: project, searchTerm: searchTerm, position: index + 1, rating: rating, searchIDs: searchIDs)
-                return true
+                self?.logResultRating(rating, at: index) ?? false
+            },
+            summaryExtractLoadedAction: { [weak self] _, index, extract in
+                self?.logSummaryExtractLoaded(extract, at: index)
             },
             interleavedInfoAction: { [weak self] in
                 guard let self else { return }
                 // The header belongs to the list on screen. While the first results load nothing is displayed yet, so it belongs to the search that loads.
                 let headerSiteURL = self.resultsViewModel.isLoading ? self.siteURL : self.displayedSiteURL
                 guard let languageCode = headerSiteURL?.wmf_languageCode else { return }
+                self.instrumentation.logEntryPointInfoTap()
                 self.interleavedResultsInfoTappedAction?(languageCode)
             })
+    }
+
+    /// Sends the click on a result. The lexical list and the interleaved list have different events.
+    /// - Parameter menuAction: Nil for a tap on the row.
+    func logResultOpen(_ result: SearchResult, at index: Int, menuAction: SearchInstrumentation.ResultMenuAction? = nil) {
+        if let displayedSearchResults {
+            // The position in the response is the index of the row in the response of its own request, as the
+            // Android app reports it. It restarts at 1 for the rows the full text search appended.
+            let responsePosition = searchResultsByArticleURL[result.id]?.index?.intValue ?? (index + 1)
+            instrumentation.logLexicalResultTap(
+                responsePosition: responsePosition,
+                listPosition: index + 1,
+                type: displayedSearchResults.type(ofRow: index),
+                searchIDs: displayedSearchResults.results.lexicalSearchIDs,
+                menuAction: menuAction)
+        } else if let displayedInterleavedList {
+            instrumentation.logInterleavedResultTap(
+                list: Self.listLog(displayedInterleavedList.log, atRow: index, summaryExtractState: resultsViewModel.summaryExtractState(for: result)),
+                position: index + 1,
+                millisecondsSinceRender: displayedInterleavedList.millisecondsSinceRender,
+                menuAction: menuAction)
+        }
+    }
+
+    /// The list as the click on a row reports it. A lexical row is `lex_loading` until the page summary of its card answers.
+    static func listLog(_ list: WMFSemanticSearchInterleavedListLog, atRow index: Int, summaryExtractState: WMFSearchResultsViewModel.SummaryExtractState) -> WMFSemanticSearchInterleavedListLog {
+        switch summaryExtractState {
+        case .loading:
+            return list
+        case .loaded(let extract):
+            return list.withSummaryExtract(extract, atRow: index)
+        }
+    }
+
+    /// Sends the extract that the card of a lexical row shows, when its page summary answers with one.
+    func logSummaryExtractLoaded(_ extract: String, at index: Int) {
+        guard let list = displayedInterleavedList?.log else { return }
+        instrumentation.logInterleavedLexicalExtractLoaded(list: list.withSummaryExtract(extract, atRow: index), atRow: index)
+    }
+
+    /// Sends the answer of the reader on a result of the interleaved list.
+    /// - Returns: False when the interleaved list has no row at the index. Then the card keeps the question.
+    func logResultRating(_ rating: WMFSemanticSearchFeedbackViewModel.Rating, at index: Int) -> Bool {
+        guard let list = displayedInterleavedList?.log, list.rows.indices.contains(index) else { return false }
+        instrumentation.logInterleavedResultFeedback(list: list, position: index + 1, rating: rating)
+        return true
     }
 
     /// A semantic row of the interleaved list opens the article at its snippet. Any other row opens
@@ -130,7 +188,8 @@ extension SearchResultsViewController {
     }
 
     /// The list of the treatment arm of the semantic search interleaved experiment. Semantic rows show the snippet that matched and its section.
-    func displayInterleavedSearchResults(_ outcome: SemanticSearchInterleavedLoader.Outcome, searchTerm: String, siteURL: URL) {
+    /// - Parameter searchStart: The moment the requests of the list started.
+    func displayInterleavedSearchResults(_ outcome: SemanticSearchInterleavedLoader.Outcome, searchTerm: String, siteURL: URL, searchStart: ContinuousClock.Instant) {
         displayedSearchTerm = searchTerm
         displayedSiteURL = siteURL
         let mapper = SearchResultsMapper(siteURL: siteURL, redirectMappings: outcome.redirectMappings)
@@ -138,7 +197,9 @@ extension SearchResultsViewController {
         var searchResultsByArticleURL: [String: MWKSearchResult] = [:]
         var semanticResultsByArticleURL: [String: WMFSemanticSearchResult] = [:]
         let showsSourceBadge = WMFDeveloperSettingsDataController.shared.showSemanticSearchInterleavedSourceBadge
-        let results = outcome.items.compactMap { item -> SearchResult? in
+        // The rows that the events report. A row keeps the index of its item in the merge, also when an item before it has no row.
+        var logRows: [WMFSemanticSearchInterleavedListLog.Row] = []
+        let results = outcome.items.enumerated().compactMap { index, item -> SearchResult? in
             var searchResult: SearchResult?
             switch item.source {
             case .lexicalPrefix, .lexicalFullText:
@@ -147,6 +208,13 @@ extension SearchResultsViewController {
                 }
                 searchResultsByArticleURL[result.id] = mwkResult
                 searchResult = result
+                logRows.append(WMFSemanticSearchInterleavedListLog.Row(
+                    item: item,
+                    index: index,
+                    merge: outcome.merge,
+                    resultState: .lexicalLoading,
+                    resultStateWithNoExtract: .lexical(extract: nil, isRedirect: mapper.isRedirect(mwkResult), description: mwkResult.wikidataDescription),
+                    hasImage: result.thumbnailURL != nil))
             case .semantic:
                 guard let semanticResult = outcome.semanticResultsByPageID[item.pageID], let articleURL = siteURL.wmf_URL(withTitle: semanticResult.title) else {
                     return nil
@@ -163,6 +231,14 @@ extension SearchResultsViewController {
                     thumbnailURL: semanticResult.thumbnailURL,
                     isArticle: SearchResultsMapper.isArticle(articleURL),
                     isSavable: articleURL.namespace == .main)
+                logRows.append(WMFSemanticSearchInterleavedListLog.Row(
+                    item: item,
+                    index: index,
+                    merge: outcome.merge,
+                    resultState: .semantic(sectionTitle: semanticResult.sectionTitle),
+                    hasImage: semanticResult.thumbnailURL != nil,
+                    sectionTitle: semanticResult.sectionTitle,
+                    snippet: searchResult?.snippet))
             }
             if showsSourceBadge {
                 searchResult?.sourceBadge = Self.sourceBadge(for: item.source, state: outcome.state)
@@ -172,18 +248,23 @@ extension SearchResultsViewController {
         self.searchResultsByArticleURL = searchResultsByArticleURL
         self.semanticResultsByArticleURL = semanticResultsByArticleURL
 
-        displayedInterleavedSearchIDs = outcome.searchIDs
         resultsViewModel.showResults(results, searchTerm: searchTerm, project: mapper.project, rowStyle: .interleaved)
         resultsViewModel.hideSemanticSearchEntryPoint()
 
-        guard let project = mapper.project else { return }
-        instrumentation.logInterleavedList(
+        guard let project = mapper.project else {
+            displayedInterleavedList = nil
+            return
+        }
+        let list = WMFSemanticSearchInterleavedListLog(
+            searchTerm: searchTerm,
             project: project,
             state: outcome.state,
-            merge: outcome.merge,
             searchIDs: outcome.searchIDs,
-            listLength: outcome.configuration.listLength
-        )
+            rows: logRows,
+            merge: outcome.merge)
+        let renderedAt = ContinuousClock.now
+        displayedInterleavedList = DisplayedInterleavedList(log: list, renderedAt: renderedAt)
+        instrumentation.logInterleavedListImpression(list: list, timeToDisplayMilliseconds: Int(searchStart.duration(to: renderedAt) / .milliseconds(1)))
     }
 
     /// With the developer setting on, each row shows the request that gave it and the state the list ended in.
