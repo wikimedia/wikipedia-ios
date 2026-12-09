@@ -318,7 +318,7 @@ public final class WMFForYouViewModel: ObservableObject {
                     let card = existingCards[key] ?? WMFForYouArticleCardViewModel(article: place.article, headerLabel: placesHeaderLabel(distanceMeters: place.distanceMeters), module: .placesOfInterest)
                     return (place: place, key: key, card: card)
                 }
-                .filter { !shownKeys.contains($0.card.articleKey) && !hiddenCardKeys.contains($0.card.cardUniqueKey) }
+                .filter { !shownKeys.contains($0.card.articleKey) && !$0.card.isHidden(in: hiddenCardKeys) }
                 .prefix(WMFHomeDataController.placesOfInterestCardCount)
                 .sorted { $0.place.distanceMeters < $1.place.distanceMeters }
             guard !chosen.isEmpty else { return (nil, [:]) }
@@ -553,11 +553,20 @@ public final class WMFForYouPageViewModel: ObservableObject, Identifiable {
         Self.assignCardIndexes(to: articleViewModels)
     }
 
-    /// Fixes each card's position in the carousel at build time. Every article page goes through here
-    /// so a card's design never depends on which other cards happen to be hidden.
+    /// Fixes each card's position in the carousel the first time a page has the card. Every article
+    /// page goes through here so a card's design never depends on which other cards happen to be
+    /// hidden. A rebuild of the Places of interest page reuses its cards: they keep their index, and
+    /// a new card takes the lowest index that no kept card has.
     private static func assignCardIndexes(to cards: [WMFForYouArticleCardViewModel]) {
-        for (index, card) in cards.enumerated() {
-            card.cardIndex = index
+        let keptIndexes = Set(cards.filter(\.hasCardIndex).map(\.cardIndex))
+        var nextIndex = 0
+        for card in cards where !card.hasCardIndex {
+            while keptIndexes.contains(nextIndex) {
+                nextIndex += 1
+            }
+            card.cardIndex = nextIndex
+            card.hasCardIndex = true
+            nextIndex += 1
         }
     }
 }
@@ -580,6 +589,8 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
     /// is built. The card design is chosen from this, so it must not follow the live filtered
     /// position - otherwise hiding one card re-styles every card after it.
     public fileprivate(set) var cardIndex: Int = 0
+    /// Whether a page set `cardIndex`. A card that a rebuild reuses keeps its index.
+    fileprivate var hasCardIndex = false
 
     public enum LoadState {
         case loading, loaded
@@ -661,6 +672,15 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
     /// `cardUniqueKey` keeps the raw title, because saved hidden-card keys use it.
     var articleKey: String {
         "\(project.id)_\(title)"
+    }
+
+    /// Whether the reader hid this article. A saved hidden-card key has the title as the module
+    /// that hid it got it: with spaces or with underscores. So both forms are checked.
+    func isHidden(in hiddenCardKeys: Set<String>) -> Bool {
+        let prefix = "for_you_\(project.id)_"
+        return hiddenCardKeys.contains(cardUniqueKey)
+            || hiddenCardKeys.contains(prefix + title)
+            || hiddenCardKeys.contains(prefix + title.replacingOccurrences(of: " ", with: "_"))
     }
 
     /// Rewrites a Commons thumbnail URL to ask for a wider rendering.

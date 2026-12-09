@@ -537,6 +537,46 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertTrue(cards[3].isSaved, "The card that takes the freed slot knows it is saved")
     }
 
+    /// Another module saves the hidden-card key with the title from Core Data, which has
+    /// underscores. The nearby search gives the same title with spaces.
+    func testPlacesLeavesOutAnArticleHiddenWithAnUnderscoreTitle() {
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        let places = ["Burnaby", "Deer Lake", "Metrotown"].enumerated().map { index, title in
+            WMFForYouPlace(article: WMFForYouArticle(title: title, project: project, description: nil, thumbnailURL: nil), distanceMeters: Double(index * 100))
+        }
+        let vm = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .places(places),
+            hiddenCardKeys: ["for_you_\(project.id)_Deer_Lake"],
+            summaryDataController: MockArticleSummaryDataController()
+        )
+
+        let titles = vm.pages.first { $0.module == .placesOfInterest }?.articleViewModels.map(\.title)
+        XCTAssertEqual(titles, ["Burnaby", "Metrotown"])
+    }
+
+    /// The card design and the impression log use `cardIndex`, so a rebuild must not change it.
+    func testPlacesCardsKeepTheirIndexWhenACardIsHidden() {
+        let (vm, _) = makeViewModel()
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        let places = ["Burnaby", "Deer Lake", "Metrotown", "Central Park", "Deer Lake Park"].enumerated().map { index, title in
+            WMFForYouPlace(article: WMFForYouArticle(title: title, project: project, description: nil, thumbnailURL: nil), distanceMeters: Double(index * 100))
+        }
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .places(places),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+        let placesCards = { vm.forYouViewModel?.pages.first { $0.module == .placesOfInterest }?.articleViewModels ?? [] }
+        XCTAssertEqual(placesCards().map(\.cardIndex), [0, 1, 2, 3])
+
+        vm.hideCard(key: placesCards()[2].cardUniqueKey)
+
+        let cards = placesCards()
+        XCTAssertEqual(cards.map(\.title), ["Burnaby", "Deer Lake", "Central Park", "Deer Lake Park"])
+        XCTAssertEqual(cards.map(\.cardIndex), [0, 1, 3, 2], "Kept cards keep their index, and the new card takes the freed one")
+    }
+
     /// Without the developer setting for the new modules there is no module and no nearby search.
     func testPlacesOfInterestNeedsTheDeveloperSetting() async {
         let searchService = WMFMockJSONService(json: "{}")
