@@ -46,8 +46,9 @@ extension SearchInstrumentation {
     /// - Parameter timeToDisplayMilliseconds: The time from the start of the requests to the list on screen.
     func logInterleavedListImpression(list: WMFSemanticSearchInterleavedListLog, timeToDisplayMilliseconds: Int) {
         // The values of each result make the `action_context` longer than the limit, and the server
-        // drops an event that is too long. Only the research event has them. The list ID joins the two events.
-        var actionContext = Self.listContext(of: list)
+        // drops an event that is too long. Only the research event has them and the state of the
+        // list. The list ID joins the two events.
+        var actionContext: [String: Any] = ["list_id": list.listID]
         actionContext.merge(Self.searchIDContext(of: list)) { _, searchID in searchID }
         submit(action: "impression", elementId: Self.resultElementID, actionContext: actionContext, project: list.project)
 
@@ -87,13 +88,6 @@ extension SearchInstrumentation {
 
     // MARK: - Action context
 
-    private static func listContext(of list: WMFSemanticSearchInterleavedListLog) -> [String: Any] {
-        [
-            "list_id": list.listID,
-            "interleave_state": list.state.rawValue
-        ]
-    }
-
     /// A request with no search ID has no key.
     private static func searchIDContext(of list: WMFSemanticSearchInterleavedListLog) -> [String: Any] {
         var actionContext: [String: Any] = [:]
@@ -109,15 +103,13 @@ extension SearchInstrumentation {
         return actionContext
     }
 
-    /// Nil when the list has no row at the position. The context has no result state and no image
-    /// value, so that the three search IDs fit in the limit. The research events have these values.
+    /// Nil when the list has no row at the position. The context has no state of the list, no team,
+    /// no result state and no image value. The research events have these values, and the list ID
+    /// joins the events.
     private static func resultContext(of list: WMFSemanticSearchInterleavedListLog, position: Int, extra: [String: Any] = [:]) -> [String: Any]? {
         guard list.rows.indices.contains(position - 1) else { return nil }
         let row = list.rows[position - 1]
-        var actionContext = listContext(of: list)
-        actionContext["position"] = position
-        actionContext["team"] = row.team.rawValue
-        actionContext["type"] = row.source.resultType
+        var actionContext: [String: Any] = ["list_id": list.listID, "position": position, "type": row.source.resultType]
         actionContext.merge(extra) { _, value in value }
         actionContext.merge(searchIDContext(of: list)) { _, searchID in searchID }
         // The feedback has one more key and can be too long. The impression of the same list has the search IDs.

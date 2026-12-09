@@ -148,7 +148,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(recorder.events.map(\.action), ["impression"])
         let context = try SearchEventRecorder.context(of: try XCTUnwrap(recorder.events.first))
         XCTAssertEqual(context["list_id"], list.listID)
-        XCTAssertEqual(context["interleave_state"], "full")
+        XCTAssertNil(context["interleave_state"])
 
         XCTAssertEqual(recorder.researchEvents.map(\.action), ["results"])
         let researchEvent = try XCTUnwrap(recorder.researchEvents.first)
@@ -186,7 +186,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         let contexts = try recorder.events.map { try SearchEventRecorder.context(of: $0) }
         XCTAssertEqual(contexts.map { $0["position"] }, ["2", "3", "4"])
         XCTAssertEqual(contexts.map { $0["list_id"] }, [list.listID, list.listID, list.listID])
-        XCTAssertEqual(contexts.compactMap { $0["team"] }, list.rows[1...3].map(\.team.rawValue))
+        XCTAssertEqual(contexts.compactMap { $0["team"] }, [])
 
         XCTAssertEqual(recorder.researchEvents.map(\.action), ["click", "click", "click"])
         XCTAssertEqual(recorder.researchEvents.map(\.position), [2, 3, 4])

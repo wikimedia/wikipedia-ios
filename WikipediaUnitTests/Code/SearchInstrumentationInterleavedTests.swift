@@ -55,7 +55,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertEqual(event.experimentData?.assigned, "treatment")
         let context = try SearchEventRecorder.context(of: event)
         XCTAssertEqual(context["list_id"], Self.listID)
-        XCTAssertEqual(context["interleave_state"], "full")
+        XCTAssertNil(context["interleave_state"])
         XCTAssertNil(context["result_state"])
         XCTAssertNil(context["img"])
         XCTAssertEqual(context["search_id_pre"], "pre")
@@ -74,7 +74,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertNil(context["result_state"])
         XCTAssertNil(context["img"])
         XCTAssertEqual(context["list_id"], Self.listID)
-        XCTAssertEqual(context["interleave_state"], "full")
+        XCTAssertNil(context["interleave_state"])
         XCTAssertEqual(context["search_id_pre"], Self.longSearchIDs.prefix)
         XCTAssertEqual(context["search_id_ful"], Self.longSearchIDs.fullText)
         XCTAssertEqual(context["search_id_sem"], Self.longSearchIDs.semantic)
@@ -111,9 +111,11 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         instrumentation.logInterleavedListImpression(list: list, timeToDisplayMilliseconds: 432)
 
         let context = try SearchEventRecorder.context(of: try XCTUnwrap(recorder.events.first))
-        XCTAssertEqual(context["interleave_state"], "none")
+        XCTAssertNil(context["interleave_state"])
         XCTAssertNil(context["result_state"])
         XCTAssertEqual(recorder.researchEvents.map(\.action), ["results"])
+        let actionData = try SearchEventRecorder.actionData(of: try XCTUnwrap(recorder.researchEvents.first))
+        XCTAssertEqual(actionData["interleave_state"] as? String, "none")
         XCTAssertEqual(recorder.researchEvents.first?.numberOfResults, 0)
     }
 
@@ -151,11 +153,11 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         let contexts = try recorder.events.map { try SearchEventRecorder.context(of: $0) }
         XCTAssertEqual(contexts.map { $0["position"] }, [String(semanticPosition), String(fullTextPosition), String(prefixPosition)])
         XCTAssertEqual(contexts.map { $0["type"] }, ["SEMANTIC", "FULL_TEXT", "PREFIX"])
-        XCTAssertEqual(contexts.map { $0["team"] }, ["semantic", "lexical", "lexical"])
+        XCTAssertEqual(contexts.compactMap { $0["team"] }, [])
         XCTAssertEqual(contexts.compactMap { $0["result_state"] }, [])
         XCTAssertEqual(contexts.compactMap { $0["img"] }, [])
         XCTAssertEqual(contexts.map { $0["list_id"] }, [Self.listID, Self.listID, Self.listID])
-        XCTAssertEqual(contexts.map { $0["interleave_state"] }, ["full", "full", "full"])
+        XCTAssertEqual(contexts.compactMap { $0["interleave_state"] }, [])
         XCTAssertEqual(contexts.map { $0["search_id_pre"] }, ["pre", "pre", "pre"])
         XCTAssertEqual(contexts.map { $0["search_id_sem"] }, ["sem", "sem", "sem"])
     }
@@ -179,6 +181,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertEqual(actionData["ms_since_render"] as? Int, 1500)
         XCTAssertEqual(actionData["page_id"] as? Int, list.rows[position - 1].pageID)
         XCTAssertEqual(actionData["team"] as? String, "semantic")
+        XCTAssertEqual(actionData["interleave_state"] as? String, "full")
     }
 
     func testResultTapFromTheMenuHasTheActionOfTheMenu() throws {
@@ -225,7 +228,8 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
             XCTAssertEqual(context["search_id_ful"], Self.longSearchIDs.fullText)
             XCTAssertEqual(context["search_id_sem"], Self.longSearchIDs.semantic)
             XCTAssertEqual(context["list_id"], Self.listID)
-            XCTAssertNotNil(context["team"])
+            XCTAssertNil(context["team"])
+            XCTAssertNil(context["interleave_state"])
             XCTAssertNotNil(context["type"])
             XCTAssertNil(context["result_state"])
             XCTAssertNil(context["img"])
@@ -259,8 +263,10 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         let contexts = try recorder.events.map { try SearchEventRecorder.context(of: $0) }
         XCTAssertEqual(contexts.map { $0["score"] }, ["1", "0"])
         XCTAssertEqual(contexts.map { $0["position"] }, [String(position), String(position)])
-        XCTAssertEqual(contexts.map { $0["team"] }, ["semantic", "semantic"])
+        XCTAssertEqual(contexts.map { $0["type"] }, ["SEMANTIC", "SEMANTIC"])
         XCTAssertEqual(contexts.map { $0["list_id"] }, [Self.listID, Self.listID])
+        XCTAssertEqual(contexts.compactMap { $0["team"] }, [])
+        XCTAssertEqual(contexts.compactMap { $0["interleave_state"] }, [])
         XCTAssertEqual(contexts.compactMap { $0["result_state"] }, [])
         XCTAssertEqual(contexts.compactMap { $0["img"] }, [])
         XCTAssertTrue(recorder.researchEvents.isEmpty)
