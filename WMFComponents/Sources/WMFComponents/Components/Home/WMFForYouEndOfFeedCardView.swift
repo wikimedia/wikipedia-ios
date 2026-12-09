@@ -67,6 +67,14 @@ struct WMFForYouEndOfFeedCardView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            // Laid out between the resting insets, then moved by however far the live inset has
+            // grown, so the block keeps clear of the header bar mid-scroll without being squeezed.
+            let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
+            let liveTopInset = WMFForYouCardMetrics.contentTopInset(
+                headerBottom: headerBottom,
+                cardTop: geometry.frame(in: .global).minY
+            )
+
             VStack(alignment: .leading, spacing: 32) {
                 illustration
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -90,7 +98,6 @@ struct WMFForYouEndOfFeedCardView: View {
                             .foregroundStyle(Color(uiColor: theme.text))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .minimumScaleFactor(0.25)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCard)
 
@@ -100,14 +107,12 @@ struct WMFForYouEndOfFeedCardView: View {
                         linkText: addInterestsLinkText,
                         action: { viewModel.onTapAddInterests?() }
                     )
-                    .minimumScaleFactor(0.3)
                     linkRow(
                         symbol: .person2Fill,
                         format: viewModel.communityFormat,
                         linkText: viewModel.communityLinkText,
                         action: { viewModel.onTapCommunity?() }
                     )
-                    .minimumScaleFactor(0.3)
                     .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCommunityButton)
                 }
                 // Two lines for every one of them: the title, the three sentences and both link
@@ -124,16 +129,18 @@ struct WMFForYouEndOfFeedCardView: View {
             // `.large` and 33pt at `.accessibility2`.
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .padding(.horizontal, 20)
-            .padding(.top, WMFForYouCardMetrics.contentTopInset(
-                headerBottom: headerBottom,
-                cardTop: geometry.frame(in: .global).minY
-            ))
+            .padding(.top, restingTopInset)
             .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
             // `.leading` centres the block down the card and keeps it against the leading edge.
             // The two insets are inside the block, so it settles between the header bar and the
             // tab bar rather than in the middle of the screen.
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
+            // An offset leaves the layout alone, so the background below stays with the card.
+            .offset(y: liveTopInset - restingTopInset)
             .background(Color(uiColor: WMFColor.green800))
+            .forYouPageEdge(cardTop: geometry.frame(in: .global).minY)
+            // The offset content would otherwise draw over the neighbouring page.
+            .clipped()
             .ignoresSafeArea()
         }
     }

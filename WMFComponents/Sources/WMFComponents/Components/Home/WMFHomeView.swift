@@ -288,12 +288,11 @@ public struct WMFHomeView: View {
                 } label: {
                     HStack {
                         Text(viewModel.languageButtonTitle)
-                            .font(Font(WMFFont.for(.semiboldSubheadline)))
-                            .dynamicTypeSize(.xSmall ... .large)
+                            .font(Font(WMFFont.for(.semiboldSubheadline, compatibleWith: languageButtonTraitCollection)))
                             .minimumScaleFactor(0.25)
                             .foregroundStyle(languageButtonForeground)
                             .lineLimit(1)
-                        Image(uiImage: WMFSFSymbolIcon.for(symbol: .chevronUpChevronDown, font: .boldCaption1, compatibleWith: .wmfCappedForSFSymbols) ?? UIImage())
+                        Image(uiImage: languageButtonChevron)
                             .foregroundStyle(languageButtonForeground)
                     }
                     // The padding and the hit shape belong to the label, not the menu. Padding the
@@ -309,6 +308,24 @@ public struct WMFHomeView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 16)
+    }
+
+    /// The segmented control beside the language button keeps the system's default size above
+    /// `.large`, so the button stops growing there too. `WMFFont` ignores the `.dynamicTypeSize`
+    /// modifier, so the cap goes into the trait collection the font and the chevron are made with.
+    private var languageButtonTraitCollection: UITraitCollection {
+        let category = WMFAppEnvironment.current.traitCollection.preferredContentSizeCategory
+        return UITraitCollection(preferredContentSizeCategory: min(category, .large))
+    }
+
+    /// `WMFFont` makes `.boldCaption1` with `UIFontMetrics`, and a symbol configured from such a
+    /// font grows with the system text size when it is drawn, whatever size it was made at. A fixed
+    /// point size keeps the chevron at the capped size of the text beside it.
+    private var languageButtonChevron: UIImage {
+        let font = WMFFont.for(.boldCaption1, compatibleWith: languageButtonTraitCollection)
+        let configuration = UIImage.SymbolConfiguration(pointSize: font.pointSize, weight: .bold)
+        return WMFSFSymbolIcon.for(symbol: .chevronUpChevronDown, font: .boldCaption1, compatibleWith: languageButtonTraitCollection)?
+            .withConfiguration(configuration) ?? UIImage()
     }
 
     private var languageButtonForeground: Color {

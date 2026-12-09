@@ -63,6 +63,58 @@ public enum WMFForYouCardMetrics {
     static func contentTopInset(headerBottom: CGFloat, cardTop: CGFloat) -> CGFloat {
         max(contentTopGap, headerBottom - cardTop + contentTopGap)
     }
+
+    /// The top inset of a settled page. Pages fill the screen, so a settled page's top is the top
+    /// of the screen. Cards that lay out to fit the space between the header and the tab bar size
+    /// themselves from this rather than from the live inset, which grows as the page scrolls away
+    /// and would squeeze their content mid-scroll.
+    static func restingContentTopInset(headerBottom: CGFloat) -> CGFloat {
+        contentTopInset(headerBottom: headerBottom, cardTop: 0)
+    }
+
+    /// How far a page moves from its resting place before its top edge is fully drawn.
+    static let pageEdgeFadeDistance: CGFloat = 60
+
+    static func pageEdgeOpacity(cardTop: CGFloat) -> Double {
+        Double(min(1, abs(cardTop) / pageEdgeFadeDistance))
+    }
+}
+
+// MARK: - Page Edge
+
+/// A dark line and a short shadow along the top of a page, so two pages of the same flat color
+/// read as two pages while one slides over the other. It is drawn inside the page, so it shows
+/// whichever of the two pages is on top, and it fades out as the page settles, where its top is
+/// the top of the screen.
+private struct WMFForYouPageEdgeModifier: ViewModifier {
+    let cardTop: CGFloat
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            VStack(spacing: 0) {
+                Rectangle()
+                    .fill(Color(uiColor: WMFColor.black).opacity(0.35))
+                    .frame(height: 1)
+                LinearGradient(
+                    colors: [Color(uiColor: WMFColor.black).opacity(0.25), .clear],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 24)
+            }
+            .opacity(WMFForYouCardMetrics.pageEdgeOpacity(cardTop: cardTop))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+extension View {
+    /// Marks the top edge of a flat-colored For You page while it scrolls. `cardTop` is the page's
+    /// top in global coordinates.
+    func forYouPageEdge(cardTop: CGFloat) -> some View {
+        modifier(WMFForYouPageEdgeModifier(cardTop: cardTop))
+    }
 }
 
 // MARK: - Swipe Onboarding

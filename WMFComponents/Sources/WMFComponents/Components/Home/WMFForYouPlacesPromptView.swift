@@ -18,6 +18,8 @@ struct WMFForYouPlacesPromptView: View {
     /// The `focusedKey` value of the prompt. A card key never takes this form.
     static let accessibilityFocusKey = "places-of-interest-location-prompt"
 
+    private static let collageMinHeight: CGFloat = 120
+
     @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
     @Environment(\.dynamicTypeSize) private var systemDynamicTypeSize
 
@@ -30,9 +32,19 @@ struct WMFForYouPlacesPromptView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            // Laid out between the resting insets, then moved by however far the live inset has
+            // grown, so the block keeps clear of the header bar mid-scroll without being squeezed.
+            let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
+            let liveTopInset = WMFForYouCardMetrics.contentTopInset(
+                headerBottom: headerBottom,
+                cardTop: geometry.frame(in: .global).minY
+            )
+
             VStack(alignment: .leading, spacing: 24) {
+                // Keeps a real height when large text fills the card: the text below gives way
+                // and truncates instead.
                 WMFImageCollageView(viewModel: viewModel.collageViewModel)
-                    .frame(maxHeight: .infinity)
+                    .frame(minHeight: Self.collageMinHeight, maxHeight: .infinity)
 
                 VStack(alignment: .leading, spacing: 16) {
                     Text(viewModel.title)
@@ -44,21 +56,21 @@ struct WMFForYouPlacesPromptView: View {
                 }
                 .foregroundStyle(Color(uiColor: theme.text))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .minimumScaleFactor(0.5)
-                .layoutPriority(1)
 
                 goToPlacesButton
                     .frame(maxWidth: .infinity)
                     .layoutPriority(1)
             }
             .padding(.horizontal, 20)
-            .padding(.top, WMFForYouCardMetrics.contentTopInset(
-                headerBottom: headerBottom,
-                cardTop: geometry.frame(in: .global).minY
-            ))
+            .padding(.top, restingTopInset)
             .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
+            // An offset leaves the layout alone, so the background below stays with the card.
+            .offset(y: liveTopInset - restingTopInset)
             .background(Color(uiColor: WMFColor.green800))
+            .forYouPageEdge(cardTop: geometry.frame(in: .global).minY)
+            // The offset content would otherwise draw over the neighbouring page.
+            .clipped()
             .ignoresSafeArea()
         }
         .onAppear {
