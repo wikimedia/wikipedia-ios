@@ -4,7 +4,7 @@ public enum WMFInterleaveSearchType: String, Sendable, Equatable {
     case lexical
     case semantic
 
-    /// One character of the coin flips log: `L` if lexical picked first in that round, `S` if semantic did.
+    /// One character of the coin flips log: `L` if lexical picked first, `S` if semantic did.
     public var logCode: Character {
         switch self {
         case .lexical: return "L"
@@ -27,12 +27,12 @@ extension WMFInterleaveSlot: Equatable where Item: Equatable {}
 
 public struct WMFInterleaveResult<Item: Sendable>: Sendable {
     public let slots: [WMFInterleaveSlot<Item>]
-    /// One entry per coin used, in order: the retriever that picked first in that round.
+    /// The retriever that picks first in every round, from the one coin of the list. Empty if no coin was used.
     public let coinFlips: [WMFInterleaveSearchType]
     public let seed: UInt64
     public let mergeVersion: Int
 
-    /// One character per coin used, in order. Empty if no coin was used.
+    /// `L` or `S`: the retriever that picks first. Empty if no coin was used.
     public var coinFlipsLog: String {
         return String(coinFlips.map { $0.logCode })
     }

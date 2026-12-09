@@ -52,7 +52,7 @@
         205
       ],
       "expected": {
-        "coin_flips": "LLSLS",
+        "coin_flips": "L",
         "slots": [
           {
             "page_id": 101,
@@ -79,14 +79,14 @@
             "also_in_other": false
           },
           {
-            "page_id": 203,
-            "team": "semantic",
+            "page_id": 103,
+            "team": "lexical",
             "rank": 3,
             "also_in_other": false
           },
           {
-            "page_id": 103,
-            "team": "lexical",
+            "page_id": 203,
+            "team": "semantic",
             "rank": 3,
             "also_in_other": false
           },
@@ -103,14 +103,14 @@
             "also_in_other": false
           },
           {
-            "page_id": 205,
-            "team": "semantic",
+            "page_id": 105,
+            "team": "lexical",
             "rank": 5,
             "also_in_other": false
           },
           {
-            "page_id": 105,
-            "team": "lexical",
+            "page_id": 205,
+            "team": "semantic",
             "rank": 5,
             "also_in_other": false
           }
@@ -136,7 +136,7 @@
         205
       ],
       "expected": {
-        "coin_flips": "SLLSL",
+        "coin_flips": "S",
         "slots": [
           {
             "page_id": 201,
@@ -151,26 +151,26 @@
             "also_in_other": false
           },
           {
-            "page_id": 102,
-            "team": "lexical",
-            "rank": 2,
-            "also_in_other": false
-          },
-          {
             "page_id": 202,
             "team": "semantic",
             "rank": 2,
             "also_in_other": false
           },
           {
-            "page_id": 103,
+            "page_id": 102,
             "team": "lexical",
-            "rank": 3,
+            "rank": 2,
             "also_in_other": false
           },
           {
             "page_id": 203,
             "team": "semantic",
+            "rank": 3,
+            "also_in_other": false
+          },
+          {
+            "page_id": 103,
+            "team": "lexical",
             "rank": 3,
             "also_in_other": false
           },
@@ -187,14 +187,14 @@
             "also_in_other": false
           },
           {
-            "page_id": 105,
-            "team": "lexical",
+            "page_id": 205,
+            "team": "semantic",
             "rank": 5,
             "also_in_other": false
           },
           {
-            "page_id": 205,
-            "team": "semantic",
+            "page_id": 105,
+            "team": "lexical",
             "rank": 5,
             "also_in_other": false
           }
@@ -220,7 +220,7 @@
         8
       ],
       "expected": {
-        "coin_flips": "LLSL",
+        "coin_flips": "L",
         "slots": [
           {
             "page_id": 1,
@@ -247,14 +247,14 @@
             "also_in_other": false
           },
           {
-            "page_id": 7,
-            "team": "semantic",
+            "page_id": 4,
+            "team": "lexical",
             "rank": 4,
             "also_in_other": false
           },
           {
-            "page_id": 4,
-            "team": "lexical",
+            "page_id": 7,
+            "team": "semantic",
             "rank": 4,
             "also_in_other": false
           },
@@ -292,7 +292,7 @@
         8
       ],
       "expected": {
-        "coin_flips": "SLLS",
+        "coin_flips": "S",
         "slots": [
           {
             "page_id": 3,
@@ -307,26 +307,26 @@
             "also_in_other": true
           },
           {
-            "page_id": 2,
-            "team": "lexical",
-            "rank": 2,
-            "also_in_other": false
-          },
-          {
             "page_id": 6,
             "team": "semantic",
             "rank": 2,
             "also_in_other": false
           },
           {
-            "page_id": 4,
+            "page_id": 2,
             "team": "lexical",
-            "rank": 4,
+            "rank": 2,
             "also_in_other": false
           },
           {
             "page_id": 7,
             "team": "semantic",
+            "rank": 4,
+            "also_in_other": false
+          },
+          {
+            "page_id": 4,
+            "team": "lexical",
             "rank": 4,
             "also_in_other": false
           },
@@ -366,7 +366,7 @@
         16
       ],
       "expected": {
-        "coin_flips": "LLS",
+        "coin_flips": "L",
         "slots": [
           {
             "page_id": 11,
@@ -394,13 +394,13 @@
           },
           {
             "page_id": 15,
-            "team": "semantic",
+            "team": "lexical",
             "rank": 5,
             "also_in_other": true
           },
           {
             "page_id": 16,
-            "team": "lexical",
+            "team": "semantic",
             "rank": 6,
             "also_in_other": true
           }
@@ -428,7 +428,7 @@
         16
       ],
       "expected": {
-        "coin_flips": "SLL",
+        "coin_flips": "S",
         "slots": [
           {
             "page_id": 11,
@@ -444,25 +444,25 @@
           },
           {
             "page_id": 13,
-            "team": "lexical",
+            "team": "semantic",
             "rank": 3,
             "also_in_other": true
           },
           {
             "page_id": 14,
-            "team": "semantic",
+            "team": "lexical",
             "rank": 4,
             "also_in_other": true
           },
           {
             "page_id": 15,
-            "team": "lexical",
+            "team": "semantic",
             "rank": 5,
             "also_in_other": true
           },
           {
             "page_id": 16,
-            "team": "semantic",
+            "team": "lexical",
             "rank": 6,
             "also_in_other": true
           }
@@ -634,7 +634,7 @@
         73
       ],
       "expected": {
-        "coin_flips": "LLS",
+        "coin_flips": "L",
         "slots": [
           {
             "page_id": 61,
@@ -661,15 +661,15 @@
             "also_in_other": false
           },
           {
-            "page_id": 73,
-            "team": "semantic",
-            "rank": 4,
-            "also_in_other": false
-          },
-          {
             "page_id": 63,
             "team": "lexical",
             "rank": 3,
+            "also_in_other": false
+          },
+          {
+            "page_id": 73,
+            "team": "semantic",
+            "rank": 4,
             "also_in_other": false
           }
         ]
@@ -691,7 +691,7 @@
         73
       ],
       "expected": {
-        "coin_flips": "SLL",
+        "coin_flips": "S",
         "slots": [
           {
             "page_id": 71,
@@ -706,27 +706,27 @@
             "also_in_other": false
           },
           {
-            "page_id": 62,
-            "team": "lexical",
-            "rank": 2,
-            "also_in_other": false
-          },
-          {
             "page_id": 72,
             "team": "semantic",
             "rank": 2,
             "also_in_other": false
           },
           {
-            "page_id": 63,
+            "page_id": 62,
             "team": "lexical",
-            "rank": 3,
+            "rank": 2,
             "also_in_other": false
           },
           {
             "page_id": 73,
             "team": "semantic",
             "rank": 4,
+            "also_in_other": false
+          },
+          {
+            "page_id": 63,
+            "team": "lexical",
+            "rank": 3,
             "also_in_other": false
           }
         ]
@@ -747,7 +747,7 @@
         92
       ],
       "expected": {
-        "coin_flips": "LL",
+        "coin_flips": "L",
         "slots": [
           {
             "page_id": 81,
@@ -797,7 +797,7 @@
         92
       ],
       "expected": {
-        "coin_flips": "SL",
+        "coin_flips": "S",
         "slots": [
           {
             "page_id": 91,
@@ -812,15 +812,15 @@
             "also_in_other": false
           },
           {
-            "page_id": 82,
-            "team": "lexical",
-            "rank": 3,
-            "also_in_other": false
-          },
-          {
             "page_id": 92,
             "team": "semantic",
             "rank": 2,
+            "also_in_other": false
+          },
+          {
+            "page_id": 82,
+            "team": "lexical",
+            "rank": 3,
             "also_in_other": false
           },
           {
@@ -851,7 +851,7 @@
         405
       ],
       "expected": {
-        "coin_flips": "LLS",
+        "coin_flips": "L",
         "slots": [
           {
             "page_id": 301,
@@ -878,8 +878,8 @@
             "also_in_other": false
           },
           {
-            "page_id": 403,
-            "team": "semantic",
+            "page_id": 303,
+            "team": "lexical",
             "rank": 3,
             "also_in_other": false
           }
@@ -905,7 +905,7 @@
         405
       ],
       "expected": {
-        "coin_flips": "SLL",
+        "coin_flips": "S",
         "slots": [
           {
             "page_id": 401,
@@ -920,20 +920,20 @@
             "also_in_other": false
           },
           {
-            "page_id": 302,
-            "team": "lexical",
-            "rank": 2,
-            "also_in_other": false
-          },
-          {
             "page_id": 402,
             "team": "semantic",
             "rank": 2,
             "also_in_other": false
           },
           {
-            "page_id": 303,
+            "page_id": 302,
             "team": "lexical",
+            "rank": 2,
+            "also_in_other": false
+          },
+          {
+            "page_id": 403,
+            "team": "semantic",
             "rank": 3,
             "also_in_other": false
           }
@@ -1060,7 +1060,7 @@
         608
       ],
       "expected": {
-        "coin_flips": "LLSLS",
+        "coin_flips": "L",
         "slots": [
           {
             "page_id": 501,
@@ -1087,15 +1087,15 @@
             "also_in_other": false
           },
           {
-            "page_id": 602,
-            "team": "semantic",
-            "rank": 4,
-            "also_in_other": false
-          },
-          {
             "page_id": 503,
             "team": "lexical",
             "rank": 3,
+            "also_in_other": false
+          },
+          {
+            "page_id": 602,
+            "team": "semantic",
+            "rank": 4,
             "also_in_other": false
           },
           {
@@ -1111,14 +1111,14 @@
             "also_in_other": false
           },
           {
-            "page_id": 604,
-            "team": "semantic",
+            "page_id": 506,
+            "team": "lexical",
             "rank": 6,
             "also_in_other": false
           },
           {
-            "page_id": 506,
-            "team": "lexical",
+            "page_id": 604,
+            "team": "semantic",
             "rank": 6,
             "also_in_other": false
           }
@@ -1154,7 +1154,7 @@
         608
       ],
       "expected": {
-        "coin_flips": "SLLSL",
+        "coin_flips": "S",
         "slots": [
           {
             "page_id": 505,
@@ -1169,27 +1169,27 @@
             "also_in_other": false
           },
           {
-            "page_id": 502,
-            "team": "lexical",
-            "rank": 2,
-            "also_in_other": true
-          },
-          {
             "page_id": 601,
             "team": "semantic",
             "rank": 2,
             "also_in_other": false
           },
           {
-            "page_id": 503,
+            "page_id": 502,
             "team": "lexical",
-            "rank": 3,
-            "also_in_other": false
+            "rank": 2,
+            "also_in_other": true
           },
           {
             "page_id": 602,
             "team": "semantic",
             "rank": 4,
+            "also_in_other": false
+          },
+          {
+            "page_id": 503,
+            "team": "lexical",
+            "rank": 3,
             "also_in_other": false
           },
           {
@@ -1205,14 +1205,14 @@
             "also_in_other": false
           },
           {
-            "page_id": 506,
-            "team": "lexical",
+            "page_id": 604,
+            "team": "semantic",
             "rank": 6,
             "also_in_other": false
           },
           {
-            "page_id": 604,
-            "team": "semantic",
+            "page_id": 506,
+            "team": "lexical",
             "rank": 6,
             "also_in_other": false
           }
@@ -1238,7 +1238,7 @@
         805
       ],
       "expected": {
-        "coin_flips": "SSLLS",
+        "coin_flips": "S",
         "slots": [
           {
             "page_id": 801,
@@ -1265,26 +1265,26 @@
             "also_in_other": false
           },
           {
-            "page_id": 703,
-            "team": "lexical",
-            "rank": 3,
-            "also_in_other": false
-          },
-          {
             "page_id": 803,
             "team": "semantic",
             "rank": 3,
             "also_in_other": false
           },
           {
-            "page_id": 704,
+            "page_id": 703,
             "team": "lexical",
-            "rank": 4,
+            "rank": 3,
             "also_in_other": false
           },
           {
             "page_id": 804,
             "team": "semantic",
+            "rank": 4,
+            "also_in_other": false
+          },
+          {
+            "page_id": 704,
+            "team": "lexical",
             "rank": 4,
             "also_in_other": false
           },
@@ -1322,7 +1322,7 @@
         805
       ],
       "expected": {
-        "coin_flips": "LSLLL",
+        "coin_flips": "L",
         "slots": [
           {
             "page_id": 701,
@@ -1337,14 +1337,14 @@
             "also_in_other": false
           },
           {
-            "page_id": 802,
-            "team": "semantic",
+            "page_id": 702,
+            "team": "lexical",
             "rank": 2,
             "also_in_other": false
           },
           {
-            "page_id": 702,
-            "team": "lexical",
+            "page_id": 802,
+            "team": "semantic",
             "rank": 2,
             "also_in_other": false
           },
