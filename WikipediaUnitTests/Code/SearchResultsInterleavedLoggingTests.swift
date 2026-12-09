@@ -56,7 +56,6 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(list.searchTerm, "lune")
         XCTAssertEqual(list.project, frenchProject)
         XCTAssertEqual(list.state, .full)
-        XCTAssertNil(list.semanticFailure)
         XCTAssertEqual(list.searchIDs, outcome.searchIDs)
         XCTAssertEqual(list.rows.map(\.pageID), outcome.items.map(\.pageID))
 
@@ -67,6 +66,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(rows[1]?.team, .lexical)
         XCTAssertNil(rows[1]?.sectionTitle)
         XCTAssertNil(rows[1]?.snippet)
+        XCTAssertNil(rows[1]?.extract)
         XCTAssertEqual(rows[2]?.resultState, .lexicalLoading)
         XCTAssertEqual(rows[2]?.resultStateWithNoExtract, .lexicalDescriptionOnly)
         XCTAssertEqual(rows[2]?.hasImage, false)
@@ -75,6 +75,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(rows[11]?.team, .semantic)
         XCTAssertEqual(rows[11]?.sectionTitle, "Histoire")
         XCTAssertEqual(rows[11]?.snippet, "Un passage sur la lune.")
+        XCTAssertNil(rows[11]?.extract)
         XCTAssertEqual(rows[12]?.resultState, .semanticSnippetOnly)
         XCTAssertEqual(rows[12]?.hasImage, false)
         XCTAssertNil(rows[12]?.sectionTitle)
@@ -109,7 +110,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(rows[2]?.resultStateWithNoExtract, .lexicalDescriptionOnly)
     }
 
-    func testItemWithNoResultHasNoRowAndTheNextRowsKeepTheirRank() throws {
+    func testItemWithNoResultHasNoRowAndTheNextRowsKeepTheirTeam() throws {
         let outcome = makeOutcome(
             prefix: [1, 2, 3],
             lexicalResults: [
@@ -123,23 +124,21 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(outcome.items.count, 5)
         XCTAssertEqual(list.rows.map(\.pageID), outcome.items.map(\.pageID).filter { $0 != 2 })
         let rows = rowsByPageID(of: list)
-        XCTAssertEqual(rows[1]?.teamRank, 1)
-        XCTAssertEqual(rows[3]?.teamRank, 3)
-        XCTAssertEqual(rows[11]?.teamRank, 1)
-        XCTAssertEqual(rows[12]?.teamRank, 2)
+        XCTAssertEqual(rows[1]?.team, .lexical)
+        XCTAssertEqual(rows[3]?.team, .lexical, "The row keeps the index of its item in the merge")
+        XCTAssertEqual(rows[11]?.team, .semantic)
+        XCTAssertEqual(rows[12]?.team, .semantic)
     }
 
-    func testListWithNoAnswerOfTheSemanticRequestKeepsTheFailure() throws {
+    func testListWithNoAnswerOfTheSemanticRequestKeepsTheFailureInItsState() throws {
         let outcome = makeOutcome(semantic: .timedOut)
 
         viewController.displayInterleavedSearchResults(outcome, searchTerm: "lune", siteURL: frenchSiteURL, searchStart: .now)
 
         let list = try XCTUnwrap(viewController.displayedInterleavedList?.log)
         XCTAssertEqual(list.state, .lexicalOnlyTimeout)
-        XCTAssertEqual(list.semanticFailure, .timeout)
         XCTAssertEqual(list.rows.map(\.pageID), [1, 2])
         XCTAssertEqual(list.rows.map(\.team), [.lexical, .lexical])
-        XCTAssertEqual(list.rows.map(\.teamRank), [1, 2])
     }
 
     // MARK: - Events of the list
@@ -210,6 +209,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         let clickData = try SearchEventRecorder.actionData(of: try XCTUnwrap(recorder.researchEvents.first))
         XCTAssertEqual(clickData["result_state"] as? String, "lex_loading")
         XCTAssertNil(clickData["snippet"])
+        XCTAssertNil(clickData["extract"])
         XCTAssertEqual(clickData["search_id_pre"] as? String, "pre")
     }
 
@@ -221,12 +221,13 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(loading.rows.map(\.resultState), [.lexicalLoading, .lexicalLoading])
 
         let withExtract = SearchResultsViewController.listLog(list, atRow: 0, summaryExtractState: .loaded("La Lune est un astre."))
-        XCTAssertEqual(withExtract.rows.map(\.resultState), [.lexicalIntro, .lexicalLoading], "Only the row of the click changes")
-        XCTAssertEqual(withExtract.rows[0].snippet, "La Lune est un astre.")
+        XCTAssertEqual(withExtract.rows.map(\.resultState), [.lexicalExtract, .lexicalLoading], "Only the row of the click changes")
+        XCTAssertEqual(withExtract.rows[0].extract, "La Lune est un astre.")
+        XCTAssertNil(withExtract.rows[0].snippet)
 
         let withNoExtract = SearchResultsViewController.listLog(list, atRow: 0, summaryExtractState: .loaded(nil))
         XCTAssertEqual(withNoExtract.rows[0].resultState, .lexicalDescriptionOnly)
-        XCTAssertNil(withNoExtract.rows[0].snippet)
+        XCTAssertNil(withNoExtract.rows[0].extract)
     }
 
     func testOpeningARowWithNoListOnScreenSendsNothing() throws {

@@ -98,7 +98,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertNil(event.position)
         let actionData = try SearchEventRecorder.actionData(of: event)
         XCTAssertEqual(actionData["list_id"] as? String, Self.listID)
-        XCTAssertEqual(actionData["arm"] as? String, "treatment")
+        XCTAssertEqual(actionData.keys.sorted(), ["coin_flips", "list_id", "query", "query_trunc", "results", "seed"])
         let results = try XCTUnwrap(actionData["results"] as? [[String: Any]])
         XCTAssertEqual(results.compactMap { $0["page_id"] as? Int }, list.rows.map(\.pageID))
         XCTAssertEqual(results.compactMap { $0["result_state"] as? String }, list.rows.map(\.resultState.rawValue))
@@ -115,7 +115,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertNil(context["result_state"])
         XCTAssertEqual(recorder.researchEvents.map(\.action), ["results"])
         let actionData = try SearchEventRecorder.actionData(of: try XCTUnwrap(recorder.researchEvents.first))
-        XCTAssertEqual(actionData["interleave_state"] as? String, "none")
+        XCTAssertEqual(actionData["results"] as? [[String: String]], [])
         XCTAssertEqual(recorder.researchEvents.first?.numberOfResults, 0)
     }
 
@@ -182,6 +182,8 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertEqual(actionData["page_id"] as? Int, list.rows[position - 1].pageID)
         XCTAssertEqual(actionData["team"] as? String, "semantic")
         XCTAssertEqual(actionData["interleave_state"] as? String, "full")
+        XCTAssertEqual(actionData["search_id_sem"] as? String, "sem")
+        XCTAssertNil(actionData["search_id_pre"], "The click has only the search ID of the request that gave the result")
     }
 
     func testResultTapFromTheMenuHasTheActionOfTheMenu() throws {
@@ -448,19 +450,21 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// A list like the one the search screen builds: lexical rows with the start of the article and
-    /// no image, semantic rows with a passage, a section and an image.
+    /// A list like the one the search screen builds: lexical rows with no image, semantic rows with a
+    /// passage, a section and an image.
+    /// - Parameter lexicalResultState: The default is a lexical row that shows no extract and no description.
     private func makeList(
         prefix: [Int] = [1, 2, 3],
         fullText: [Int]? = [4, 5],
         semantic: WMFSemanticSearchInterleavedList.SemanticResponse = .results([11, 12, 13]),
-        searchIDs: WMFSemanticSearchInterleavedIDs = WMFSemanticSearchInterleavedIDs(prefix: "pre", fullText: nil, semantic: "sem")
+        searchIDs: WMFSemanticSearchInterleavedIDs = WMFSemanticSearchInterleavedIDs(prefix: "pre", fullText: nil, semantic: "sem"),
+        lexicalResultState: WMFSemanticSearchInterleavedResultState = .lexicalNone
     ) -> WMFSemanticSearchInterleavedListLog {
         let list = WMFSemanticSearchInterleavedList.build(prefix: prefix, fullText: fullText, semantic: semantic, seed: 7)
         let rows = list.items.enumerated().map { index, item in
             switch item.source {
             case .lexicalPrefix, .lexicalFullText:
-                return WMFSemanticSearchInterleavedListLog.Row(item: item, index: index, merge: list.merge, resultState: .lexicalIntro, hasImage: false)
+                return WMFSemanticSearchInterleavedListLog.Row(item: item, index: index, merge: list.merge, resultState: lexicalResultState, hasImage: false)
             case .semantic:
                 return WMFSemanticSearchInterleavedListLog.Row(item: item, index: index, merge: list.merge, resultState: .semanticSnippetAndSection, hasImage: true, sectionTitle: "Histoire", snippet: "Un passage sur la lune.")
             }
@@ -470,10 +474,8 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
             searchTerm: "lune",
             project: project,
             state: list.state,
-            semanticFailure: list.semanticFailure,
             searchIDs: searchIDs,
             rows: rows,
-            merge: list.merge,
-            configuration: .default)
+            merge: list.merge)
     }
 }

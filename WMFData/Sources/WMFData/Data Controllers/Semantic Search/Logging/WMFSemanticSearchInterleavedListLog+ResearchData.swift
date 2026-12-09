@@ -1,34 +1,19 @@
 import Foundation
 
 /// The `action_data` of the research events of the interleaved list: a JSON object in a string. The keys and
-/// the types of the values must match Android. `generation` and `ms_since_render` are numbers.
+/// the types of the values must match Android. `page_id` and `ms_since_render` are numbers.
 extension WMFSemanticSearchInterleavedListLog {
 
-    /// The whole list, with the data that the backend needs to build the same list again.
-    /// - Parameter arm: The arm of the experiment that the install is in.
-    public func resultsActionData(arm: String?) -> String? {
+    /// The whole list, with the seed and the coin flips of its merge.
+    public func resultsActionData() -> String? {
         var actionData = listData
-        if let semanticFailure {
-            actionData["semantic_failure"] = semanticFailure.rawValue
-        }
-        if let arm {
-            actionData["arm"] = arm
-        }
-        actionData["merge_version"] = String(WMFSearchResultsInterleaver.mergeVersion)
-        actionData["lexical_version"] = String(WMFLexicalListBuilder.lexicalVersion)
-        actionData["list_length"] = String(listLength)
-        actionData["generation"] = generation
         if let seed {
             actionData["seed"] = seed
         }
         if let coinFlips {
             actionData["coin_flips"] = coinFlips
         }
-        actionData["results"] = rows.enumerated().map { index, row in
-            var result = resultData(of: row)
-            result["position"] = index + 1
-            return result
-        }
+        actionData["results"] = rows.map { resultData(of: $0) }
         return Self.jsonString(actionData)
     }
 
@@ -44,32 +29,29 @@ extension WMFSemanticSearchInterleavedListLog {
         return Self.jsonString(actionData)
     }
 
-    /// The research events have the start of the passage that the card shows, not all of it.
-    static let snippetLimit = 100
+    /// The research events have the start of the text that the card shows, not all of it.
+    static let textLimit = 500
     /// The same limit as the query of the `apps-search` events.
     static let queryLimit = 256
 
-    /// The data of the list that each research event has. A request with no search ID sends an empty string.
+    /// The data of the list that the `results` event and the click have.
     private var listData: [String: Any] {
         let isTruncated = searchTerm.count > Self.queryLimit
         return [
             "list_id": listID,
             "query": isTruncated ? String(searchTerm.prefix(Self.queryLimit)) : searchTerm,
-            "query_trunc": isTruncated,
-            "interleave_state": state.rawValue,
-            "search_id_pre": searchIDs.prefix ?? "",
-            "search_id_ful": searchIDs.fullText ?? "",
-            "search_id_sem": searchIDs.semantic ?? ""
+            "query_trunc": isTruncated
         ]
     }
 
     /// Each result has the state of the list and the search ID of the request that gave it, as the spec
-    /// and Android have them.
+    /// and Android have them. A request with no search ID sends an empty string. A semantic result has
+    /// its `snippet`, and a `lex_extract` result has its `extract`. No result has the two, and the
+    /// article description is not sent.
     private func resultData(of row: Row) -> [String: Any] {
         var result: [String: Any] = [
             "page_id": row.pageID,
             "team": row.team.rawValue,
-            "team_rank": row.teamRank,
             "result_state": row.resultState.rawValue,
             "img": row.hasImage,
             "interleave_state": state.rawValue
@@ -86,7 +68,10 @@ extension WMFSemanticSearchInterleavedListLog {
             result["section"] = sectionTitle
         }
         if let snippet = row.snippet {
-            result["snippet"] = String(snippet.prefix(Self.snippetLimit))
+            result["snippet"] = String(snippet.prefix(Self.textLimit))
+        }
+        if let extract = row.extract {
+            result["extract"] = String(extract.prefix(Self.textLimit))
         }
         return result
     }

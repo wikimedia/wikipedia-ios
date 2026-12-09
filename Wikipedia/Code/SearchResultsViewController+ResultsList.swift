@@ -250,11 +250,9 @@ extension SearchResultsViewController {
             searchTerm: searchTerm,
             project: project,
             state: outcome.state,
-            semanticFailure: outcome.semanticFailure,
             searchIDs: outcome.searchIDs,
             rows: logRows,
-            merge: outcome.merge,
-            configuration: outcome.configuration)
+            merge: outcome.merge)
         let renderedAt = ContinuousClock.now
         displayedInterleavedList = DisplayedInterleavedList(log: list, renderedAt: renderedAt)
         instrumentation.logInterleavedListImpression(list: list, timeToDisplayMilliseconds: Int(searchStart.duration(to: renderedAt) / .milliseconds(1)))

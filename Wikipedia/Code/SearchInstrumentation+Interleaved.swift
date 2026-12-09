@@ -52,8 +52,7 @@ extension SearchInstrumentation {
         actionContext.merge(Self.searchIDContext(of: list)) { _, searchID in searchID }
         submit(action: "impression", elementId: Self.resultElementID, actionContext: actionContext, project: list.project)
 
-        let arm = interleavedDataController.experimentData?.assigned
-        sendResearchEvent(action: "results", actionData: list.resultsActionData(arm: arm), list: list, numberOfResults: list.rows.count, timeToDisplayResults: timeToDisplayMilliseconds)
+        sendResearchEvent(action: "results", actionData: list.resultsActionData(), list: list, numberOfResults: list.rows.count, timeToDisplayResults: timeToDisplayMilliseconds)
     }
 
     /// The reader opened a result of the interleaved list.
