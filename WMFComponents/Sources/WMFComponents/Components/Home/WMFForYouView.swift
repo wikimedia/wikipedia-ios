@@ -40,7 +40,7 @@ public enum WMFForYouCardMetrics {
     static let gradientFadeHeight: CGFloat = 25
 
     /// The smallest space between the header bar and the content of a card.
-    static let contentTopGap: CGFloat = 24
+    nonisolated static let contentTopGap: CGFloat = 24
 
     static func dotsBottomInset(safeAreaBottom: CGFloat) -> CGFloat {
         safeAreaBottom + tabBarHeight + dotsBottomGap
@@ -60,7 +60,10 @@ public enum WMFForYouCardMetrics {
             .safeAreaInsets.bottom ?? 0
     }
 
-    static func contentTopInset(headerBottom: CGFloat, cardTop: CGFloat) -> CGFloat {
+    // The inset and edge helpers are `nonisolated`: the page reads them in `visualEffect`
+    // closures, which run off the main actor.
+
+    nonisolated static func contentTopInset(headerBottom: CGFloat, cardTop: CGFloat) -> CGFloat {
         max(contentTopGap, headerBottom - cardTop + contentTopGap)
     }
 
@@ -68,15 +71,49 @@ public enum WMFForYouCardMetrics {
     /// of the screen. Cards that lay out to fit the space between the header and the tab bar size
     /// themselves from this rather than from the live inset, which grows as the page scrolls away
     /// and would squeeze their content mid-scroll.
-    static func restingContentTopInset(headerBottom: CGFloat) -> CGFloat {
+    nonisolated static func restingContentTopInset(headerBottom: CGFloat) -> CGFloat {
         contentTopInset(headerBottom: headerBottom, cardTop: 0)
     }
 
     /// How far a page moves from its resting place before its top edge is fully drawn.
-    static let pageEdgeFadeDistance: CGFloat = 60
+    nonisolated static let pageEdgeFadeDistance: CGFloat = 60
 
-    static func pageEdgeOpacity(cardTop: CGFloat) -> Double {
+    nonisolated static func pageEdgeOpacity(cardTop: CGFloat) -> Double {
         Double(min(1, abs(cardTop) / pageEdgeFadeDistance))
+    }
+}
+
+// MARK: - Content Below Header
+
+/// Keeps a card's content clear of the floating header while its page scrolls, without squeezing it.
+///
+/// The content is laid out once, between the resting top inset and its own bottom inset, and fills
+/// the page. While the page scrolls, it is drawn moved by however far the live inset has grown past
+/// the resting one, so it stays below the header as the page slides under it. `visualEffect`
+/// changes only the drawing, so the layout, and the background put after this, stay with the page.
+/// It also reads the page's position itself, so the card's `body` does not run on every scroll frame.
+///
+/// The moved content can draw past the page's edges, so the page must be clipped after this.
+private struct WMFForYouContentBelowHeaderModifier: ViewModifier {
+    let headerBottom: CGFloat
+    let alignment: Alignment
+
+    func body(content: Content) -> some View {
+        let headerBottom = headerBottom
+        let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
+        content
+            .padding(.top, restingTopInset)
+            // The zero minimums keep the frame at the page's size when the content is taller, as a
+            // fixed frame does: the content overflows around `alignment` and the parent never
+            // sees a frame taller than the page.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: alignment)
+            .visualEffect { content, proxy in
+                let liveTopInset = WMFForYouCardMetrics.contentTopInset(
+                    headerBottom: headerBottom,
+                    cardTop: proxy.frame(in: .global).minY
+                )
+                return content.offset(y: liveTopInset - restingTopInset)
+            }
     }
 }
 
@@ -87,8 +124,6 @@ public enum WMFForYouCardMetrics {
 /// whichever of the two pages is on top, and it fades out as the page settles, where its top is
 /// the top of the screen.
 private struct WMFForYouPageEdgeModifier: ViewModifier {
-    let cardTop: CGFloat
-
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
             VStack(spacing: 0) {
@@ -102,7 +137,10 @@ private struct WMFForYouPageEdgeModifier: ViewModifier {
                 )
                 .frame(height: 24)
             }
-            .opacity(WMFForYouCardMetrics.pageEdgeOpacity(cardTop: cardTop))
+            // The edge sits at the top of the page, so its own top is the page's top.
+            .visualEffect { edge, proxy in
+                edge.opacity(WMFForYouCardMetrics.pageEdgeOpacity(cardTop: proxy.frame(in: .global).minY))
+            }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
@@ -110,10 +148,16 @@ private struct WMFForYouPageEdgeModifier: ViewModifier {
 }
 
 extension View {
-    /// Marks the top edge of a flat-colored For You page while it scrolls. `cardTop` is the page's
-    /// top in global coordinates.
-    func forYouPageEdge(cardTop: CGFloat) -> some View {
-        modifier(WMFForYouPageEdgeModifier(cardTop: cardTop))
+    /// Lays the content out below the header of a settled page, fills the page with it, and keeps
+    /// it below the header while the page scrolls. `alignment` places the content in the page.
+    /// Clip the page after this.
+    func forYouContentBelowHeader(headerBottom: CGFloat, alignment: Alignment) -> some View {
+        modifier(WMFForYouContentBelowHeaderModifier(headerBottom: headerBottom, alignment: alignment))
+    }
+
+    /// Marks the top edge of a flat-colored For You page while it scrolls.
+    func forYouPageEdge() -> some View {
+        modifier(WMFForYouPageEdgeModifier())
     }
 }
 
@@ -1158,12 +1202,8 @@ private struct WMFForYouArticleCardView: View {
                         shuffleButton
                     }
                     .padding(.horizontal, 20)
-                    .padding(.top, WMFForYouCardMetrics.contentTopInset(
-                        headerBottom: headerBottom,
-                        cardTop: geometry.frame(in: .global).minY
-                    ))
                     .padding(.bottom, contentBottomInset)
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
+                    .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .leading)
 
                 // MARK: Variant 1 & 2: Image-backed
                 default:

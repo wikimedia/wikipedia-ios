@@ -76,81 +76,69 @@ struct WMFForYouEndOfFeedCardView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            // Laid out between the resting insets, then moved by however far the live inset has
-            // grown, so the block keeps clear of the header bar mid-scroll without being squeezed.
-            let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
-            let liveTopInset = WMFForYouCardMetrics.contentTopInset(
-                headerBottom: headerBottom,
-                cardTop: geometry.frame(in: .global).minY
-            )
+        VStack(alignment: .leading, spacing: 32) {
+            illustration
+                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(height: variant == .endOfFeed ? 175 : 105)
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 32) {
-                illustration
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .frame(height: variant == .endOfFeed ? 175 : 105)
-                    .accessibilityHidden(true)
-
+            VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(title)
-                            .font(Font(WMFFont.for(.georgiaTitle1, sized: dynamicTypeSize)))
-                            .foregroundStyle(Color(uiColor: theme.text))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(title)
+                        .font(Font(WMFFont.for(.georgiaTitle1, sized: dynamicTypeSize)))
+                        .foregroundStyle(Color(uiColor: theme.text))
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                        Text(subtitle)
-                            .font(Font(WMFFont.for(.body, sized: dynamicTypeSize)))
-                            .foregroundStyle(Color(uiColor: theme.text))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(subtitle)
+                        .font(Font(WMFFont.for(.body, sized: dynamicTypeSize)))
+                        .foregroundStyle(Color(uiColor: theme.text))
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                        Text(waysTitle)
-                            .font(Font(WMFFont.for(.semiboldHeadline, sized: dynamicTypeSize)))
-                            .foregroundStyle(Color(uiColor: theme.text))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCard)
-
-                    linkRow(
-                        symbol: .sliderHorizontal3,
-                        format: viewModel.addInterestsFormat,
-                        linkText: addInterestsLinkText,
-                        action: { viewModel.onTapAddInterests?() }
-                    )
-                    linkRow(
-                        symbol: .person2Fill,
-                        format: viewModel.communityFormat,
-                        linkText: viewModel.communityLinkText,
-                        action: { viewModel.onTapCommunity?() }
-                    )
-                    .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCommunityButton)
+                    Text(waysTitle)
+                        .font(Font(WMFFont.for(.semiboldHeadline, sized: dynamicTypeSize)))
+                        .foregroundStyle(Color(uiColor: theme.text))
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                // Two lines for every one of them: the title, the three sentences and both link
-                // rows. Applied to the stack so it reaches each `Text` inside it.
-                .lineLimit(2)
-                // Asks for its natural height first, so a stack that is briefly short of room
-                // during a scroll does not squeeze the words.
-                .layoutPriority(1)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCard)
+
+                linkRow(
+                    symbol: .sliderHorizontal3,
+                    format: viewModel.addInterestsFormat,
+                    linkText: addInterestsLinkText,
+                    action: { viewModel.onTapAddInterests?() }
+                )
+                linkRow(
+                    symbol: .person2Fill,
+                    format: viewModel.communityFormat,
+                    linkText: viewModel.communityLinkText,
+                    action: { viewModel.onTapCommunity?() }
+                )
+                .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCommunityButton)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // The `WMFFont` fonts take the cap from `dynamicTypeSize`. This modifier caps only what
-            // reads the SwiftUI environment.
-            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-            .padding(.horizontal, 20)
-            .padding(.top, restingTopInset)
-            .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
-            // `.leading` centres the block down the card and keeps it against the leading edge.
-            // The two insets are inside the block, so it settles between the header bar and the
-            // tab bar rather than in the middle of the screen.
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
-            // An offset leaves the layout alone, so the background below stays with the card.
-            .offset(y: liveTopInset - restingTopInset)
-            .background(Color(uiColor: WMFColor.green800))
-            .forYouPageEdge(cardTop: geometry.frame(in: .global).minY)
-            // The offset content would otherwise draw over the neighbouring page.
-            .clipped()
-            .ignoresSafeArea()
+            // Two lines for every one of them: the title, the three sentences and both link
+            // rows. Applied to the stack so it reaches each `Text` inside it.
+            .lineLimit(2)
+            // Asks for its natural height first, so a stack that is briefly short of room
+            // during a scroll does not squeeze the words.
+            .layoutPriority(1)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The `WMFFont` fonts take the cap from `dynamicTypeSize`. This modifier caps only what
+        // reads the SwiftUI environment.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .padding(.horizontal, 20)
+        .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
+        // `.leading` centres the block down the card and keeps it against the leading edge.
+        // The two insets are inside the block, so it settles between the header bar and the
+        // tab bar rather than in the middle of the screen.
+        .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .leading)
+        .background(Color(uiColor: WMFColor.green800))
+        .forYouPageEdge()
+        // The content moves to stay below the header and would otherwise draw over the
+        // neighbouring page.
+        .clipped()
+        .ignoresSafeArea()
     }
 
     /// One suggested action row: an icon and a sentence with an underlined tappable phrase.
