@@ -76,6 +76,7 @@ struct WMFSemanticSearchInterleavedListLogTests {
 
         #expect(actionData["list_id"] as? String == "list-1")
         #expect(actionData["query"] as? String == "how do bees fly")
+        #expect(actionData["query_trunc"] as? Bool == false)
         #expect(actionData["interleave_state"] as? String == "full")
         #expect(actionData["semantic_failure"] == nil)
         #expect(actionData["arm"] as? String == "treatment")
@@ -119,6 +120,34 @@ struct WMFSemanticSearchInterleavedListLogTests {
     }
 
     @Test
+    func eachResultHasTheStateOfTheListAndTheSearchIDOfItsRequest() throws {
+        let searchIDs = WMFSemanticSearchInterleavedIDs(prefix: "prefix-id", fullText: "full-text-id", semantic: "semantic-id")
+        let mergedList = WMFSemanticSearchInterleavedList.build(prefix: [1, 2, 3], fullText: nil, semantic: .results([101, 102, 103]), seed: 42, configuration: configuration)
+        let fullTextList = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: [5, 6], semantic: .failed, seed: 42, configuration: configuration)
+
+        let mergedResults = try #require(try jsonObject(makeLog(list: mergedList, searchIDs: searchIDs).resultsActionData(arm: nil))["results"] as? [[String: Any]])
+        let fullTextResults = try #require(try jsonObject(makeLog(list: fullTextList, searchIDs: searchIDs).resultsActionData(arm: nil))["results"] as? [[String: Any]])
+        let lexical = try #require(mergedResults.first { $0["team"] as? String == "lexical" })
+        let semantic = try #require(mergedResults.first { $0["team"] as? String == "semantic" })
+        let fullText = try #require(fullTextResults.first)
+
+        #expect(mergedResults.allSatisfy { $0["interleave_state"] as? String == "full" })
+        #expect(fullTextResults.allSatisfy { $0["interleave_state"] as? String == fullTextList.state.rawValue })
+
+        #expect(lexical["search_id_pre"] as? String == "prefix-id")
+        #expect(lexical["search_id_ful"] == nil)
+        #expect(lexical["search_id_sem"] == nil)
+
+        #expect(semantic["search_id_sem"] as? String == "semantic-id")
+        #expect(semantic["search_id_pre"] == nil)
+        #expect(semantic["search_id_ful"] == nil)
+
+        #expect(fullText["search_id_ful"] as? String == "full-text-id")
+        #expect(fullText["search_id_pre"] == nil)
+        #expect(fullText["search_id_sem"] == nil)
+    }
+
+    @Test
     func aListWithNoMergeHasTheFailureAndNoSeed() throws {
         let list = WMFSemanticSearchInterleavedList.build(prefix: [1, 2], fullText: nil, semantic: .rateLimited, seed: 42, configuration: configuration)
         let log = makeLog(list: list)
@@ -153,13 +182,17 @@ struct WMFSemanticSearchInterleavedListLogTests {
     func theClickDataHasOneResultAndTheTimeSinceTheListGotOnScreen() throws {
         let list = WMFSemanticSearchInterleavedList.build(prefix: [1, 2, 3], fullText: nil, semantic: .results([101, 102, 103]), seed: 42, configuration: configuration)
         let merge = try #require(list.merge)
-        let log = makeLog(list: list)
+        let log = makeLog(list: list, searchIDs: WMFSemanticSearchInterleavedIDs(prefix: "prefix-id", fullText: nil, semantic: "semantic-id"))
 
         let actionData = try jsonObject(log.clickActionData(position: 2, millisecondsSinceRender: 1500))
 
         #expect(actionData["list_id"] as? String == "list-1")
         #expect(actionData["query"] as? String == "how do bees fly")
+        #expect(actionData["query_trunc"] as? Bool == false)
         #expect(actionData["interleave_state"] as? String == "full")
+        #expect(actionData["search_id_pre"] as? String == "prefix-id")
+        #expect(actionData["search_id_ful"] as? String == "")
+        #expect(actionData["search_id_sem"] as? String == "semantic-id")
         #expect(actionData["page_id"] as? Int == list.items[1].pageID)
         #expect(actionData["team"] as? String == merge.slots[1].searchType.rawValue)
         #expect(actionData["team_rank"] as? Int == merge.slots[1].rank)
@@ -180,21 +213,54 @@ struct WMFSemanticSearchInterleavedListLogTests {
         #expect(log.clickActionData(position: 2, millisecondsSinceRender: 0) != nil)
     }
 
+    // MARK: - Limits
+
+    @Test
+    func theResearchDataHasOnlyTheStartOfALongQuery() throws {
+        let list = WMFSemanticSearchInterleavedList.build(prefix: [1], fullText: nil, semantic: .failed, seed: 42, configuration: configuration)
+        let log = makeLog(list: list, searchTerm: String(repeating: "é", count: 300))
+
+        let resultsData = try jsonObject(log.resultsActionData(arm: "treatment"))
+        let clickData = try jsonObject(log.clickActionData(position: 1, millisecondsSinceRender: 0))
+
+        let expectedQuery = String(repeating: "é", count: 256)
+        #expect(resultsData["query"] as? String == expectedQuery)
+        #expect(resultsData["query_trunc"] as? Bool == true)
+        #expect(clickData["query"] as? String == expectedQuery)
+        #expect(clickData["query_trunc"] as? Bool == true)
+    }
+
+    @Test
+    func theResearchDataHasOnlyTheStartOfALongSnippet() throws {
+        let list = WMFSemanticSearchInterleavedList.build(prefix: [1], fullText: nil, semantic: .results([2]), seed: 42, configuration: configuration)
+        let longSnippet = String(repeating: "é", count: 250)
+        let log = makeLog(list: list, semanticSnippet: longSnippet)
+        let position = try #require(list.items.firstIndex { $0.source == .semantic }) + 1
+
+        let resultsData = try jsonObject(log.resultsActionData(arm: "treatment"))
+        let results = try #require(resultsData["results"] as? [[String: Any]])
+        let clickData = try jsonObject(log.clickActionData(position: position, millisecondsSinceRender: 0))
+
+        let expectedSnippet = String(repeating: "é", count: 100)
+        #expect(results[position - 1]["snippet"] as? String == expectedSnippet)
+        #expect(clickData["snippet"] as? String == expectedSnippet)
+    }
+
     // MARK: - Helpers
 
     /// Lexical rows show the start of the article and no thumbnail. Semantic rows show a section and a thumbnail.
-    private func makeLog(list: WMFSemanticSearchInterleavedList.Result, searchIDs: WMFSemanticSearchInterleavedIDs = WMFSemanticSearchInterleavedIDs(prefix: "prefix-id", fullText: nil, semantic: nil)) -> WMFSemanticSearchInterleavedListLog {
+    private func makeLog(list: WMFSemanticSearchInterleavedList.Result, searchIDs: WMFSemanticSearchInterleavedIDs = WMFSemanticSearchInterleavedIDs(prefix: "prefix-id", fullText: nil, semantic: nil), searchTerm: String = "how do bees fly", semanticSnippet: String = "Bees fly with a fast stroke.") -> WMFSemanticSearchInterleavedListLog {
         let rows = list.items.enumerated().map { index, item in
             switch item.source {
             case .lexicalPrefix, .lexicalFullText:
                 return Row(item: item, index: index, merge: list.merge, resultState: .lexicalIntro, hasImage: false)
             case .semantic:
-                return Row(item: item, index: index, merge: list.merge, resultState: .semanticSnippetAndSection, hasImage: true, sectionTitle: "Flight", snippet: "Bees fly with a fast stroke.")
+                return Row(item: item, index: index, merge: list.merge, resultState: .semanticSnippetAndSection, hasImage: true, sectionTitle: "Flight", snippet: semanticSnippet)
             }
         }
         return WMFSemanticSearchInterleavedListLog(
             listID: "list-1",
-            searchTerm: "how do bees fly",
+            searchTerm: searchTerm,
             project: project,
             state: list.state,
             semanticFailure: list.semanticFailure,

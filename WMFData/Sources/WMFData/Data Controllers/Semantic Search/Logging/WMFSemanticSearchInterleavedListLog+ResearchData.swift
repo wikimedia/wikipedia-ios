@@ -24,11 +24,8 @@ extension WMFSemanticSearchInterleavedListLog {
         if let coinFlips {
             actionData["coin_flips"] = coinFlips
         }
-        actionData["search_id_pre"] = searchIDs.prefix ?? ""
-        actionData["search_id_ful"] = searchIDs.fullText ?? ""
-        actionData["search_id_sem"] = searchIDs.semantic ?? ""
         actionData["results"] = rows.enumerated().map { index, row in
-            var result = Self.resultData(of: row)
+            var result = resultData(of: row)
             result["position"] = index + 1
             return result
         }
@@ -42,32 +39,54 @@ extension WMFSemanticSearchInterleavedListLog {
             return nil
         }
         var actionData = listData
-        actionData.merge(Self.resultData(of: rows[position - 1])) { _, result in result }
+        actionData.merge(resultData(of: rows[position - 1])) { _, result in result }
         actionData["ms_since_render"] = millisecondsSinceRender
         return Self.jsonString(actionData)
     }
 
+    /// The research events have the start of the passage that the card shows, not all of it.
+    static let snippetLimit = 100
+    /// The same limit as the query of the `apps-search` events.
+    static let queryLimit = 256
+
+    /// The data of the list that each research event has. A request with no search ID sends an empty string.
     private var listData: [String: Any] {
-        [
+        let isTruncated = searchTerm.count > Self.queryLimit
+        return [
             "list_id": listID,
-            "query": searchTerm,
-            "interleave_state": state.rawValue
+            "query": isTruncated ? String(searchTerm.prefix(Self.queryLimit)) : searchTerm,
+            "query_trunc": isTruncated,
+            "interleave_state": state.rawValue,
+            "search_id_pre": searchIDs.prefix ?? "",
+            "search_id_ful": searchIDs.fullText ?? "",
+            "search_id_sem": searchIDs.semantic ?? ""
         ]
     }
 
-    private static func resultData(of row: Row) -> [String: Any] {
+    /// Each result has the state of the list and the search ID of the request that gave it, as the spec
+    /// and Android have them.
+    private func resultData(of row: Row) -> [String: Any] {
         var result: [String: Any] = [
             "page_id": row.pageID,
             "team": row.team.rawValue,
             "team_rank": row.teamRank,
             "result_state": row.resultState.rawValue,
-            "img": row.hasImage
+            "img": row.hasImage,
+            "interleave_state": state.rawValue
         ]
+        switch row.source {
+        case .lexicalPrefix:
+            result["search_id_pre"] = searchIDs.prefix ?? ""
+        case .lexicalFullText:
+            result["search_id_ful"] = searchIDs.fullText ?? ""
+        case .semantic:
+            result["search_id_sem"] = searchIDs.semantic ?? ""
+        }
         if let sectionTitle = row.sectionTitle, !sectionTitle.isEmpty {
             result["section"] = sectionTitle
         }
         if let snippet = row.snippet {
-            result["snippet"] = snippet
+            result["snippet"] = String(snippet.prefix(Self.snippetLimit))
         }
         return result
     }
