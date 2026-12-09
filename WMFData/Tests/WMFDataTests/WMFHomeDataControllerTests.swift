@@ -145,6 +145,69 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertEqual(Set(first.interestPageRelatedArticles.map { $0.pageInterest.title }), Set(second.interestPageRelatedArticles.map { $0.pageInterest.title }))
     }
 
+    // MARK: - For You latency (T437479)
+
+    /// A network fetch reports how long it took. Today's cache then answers the next load, which
+    /// must report no latency: it never waited for the network.
+    func testANetworkFetchReportsItsLatencyAndACachedOneDoesNot() async throws {
+        let controller = makeForYouController(topics: [.biology])
+
+        let fetched = try await controller.fetchForYou(project: enProject)
+        let latency = try XCTUnwrap(fetched.networkLatency)
+        XCTAssertGreaterThanOrEqual(latency, .zero)
+
+        let cached = try await controller.fetchForYou(project: enProject)
+        XCTAssertNil(cached.networkLatency)
+    }
+
+    /// Removing the stored For You feed makes the next load fetch again. The Community page
+    /// stays on disk.
+    func testRemovingTheStoredForYouFeedMakesTheNextLoadFetchAndKeepsTheCommunityPage() async throws {
+        let controller = makeForYouController(topics: [.biology])
+        _ = try await controller.fetchForYou(project: enProject)
+        let (communityController, _) = makeController()
+        _ = try await communityController.fetchCommunity(project: enProject)
+
+        controller.removeStoredForYouFeed(project: enProject)
+
+        let next = try await controller.fetchForYou(project: enProject)
+        XCTAssertNotNil(next.networkLatency)
+        let stored = try await communityController.lastStoredCommunity(project: enProject)
+        XCTAssertNotNil(stored)
+    }
+
+    /// The view model cancels a load when the interests change, and removes the stored feed. The
+    /// cancelled fetch can still finish: it must not store its feed, which has the old interests.
+    func testACancelledFetchDoesNotStoreItsFeed() async throws {
+        let controller = makeForYouController(topics: [.biology])
+
+        let cancelled = Task { try await controller.fetchForYou(project: enProject) }
+        cancelled.cancel()
+        _ = try? await cancelled.value
+
+        let next = try await controller.fetchForYou(project: enProject)
+        XCTAssertNotNil(next.networkLatency, "The cancelled fetch stored its feed")
+    }
+
+    func testAForcedFetchReportsItsLatency() async throws {
+        let controller = makeForYouController(topics: [.biology])
+        _ = try await controller.fetchForYou(project: enProject)
+
+        let refreshed = try await controller.fetchForYou(project: enProject, policy: .hardRefresh)
+        XCTAssertNotNil(refreshed.networkLatency)
+    }
+
+    /// The latency is not part of the stored response, so a decoded response never carries one.
+    func testTheLatencyIsNotEncoded() throws {
+        var response = WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil)
+        response.networkLatency = .milliseconds(1500)
+
+        let data = try JSONEncoder().encode(response)
+        let decoded = try JSONDecoder().decode(WMFForYouResponse.self, from: data)
+
+        XCTAssertNil(decoded.networkLatency)
+    }
+
     /// The warm-up must download only the seeds of the day. A warm-up of every interest would
     /// have the same unbounded cost that the seed cap removes from the fetch.
     func testTheWarmUpDownloadsOnlyTheDailySeeds() async throws {
