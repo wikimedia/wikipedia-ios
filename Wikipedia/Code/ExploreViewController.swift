@@ -165,6 +165,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        SearchFunnel.shared.logLexicalExtractLoaded(extract: "Testing new enum - not a real event.")
         startMonitoringReachabilityIfNeeded()
         showOfflineEmptyViewIfNeeded()
         loadEmptyFeedIfNeeded()

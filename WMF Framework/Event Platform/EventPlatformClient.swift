@@ -124,6 +124,7 @@ import WMFTestKitchen
         case talkPagesInteraction = "ios.talk_page_interaction"
         case readingLists = "ios.reading_lists"
         case userHistory = "ios.user_history"
+        case search = "ios.search"
         case sessions = "app_session"
         case settings = "ios.setting_action"
         case login = "ios.login_action"
@@ -155,6 +156,7 @@ import WMFTestKitchen
         case talkPages = "/analytics/mobile_apps/ios_talk_page_interaction/2.1.0"
         case readingLists = "/analytics/mobile_apps/ios_reading_lists/2.2.0"
         case userHistory = "/analytics/mobile_apps/ios_user_history/2.0.0"
+        case search = "/analytics/mobile_apps/ios_search/2.3.2"
         case sessions = "/analytics/mobile_apps/app_session/1.1.0"
         case settings = "/analytics/mobile_apps/ios_setting_action/1.1.0"
         case login = "/analytics/mobile_apps/ios_login_action/1.1.2"
@@ -473,7 +475,7 @@ import WMFTestKitchen
 
     /// Maximum number of events sent in a single intake POST. Payloads run 0.5–2 KB per
     /// event, so 50 keeps request bodies well under EventGate's limits.
-    static let batchChunkSize = 50
+    static let batchChunkSize = 1 // TEMP: one event per POST (local experiment, do not commit)
 
     /**
      * Groups events by destination intake service and splits each group into chunks of at
