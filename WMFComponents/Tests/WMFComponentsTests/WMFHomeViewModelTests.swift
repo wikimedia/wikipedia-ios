@@ -468,6 +468,75 @@ final class WMFHomeViewModelTests: XCTestCase {
         XCTAssertEqual(searchService.requestedURLs.count, 1, "One search, when the feed came back")
     }
 
+    /// A failed nearby search hides the module, as on Android. It is not the final answer: the
+    /// module loads again when the feed comes back on screen, for example back online.
+    func testAFailedNearbySearchLoadsAgainWhenTheFeedComesBack() async {
+        let locationController = WMFPlacesLocationDataController(userDefaultsStore: WMFMockKeyValueStore())
+        await locationController.saveLastLocation(WMFLocationCoordinate(latitude: 49.2488, longitude: -122.9805))
+        let searchService = WMFMockJSONService(json: "not json")
+        let dataController = WMFHomeDataController(
+            userDefaultsStore: WMFMockKeyValueStore(),
+            articleSearchDataController: WMFArticleSearchDataController(basicService: searchService),
+            placesLocationDataController: locationController,
+            newForYouModulesAreEnabled: { true }
+        )
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        vm.hasLocationPermission = { true }
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .needsLocation,
+            summaryDataController: MockArticleSummaryDataController()
+        )
+
+        vm.reloadPlacesOfInterest()
+        let moduleHides = await waitUntil { !(vm.forYouViewModel?.pages.contains { $0.module == .placesOfInterest } ?? true) }
+        XCTAssertTrue(moduleHides, "A failure hides the module")
+
+        searchService.respond(with: "{\"batchcomplete\": true, \"query\": {\"pages\": [{\"pageid\": 1, \"ns\": 0, \"title\": \"Burnaby\", \"coordinates\": [{\"lat\": 49.25, \"lon\": -122.98, \"dist\": 0}]}]}}")
+        vm.reloadPlacesOfInterestIfNeeded()
+
+        let cardsShow = await waitUntil { vm.forYouViewModel?.pages.first?.articleViewModels.map(\.title) == ["Burnaby"] }
+        XCTAssertTrue(cardsShow, "The feed coming back retries the failed search")
+        XCTAssertEqual(searchService.requestedURLs.count, 2)
+
+        // A search that worked is the answer until something changes.
+        vm.reloadPlacesOfInterestIfNeeded()
+        await Task.yield()
+        XCTAssertEqual(searchService.requestedURLs.count, 2)
+    }
+
+    /// Hiding a card makes the feed build its Places page again. A saved Places card stays saved,
+    /// and a card that takes a freed slot gets its saved state too.
+    func testPlacesCardsKeepTheirSavedStateWhenACardIsHidden() throws {
+        let (vm, _) = makeViewModel()
+        let savedTitles: Set<String> = ["Burnaby", "Deer Lake Park"]
+        vm.isArticleSaved = { savedTitles.contains($0.title) }
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil))
+        // In today's order. The module shows the first four, nearest first.
+        let places = ["Burnaby", "Deer Lake", "Metrotown", "Central Park", "Deer Lake Park"].enumerated().map { index, title in
+            WMFForYouPlace(article: WMFForYouArticle(title: title, project: project, description: nil, thumbnailURL: nil), distanceMeters: Double(index * 100))
+        }
+        vm.forYouViewModel = WMFForYouViewModel(
+            response: WMFForYouResponse(interestTopicRandomArticles: [], interestPageRelatedArticles: [], becauseYouReadArticles: nil, continueReadingArticles: nil),
+            placesOfInterest: .places(places),
+            summaryDataController: MockArticleSummaryDataController()
+        )
+        vm.refreshSavedStates()
+        let placesCards = { vm.forYouViewModel?.pages.first { $0.module == .placesOfInterest }?.articleViewModels ?? [] }
+        XCTAssertEqual(placesCards().map(\.title), ["Burnaby", "Deer Lake", "Metrotown", "Central Park"])
+        let burnaby = placesCards()[0]
+        XCTAssertTrue(burnaby.isSaved)
+
+        vm.hideCard(key: placesCards()[2].cardUniqueKey)
+
+        let cards = placesCards()
+        XCTAssertEqual(cards.map(\.title), ["Burnaby", "Deer Lake", "Central Park", "Deer Lake Park"])
+        XCTAssertTrue(cards[0] === burnaby, "A rebuild keeps the card, with its saved state and its image")
+        XCTAssertTrue(cards[0].isSaved)
+        XCTAssertFalse(cards[1].isSaved)
+        XCTAssertTrue(cards[3].isSaved, "The card that takes the freed slot knows it is saved")
+    }
+
     /// Without the developer setting for the new modules there is no module and no nearby search.
     func testPlacesOfInterestNeedsTheDeveloperSetting() async {
         let searchService = WMFMockJSONService(json: "{}")

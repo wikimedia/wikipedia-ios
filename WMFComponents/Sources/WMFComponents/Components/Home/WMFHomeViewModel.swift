@@ -319,6 +319,15 @@ public final class WMFHomeViewModel: ObservableObject {
     private func configureForYouViewModel() {
         guard let forYouViewModel else { return }
 
+        // First, because the visibility and hidden keys below can rebuild the Places page. A
+        // rebuild (a load, or a card or module hidden elsewhere) can bring cards that are not on
+        // the screen yet, such as the next nearby article.
+        forYouViewModel.onNewPlacesCards = { [weak self] cards in
+            guard let self, let isArticleSaved = self.isArticleSaved else { return }
+            for card in cards {
+                card.refreshSavedState(isSaved: isArticleSaved(card))
+            }
+        }
         refreshForYouModuleVisibility()
         forYouViewModel.hiddenCardKeys = hiddenCardKeys
         forYouViewModel.onRefresh = { [weak self] in await self?.refreshForYouFeed(policy: .hardRefresh) }
@@ -683,8 +692,8 @@ public final class WMFHomeViewModel: ObservableObject {
         placesLoader.load(language: language) { [weak self] places in
             // A feed of another language replaced the feed in the meantime.
             guard let self, let forYouViewModel = self.forYouViewModel, self.selectedLanguage == language else { return }
+            // `onNewPlacesCards` refreshes the saved state of the new cards.
             forYouViewModel.setPlacesOfInterest(places)
-            self.refreshSavedStates(where: { $0.module == .placesOfInterest })
         }
     }
 

@@ -23,6 +23,10 @@ final class WMFForYouPlacesOfInterestLoader {
     /// True when Places saved a new location after the module on screen loaded.
     private var locationDidChange = false
 
+    /// True when the last nearby search failed, for example offline. The module is hidden, and it
+    /// loads again the next time the feed comes back on screen or the app becomes active.
+    private var lastLoadFailed = false
+
     /// The last module that loaded, and the language of its feed.
     private var lastLoaded: (language: WMFLanguage, placesOfInterest: WMFForYouPlacesOfInterest?)?
 
@@ -38,11 +42,11 @@ final class WMFForYouPlacesOfInterestLoader {
         return lastLoaded.placesOfInterest
     }
 
-    /// True when the module on screen is out of date: Places saved a new location, or the reader
-    /// allowed or denied location access, after it loaded.
+    /// True when the module on screen is out of date: its load failed, or Places saved a new
+    /// location, or the reader allowed or denied location access, after it loaded.
     var needsReload: Bool {
         guard let loadedPermission else { return false }
-        return locationDidChange || hasLocationPermission() != loadedPermission
+        return lastLoadFailed || locationDidChange || hasLocationPermission() != loadedPermission
     }
 
     func placesLocationDidChange() {
@@ -57,6 +61,7 @@ final class WMFForYouPlacesOfInterestLoader {
 
         guard dataController.isForYouPlacesOfInterestVisible() else {
             loadedPermission = nil
+            lastLoadFailed = false
             lastLoaded = nil
             apply(nil)
             return
@@ -69,8 +74,17 @@ final class WMFForYouPlacesOfInterestLoader {
         let dataController = dataController
         loadTask = Task { [weak self] in
             // A failure hides the module, as on Android: the rest of the feed still shows.
-            let places = try? await dataController.fetchPlacesOfInterest(project: project, hasLocationPermission: hasLocationPermission)
+            let places: WMFForYouPlacesOfInterest?
+            let didFail: Bool
+            do {
+                places = try await dataController.fetchPlacesOfInterest(project: project, hasLocationPermission: hasLocationPermission)
+                didFail = false
+            } catch {
+                places = nil
+                didFail = true
+            }
             guard let self, !Task.isCancelled else { return }
+            self.lastLoadFailed = didFail
             self.lastLoaded = (language, places)
             apply(places)
         }

@@ -206,8 +206,9 @@ public final class WMFForYouViewModel: ObservableObject {
         self.basePages = built.pages
         self.placesInsertionIndex = built.placesInsertionIndex
         self.placesOfInterest = placesOfInterest
-        let placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: Self.shownArticleKeys(in: built.pages, moduleVisibility: moduleVisibility, hiddenCardKeys: hiddenCardKeys), hiddenCardKeys: hiddenCardKeys, id: placesPageID, reusing: nil)
-        self.pages = Self.joined(basePages: built.pages, placesPage: placesPage, at: built.placesInsertionIndex)
+        let places = Self.makePlacesPage(from: placesOfInterest, excluding: Self.shownArticleKeys(in: built.pages, moduleVisibility: moduleVisibility, hiddenCardKeys: hiddenCardKeys), hiddenCardKeys: hiddenCardKeys, id: placesPageID, reusing: nil, cards: [:])
+        self.placesCardsByKey = places.cardsByKey
+        self.pages = Self.joined(basePages: built.pages, placesPage: places.page, at: built.placesInsertionIndex)
         self.hasRandomArticle = response.randomArticle != nil
 
         preloader.preloadInitialModules(in: preloadablePages, hiddenCardKeys: hiddenCardKeys)
@@ -228,6 +229,12 @@ public final class WMFForYouViewModel: ObservableObject {
     private let placesPageID = UUID()
     /// The module that the Places of interest page shows, so a feed that replaces this one can keep it.
     private(set) var placesOfInterest: WMFForYouPlacesOfInterest?
+    /// The cards of the Places of interest page, by `placesCardKey`. A rebuild reuses them, so a
+    /// card keeps its saved state and its loaded image when another card is hidden.
+    private var placesCardsByKey: [String: WMFForYouArticleCardViewModel] = [:]
+    /// Called with the Places cards that a rebuild made new, which do not know their saved state
+    /// yet. Not called for the cards of `init`: whoever builds the feed refreshes them all.
+    public var onNewPlacesCards: (([WMFForYouArticleCardViewModel]) -> Void)?
 
     /// Replaces the Places of interest module. Nil removes it: there is a location but no
     /// article near it, or the request failed.
@@ -239,8 +246,14 @@ public final class WMFForYouViewModel: ObservableObject {
     private func rebuildPlacesPage() {
         let currentPrompt = pages.lazy.compactMap(\.locationPrompt).first
         let shownKeys = Self.shownArticleKeys(in: basePages, moduleVisibility: moduleVisibility, hiddenCardKeys: hiddenCardKeys)
-        let placesPage = Self.makePlacesPage(from: placesOfInterest, excluding: shownKeys, hiddenCardKeys: hiddenCardKeys, id: placesPageID, reusing: currentPrompt)
+        let places = Self.makePlacesPage(from: placesOfInterest, excluding: shownKeys, hiddenCardKeys: hiddenCardKeys, id: placesPageID, reusing: currentPrompt, cards: placesCardsByKey)
+        let placesPage = places.page
+        let newCards = places.cardsByKey.filter { placesCardsByKey[$0.key] == nil }.map(\.value)
+        placesCardsByKey = places.cardsByKey
         pages = Self.joined(basePages: basePages, placesPage: placesPage, at: placesInsertionIndex)
+        if !newCards.isEmpty {
+            onNewPlacesCards?(newCards)
+        }
         // The preloader skips the cards it already loaded, so only new Places cards load here.
         // The Places page keeps its id, so a reader on it gets its new cards preloaded too.
         if lastViewedModuleID == placesPageID, let placesPage {
@@ -287,28 +300,37 @@ public final class WMFForYouViewModel: ObservableObject {
     ///   - shownKeys: The articles that other modules show. Places leaves them out.
     ///   - currentPrompt: The prompt on screen. A reload that still needs a location keeps it, so
     ///     its impression is not logged again.
-    private static func makePlacesPage(from placesOfInterest: WMFForYouPlacesOfInterest?, excluding shownKeys: Set<String>, hiddenCardKeys: Set<String>, id: UUID, reusing currentPrompt: WMFForYouPlacesPromptViewModel?) -> WMFForYouPageViewModel? {
+    ///   - cards: The cards of the page on screen, by `placesCardKey`. A place that has one keeps it.
+    /// - Returns: The page, and its cards by `placesCardKey`.
+    private static func makePlacesPage(from placesOfInterest: WMFForYouPlacesOfInterest?, excluding shownKeys: Set<String>, hiddenCardKeys: Set<String>, id: UUID, reusing currentPrompt: WMFForYouPlacesPromptViewModel?, cards existingCards: [String: WMFForYouArticleCardViewModel]) -> (page: WMFForYouPageViewModel?, cardsByKey: [String: WMFForYouArticleCardViewModel]) {
         switch placesOfInterest {
         case nil:
-            return nil
+            return (nil, [:])
         case .needsLocation:
-            return WMFForYouPageViewModel(id: id, locationPrompt: currentPrompt ?? WMFForYouPlacesPromptViewModel())
+            return (WMFForYouPageViewModel(id: id, locationPrompt: currentPrompt ?? WMFForYouPlacesPromptViewModel()), [:])
         case .places(let places):
             // An article that another module shows, or a card the reader hid, is left out. The
             // places come in today's order, so the next one takes its place. The cards then show
             // nearest first.
-            let cards = places
-                .lazy
+            let chosen = places
                 .map { place in
-                    (place, WMFForYouArticleCardViewModel(article: place.article, headerLabel: placesHeaderLabel(distanceMeters: place.distanceMeters), module: .placesOfInterest))
+                    let key = placesCardKey(place)
+                    let card = existingCards[key] ?? WMFForYouArticleCardViewModel(article: place.article, headerLabel: placesHeaderLabel(distanceMeters: place.distanceMeters), module: .placesOfInterest)
+                    return (place: place, key: key, card: card)
                 }
-                .filter { !shownKeys.contains($0.1.articleKey) && !hiddenCardKeys.contains($0.1.cardUniqueKey) }
+                .filter { !shownKeys.contains($0.card.articleKey) && !hiddenCardKeys.contains($0.card.cardUniqueKey) }
                 .prefix(WMFHomeDataController.placesOfInterestCardCount)
-                .sorted { $0.0.distanceMeters < $1.0.distanceMeters }
-                .map(\.1)
-            guard !cards.isEmpty else { return nil }
-            return WMFForYouPageViewModel(id: id, module: .placesOfInterest, articleViewModels: cards)
+                .sorted { $0.place.distanceMeters < $1.place.distanceMeters }
+            guard !chosen.isEmpty else { return (nil, [:]) }
+            let cardsByKey = Dictionary(chosen.map { ($0.key, $0.card) }, uniquingKeysWith: { first, _ in first })
+            return (WMFForYouPageViewModel(id: id, module: .placesOfInterest, articleViewModels: chosen.map(\.card)), cardsByKey)
         }
+    }
+
+    /// Identifies the card of a place. It has the distance, because the card's header shows it:
+    /// the same article seen from a new location needs a new card.
+    private static func placesCardKey(_ place: WMFForYouPlace) -> String {
+        "\(place.article.project.id)_\(place.article.title)_\(place.distanceMeters)"
     }
 
     // MARK: - Building the feed
