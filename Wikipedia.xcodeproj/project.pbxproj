@@ -987,6 +987,7 @@
 		80699798C1DA40579D452AAC /* WMFComponentNavigationControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04AD319F61E342C5BEB73C38 /* WMFComponentNavigationControllerTests.swift */; };
 		7A4414420000000000000045 /* DiscoverSetupCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4414420000000000000044 /* DiscoverSetupCoordinatorTests.swift */; };
 		7A4414420000000000000A11 /* SavedCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4414420000000000000A10 /* SavedCoordinatorTests.swift */; };
+		7A4414420000000000000B11 /* WMFContentGroupKindFeedCustomizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4414420000000000000B10 /* WMFContentGroupKindFeedCustomizationTests.swift */; };
 		9C3A1E0B2FD0000000000006 /* HCaptchaEditChallengePresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C3A1E0B2FD0000000000005 /* HCaptchaEditChallengePresenterTests.swift */; };
 		7A441442000000000000004B /* DiscoverInterestsCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A441442000000000000004A /* DiscoverInterestsCoordinatorTests.swift */; };
 		7A441442000000000000004D /* InMemoryKeyValueStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A441442000000000000004C /* InMemoryKeyValueStore.swift */; };
@@ -3404,6 +3405,7 @@
 		04AD319F61E342C5BEB73C38 /* WMFComponentNavigationControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WMFComponentNavigationControllerTests.swift; sourceTree = "<group>"; };
 		7A4414420000000000000044 /* DiscoverSetupCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverSetupCoordinatorTests.swift; sourceTree = "<group>"; };
 		7A4414420000000000000A10 /* SavedCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedCoordinatorTests.swift; sourceTree = "<group>"; };
+		7A4414420000000000000B10 /* WMFContentGroupKindFeedCustomizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WMFContentGroupKindFeedCustomizationTests.swift; sourceTree = "<group>"; };
 		9C3A1E0B2FD0000000000005 /* HCaptchaEditChallengePresenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCaptchaEditChallengePresenterTests.swift; sourceTree = "<group>"; };
 		7A441442000000000000004A /* DiscoverInterestsCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverInterestsCoordinatorTests.swift; sourceTree = "<group>"; };
 		7A441442000000000000004C /* InMemoryKeyValueStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryKeyValueStore.swift; sourceTree = "<group>"; };
@@ -7165,6 +7167,7 @@
 				04AD319F61E342C5BEB73C38 /* WMFComponentNavigationControllerTests.swift */,
 				7A4414420000000000000044 /* DiscoverSetupCoordinatorTests.swift */,
 				7A4414420000000000000A10 /* SavedCoordinatorTests.swift */,
+				7A4414420000000000000B10 /* WMFContentGroupKindFeedCustomizationTests.swift */,
 				9C3A1E0B2FD0000000000005 /* HCaptchaEditChallengePresenterTests.swift */,
 				7A441442000000000000004A /* DiscoverInterestsCoordinatorTests.swift */,
 				7A4401940000000000000018 /* DiscoverInstrumentationTests.swift */,
@@ -9304,6 +9307,7 @@
 				80699798C1DA40579D452AAC /* WMFComponentNavigationControllerTests.swift in Sources */,
 				7A4414420000000000000045 /* DiscoverSetupCoordinatorTests.swift in Sources */,
 				7A4414420000000000000A11 /* SavedCoordinatorTests.swift in Sources */,
+				7A4414420000000000000B11 /* WMFContentGroupKindFeedCustomizationTests.swift in Sources */,
 				9C3A1E0B2FD0000000000006 /* HCaptchaEditChallengePresenterTests.swift in Sources */,
 				7A441442000000000000004B /* DiscoverInterestsCoordinatorTests.swift in Sources */,
 				7A441442000000000000004D /* InMemoryKeyValueStore.swift in Sources */,

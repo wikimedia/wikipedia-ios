@@ -254,6 +254,11 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         ArticleTabsFunnel.shared.logIconImpression(interface: .places, project: nil)
+
+        if promptsForLocationAccessOnNextAppearance {
+            promptsForLocationAccessOnNextAppearance = false
+            promptForLocationAccessIfNeeded()
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -753,6 +758,13 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
                         }
                         let nserror = error as NSError
                         if nserror.code == Int(WMFLocationSearchErrorCode.noResults.rawValue) {
+                            // The reader looked at this place, so the For You module follows the
+                            // map here too: it shows articles within 10 km, or hides when there
+                            // are none. A text search with no results is not a place the reader
+                            // looked at.
+                            if search.string == nil {
+                                self.saveLastLocationForHomeFeed(region: region)
+                            }
                             let completions = self.searchSuggestionController.searches[PlaceSearchSuggestionController.completionSection]
                             if !completions.isEmpty {
                                 self.showDidYouMeanButton(search: completions[0])
@@ -772,7 +784,18 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
                 }
 
                 self.updatePlaces(withSearchResults: locationResults)
+                self.saveLastLocationForHomeFeed(region: region)
             })
+        }
+    }
+
+    /// The For You feed's Places of interest module shows articles near the last place the reader
+    /// looked at here, so remember the center of each top-articles search: one that found articles,
+    /// and a map search that found none in the visible region.
+    private func saveLastLocationForHomeFeed(region: MKCoordinateRegion) {
+        let location = WMFLocationCoordinate(latitude: region.center.latitude, longitude: region.center.longitude)
+        Task {
+            await WMFPlacesLocationDataController.shared.saveLastLocation(location)
         }
     }
 
@@ -1309,6 +1332,17 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
     }
 
     // MARK: - Location Access
+
+    /// Set by the "Go to Places" button of the For You feed's Places of interest module. Places
+    /// then asks for location access in `viewDidAppear`, when no transition is running.
+    var promptsForLocationAccessOnNextAppearance = false
+
+    /// Asks for location access when the reader does not allow it and nothing else is on screen
+    /// over Places.
+    func promptForLocationAccessIfNeeded() {
+        guard !locationManager.isAuthorized, presentedViewController == nil, viewIfLoaded?.window != nil else { return }
+        promptForLocationAccess()
+    }
 
     func promptForLocationAccess() {
         let alert = UIAlertController(

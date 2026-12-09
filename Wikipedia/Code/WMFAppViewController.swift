@@ -1689,6 +1689,44 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         }
     }
 
+    /// Switches to the Places tab at its root. Dismisses any presented flow first. Places asks for
+    /// the location permission itself when it appears.
+    func switchToPlacesTab(animated: Bool) {
+        dismissPresentedViewControllers()
+        if selectedIndex != WMFAppTabType.places.rawValue {
+            selectedIndex = WMFAppTabType.places.rawValue
+        }
+        currentTabNavigationController?.popToRootViewController(animated: animated)
+    }
+
+    /// Switches to the Places tab, and asks for location access when the reader does not allow
+    /// it. The Places of interest module of the For You feed needs that access. Places asks by
+    /// itself only the first time it appears, so a reader who said no then can still allow it
+    /// from the module's "Go to Places" button.
+    func switchToPlacesTabAskingForLocationAccess(animated: Bool) {
+        // On its first appearance Places asks by itself. A second question would stack on it.
+        guard UserDefaults.standard.wmf_placesDidPromptForLocationAuthorization() else {
+            switchToPlacesTab(animated: animated)
+            return
+        }
+
+        let placesViewController = tabBarCoordinator.places.viewController
+        // Places can already be on screen under a sheet, such as Settings opened from its profile
+        // button. Closing the sheet does not call `viewDidAppear`, so Places asks now.
+        let placesIsOnScreen = selectedIndex == WMFAppTabType.places.rawValue
+            && currentTabNavigationController?.topViewController === placesViewController
+        if placesIsOnScreen {
+            switchToPlacesTab(animated: animated)
+            placesViewController.promptForLocationAccessIfNeeded()
+            return
+        }
+
+        // Set the flag before the switch: a tab switch can call `viewDidAppear` before it returns.
+        // Places asks when it has appeared, after the pop of an article open in its tab too.
+        placesViewController.promptsForLocationAccessOnNextAppearance = true
+        switchToPlacesTab(animated: animated)
+    }
+
     // MARK: - App Shortcuts
 
     private func showRandomArticleFromShortcut(animated: Bool) {

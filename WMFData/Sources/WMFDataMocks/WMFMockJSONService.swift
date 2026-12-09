@@ -7,7 +7,7 @@ import WMFData
 /// response that is not worth a resource file, for example one short API payload.
 public final class WMFMockJSONService: WMFService, @unchecked Sendable {
 
-    private let json: String
+    private var json: String
     private let lock = NSLock()
     private var _requestedURLs: [URL] = []
 
@@ -22,6 +22,13 @@ public final class WMFMockJSONService: WMFService, @unchecked Sendable {
         self.json = json
     }
 
+    /// Answers the next requests with other JSON text, for example to end a failure.
+    public func respond(with json: String) {
+        lock.lock()
+        self.json = json
+        lock.unlock()
+    }
+
     private func record(_ request: WMFServiceRequest) {
         guard let url = request.url else {
             return
@@ -32,7 +39,9 @@ public final class WMFMockJSONService: WMFService, @unchecked Sendable {
     }
 
     private var data: Data? {
-        json.data(using: .utf8)
+        lock.lock()
+        defer { lock.unlock() }
+        return json.data(using: .utf8)
     }
 
     public func perform<R: WMFServiceRequest>(request: R, completion: @escaping @Sendable (Result<Data, Error>) -> Void) {

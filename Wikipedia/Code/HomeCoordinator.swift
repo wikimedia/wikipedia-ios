@@ -29,6 +29,8 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
     private var homeFeedInstrument: InstrumentImpl?
     private var homeFeedSettingsCoordinator: HomeFeedSettingsCoordinator?
     private var onThisDayLoadTask: Task<Void, Never>?
+    // Reads the location permission for the Places of interest module.
+    private lazy var locationManager = LocationManagerFactory.coarseLocationManager()
     private var whichCameFirstCoordinator: WhichCameFirstCoordinator?
 
     init(theme: Theme, dataStore: MWKDataStore) {
@@ -161,6 +163,11 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouEndOfFeedCardViewModel.loggingId, elementId: "community_feed", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
         }
 
+        viewModel.logPlacesPromptDidTapGoToPlaces = { [weak self, weak viewModel] in
+            guard let self, let viewModel else { return }
+            self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouPlacesPromptViewModel.loggingId, elementId: "go_to_places", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
+        }
+
         // Before the view controller exists: its view loads the feed, which reads the saved state.
         configureFeedActions(for: viewModel)
 
@@ -203,6 +210,14 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
         viewModel.didShareForYouCard = { [weak self] article in
             guard let self, let articleURL = Self.articleURL(for: article) else { return }
             self.presentShareSheet(for: articleURL)
+        }
+        viewModel.hasLocationPermission = { [weak self] in
+            self?.locationManager.isAuthorized ?? false
+        }
+        viewModel.didTapGoToPlaces = {
+#if !TEST
+            (UIApplication.shared.delegate as? AppDelegate)?.appViewController.switchToPlacesTabAskingForLocationAccess(animated: true)
+#endif
         }
         viewModel.didTapForYouShuffle = { [weak self] article in
             self?.openRandomizer(for: article)
@@ -306,6 +321,8 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             source = .homeFeedForYouBecauseYouReadCard
         case .continueReading:
             source = .homeFeedForYouContinueReadingCard
+        case .placesOfInterest:
+            source = .homeFeedForYouPlacesOfInterestCard
         case .random:
             source = .homeFeedForYouRandomCard
         case .games:

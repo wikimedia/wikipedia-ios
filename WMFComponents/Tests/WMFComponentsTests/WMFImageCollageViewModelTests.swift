@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Testing
 @testable import WMFComponents
 
@@ -94,6 +95,64 @@ struct WMFImageCollageViewModelTests {
         #expect(WMFImageCollageTileViewModel.PlaceholderTone.neutral.color(for: theme) == theme.baseBackground)
         #expect(WMFImageCollageTileViewModel.PlaceholderTone.neutralSubtle.color(for: theme) == theme.midBackground)
         #expect(WMFImageCollageTileViewModel.PlaceholderTone.paper.color(for: theme) == theme.paperBackground)
+    }
+
+    @Test
+    func theGridLayoutsKeepNoGapsAndSquareCorners() {
+        for layout in [WMFImageCollageViewModel.Layout.header, .entryCard] {
+            #expect(layout.arrangement == .grid)
+            #expect(layout.spacing == 0)
+            #expect(layout.cornerRadius == 0)
+        }
+    }
+
+    @Test
+    func theStaggeredLayoutFillsItsColumnsTopToBottom() {
+        let imageURLs = makeImageURLs(count: 4)
+        let viewModel = WMFImageCollageViewModel(imageURLs: imageURLs, layout: .staggered)
+
+        #expect(viewModel.columns.map { $0.map(\.imageURL) } == [
+            [imageURLs[0], imageURLs[1]],
+            [imageURLs[2], imageURLs[3]]
+        ])
+    }
+
+    @Test
+    func theStaggeredColumnsAlternateShortAndTallTiles() {
+        let layout = WMFImageCollageViewModel.Layout.staggered
+        // 316 points less the 16 point gap leaves 300: 30% for a short tile, 70% for a tall one.
+        let first = layout.staggeredTileHeights(column: 0, totalHeight: 316)
+        let second = layout.staggeredTileHeights(column: 1, totalHeight: 316)
+
+        #expect(first.map { $0.rounded() } == [90, 210])
+        #expect(second.map { $0.rounded() } == [210, 90])
+    }
+
+    @Test
+    func theStaggeredTilesNeverGetANegativeHeight() {
+        let heights = WMFImageCollageViewModel.Layout.staggered.staggeredTileHeights(column: 0, totalHeight: 4)
+        #expect(heights.allSatisfy { $0 == 0 })
+    }
+
+    @Test
+    func aGridHasNoStaggeredHeights() {
+        #expect(WMFImageCollageViewModel.Layout.header.staggeredTileHeights(column: 0, totalHeight: 300).isEmpty)
+    }
+
+    @Test
+    func theTranslucentToneIsTheSameInEveryTheme() {
+        let tone = WMFImageCollageTileViewModel.PlaceholderTone.translucent
+        #expect(tone.color(for: .light) == tone.color(for: .black))
+    }
+
+    @Test
+    func bundledImagesShowAtOnceAndLoadNothing() throws {
+        let image = try #require(UIImage(systemName: "star"))
+        let viewModel = WMFImageCollageViewModel(bundledImages: [image, image], layout: .entryCard)
+
+        #expect(viewModel.hasImages)
+        #expect(viewModel.tiles.prefix(2).allSatisfy { $0.uiImage === image && $0.imageURL == nil })
+        #expect(viewModel.tiles.dropFirst(2).allSatisfy { $0.uiImage == nil })
     }
 
     @Test
