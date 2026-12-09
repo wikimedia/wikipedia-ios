@@ -105,7 +105,8 @@ struct WMFActivityTabDataControllerTests {
     }
 
     /// Top categories this month returns up to three category names ordered by the number of
-    /// articles read in each category, with underscores replaced by spaces.
+    /// articles read in each category, breaking ties alphabetically, with underscores replaced by
+    /// spaces.
     @Test
     func topCategoriesRanksByReadCountAndLimitsToThree() async throws {
         let store = try await fixture.makeTemporaryCoreDataStore()
@@ -114,9 +115,9 @@ struct WMFActivityTabDataControllerTests {
         let now = Date()
 
         let reads: [(title: String, categories: [String])] = [
-            ("Cat", ["Life", "Mammals", "House_pets"]),
-            ("Dog", ["Life", "Mammals", "House_pets"]),
-            ("Fox", ["Life", "Mammals"]),
+            ("Cat", ["Life", "Mammals", "House_pets", "Vertebrates"]),
+            ("Dog", ["Life", "Mammals", "House_pets", "Vertebrates"]),
+            ("Fox", ["Life"]),
             ("Emu", ["Life", "Flightless_birds"])
         ]
 
@@ -128,7 +129,7 @@ struct WMFActivityTabDataControllerTests {
         let dataController = WMFActivityTabDataController(coreDataStore: store)
         let topCategories = try #require(try await dataController.getTopCategories())
 
-        #expect(topCategories == ["Life", "Mammals", "House pets"])
+        #expect(topCategories == ["Life", "House pets", "Mammals"])
     }
 
     /// Reading the same article twice in a day collapses to one timeline entry, and the entry kept

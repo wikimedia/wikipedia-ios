@@ -253,7 +253,10 @@ public actor WMFActivityTabDataController {
             .fetchCategoryCounts(startDate: startDate, endDate: endDate)
 
         return categoryCounts
-            .sorted { $0.value > $1.value }
+            .sorted {
+                if $0.value != $1.value { return $0.value > $1.value }
+                return $0.key.categoryName < $1.key.categoryName
+            }
             .map { $0.key.categoryName }
     }
 
