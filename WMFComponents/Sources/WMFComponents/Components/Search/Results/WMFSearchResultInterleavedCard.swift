@@ -9,13 +9,19 @@ struct WMFSearchResultInterleavedCard: View {
     @ObservedObject var rowViewModel: WMFSearchResultInterleavedRowViewModel
     let thumbnail: UIImage?
     let showsThumbnail: Bool
+    /// The thumbnail could not be loaded. The card shows a plain square in its place, and no placeholder.
+    var thumbnailFailed = false
     let horizontalPadding: CGFloat
     let bottomPadding: CGFloat
     let isRightToLeft: Bool
 
     @Environment(\.displayScale) private var displayScale
+    /// The size of the block that stands in for the counts while they load: about one line of text, and about as wide as the counts.
+    @ScaledMetric(relativeTo: .caption) private var attributionPlaceholderHeight: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption) private var attributionPlaceholderWidth: CGFloat = 180
 
-    private static let thumbnailSize: CGFloat = 52
+    /// Also the size of the thumbnail placeholder of the loading list, so the two stay the same.
+    static let thumbnailSize: CGFloat = 52
     private static let extractLineLimit = 8
 
     private var theme: WMFTheme {
@@ -33,11 +39,17 @@ struct WMFSearchResultInterleavedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: WMFSpacing.small) {
             header
-            if let extract = result.extract, !extract.isEmpty {
+            if let extract = rowViewModel.displayedExtract {
                 divider
                 extractText(extract)
             }
-            readInArticle
+            if rowViewModel.isLoadingExtract {
+                divider
+                WMFShimmerTextLines()
+            }
+            if rowViewModel.hasExtract {
+                readInArticle
+            }
             if rowViewModel.showsAttributionRow {
                 divider
                 attributionRow
@@ -53,6 +65,7 @@ struct WMFSearchResultInterleavedCard: View {
         .background(Color(theme.midBackground))
         .contentShape(Rectangle())
         .environment(\.layoutDirection, isRightToLeft ? .rightToLeft : .leftToRight)
+        .typesettingLanguage(rowViewModel.typesettingLanguage)
     }
 
     private var header: some View {
@@ -62,15 +75,17 @@ struct WMFSearchResultInterleavedCard: View {
                     .font(Font(WMFFont.for(.boldCallout)))
                     .foregroundStyle(Color(theme.text))
                     .lineLimit(2)
-                if let displayedDescription = result.displayedDescription {
+                if let displayedDescription = rowViewModel.displayedDescription {
                     Text(displayedDescription)
                         .font(Font(WMFFont.for(.subheadline)))
                         .foregroundStyle(Color(theme.secondaryText))
                         .lineLimit(1)
                 }
-                
-                sectionRow
-                    .padding(.top, WMFSpacing.xSmall)
+
+                if rowViewModel.hasExtract {
+                    sectionRow
+                        .padding(.top, WMFSpacing.xSmall)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -126,9 +141,9 @@ struct WMFSearchResultInterleavedCard: View {
     private var attributionLabels: some View {
         switch rowViewModel.attributionState {
         case .loading:
-            // Invisible, but as tall as a loaded label, so the card does not grow when the counts arrive.
-            attributionLabel(symbol: .person2Fill, text: " ")
-                .hidden()
+            WMFShimmerView(cornerRadius: WMFCornerRadius.small)
+                .frame(maxWidth: attributionPlaceholderWidth)
+                .frame(height: attributionPlaceholderHeight)
         case .loaded:
             if let contributorsText = rowViewModel.contributorsText {
                 attributionLabel(symbol: .person2Fill, text: contributorsText)
@@ -174,11 +189,14 @@ struct WMFSearchResultInterleavedCard: View {
 
     private var thumbnailView: some View {
         ZStack {
-            Color(theme.paperBackground)
             if let thumbnail {
                 Image(uiImage: thumbnail)
                     .resizable()
                     .scaledToFill()
+            } else if thumbnailFailed {
+                Color(theme.paperBackground)
+            } else {
+                WMFShimmerView(cornerRadius: 0)
             }
         }
         .frame(width: Self.thumbnailSize, height: Self.thumbnailSize)

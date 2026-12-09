@@ -1350,7 +1350,9 @@
 "settings-on" = "開啟";
 "settings-primary-language" = "主要";
 "settings-primary-language-details" = "此列表中最先顯示出的語言被設為此應用程式的首選語言。";
+// Fuzzy
 "settings-search-footer-text" = "設定應用程式成開啟搜尋分頁來取代探索分頁";
+// Fuzzy
 "settings-search-footer-text-home" = "將應用程式設定為開啟時直接進入「搜尋」分頁，而非「首頁」分頁";
 "settings-search-open-app-on-search" = "在搜尋分頁開啓應用程式";
 "settings-storage-and-syncing-disable-sync-alert-message" = "關閉同步功能將從您的維基百科帳戶及其他裝置中刪除已同步的閱讀清單。您的清單和條目仍會保留在此裝置上。";

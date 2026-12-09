@@ -1032,6 +1032,7 @@
 "settings-on" = "Укљ.";
 "settings-primary-language" = "Главни";
 "settings-primary-language-details" = "Први језик на овој листи ће се користити као главни језик апликације.";
+// Fuzzy
 "settings-search-footer-text" = "Подесите апликацију да отвара картицу „Претражи” уместо картице „Истражи”";
 "settings-search-open-app-on-search" = "Отвори апликацију у картици „Претражи”";
 "settings-storage-and-syncing-disable-sync-alert-no" = "Не";

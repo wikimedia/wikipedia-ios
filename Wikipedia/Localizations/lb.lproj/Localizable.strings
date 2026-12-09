@@ -672,6 +672,7 @@
 "home-feed-for-you-because-you-read-subtitle" = "Virschléi op Basis vun engem rezenten Artikel aus Ärem Historique";
 "home-feed-for-you-because-you-read-title" = "Well Dir dat gelies hutt";
 "home-feed-for-you-continue-reading-subtitle" = "Gitt zeréck op Artikelen, déi Dir net fäerdeg gelies hutt";
+"home-feed-for-you-random-subtitle" = "All Dag en neien zoufällegen Artikel";
 "home-feed-for-you-settings-header" = "Wann Dir e Modul desaktivéiert, da gëtt et an Ärem „Fir Iech“-Feed verstoppt. Dir kënnt zu all Moment erëm hei reaktivéieren.";
 "home-feed-for-you-settings-title" = "Moduler";
 "home-feed-interests-deselect-all" = "Auswiel ophiewen";
@@ -712,6 +713,7 @@
 "home-for-you-card-position-accessibility-value" = "$1 vu(n) $2";
 "home-for-you-next-module-accessibility-action" = "Nächst Modul";
 "home-for-you-previous-module-accessibility-action" = "Viregt Modul";
+"home-for-you-random-article" = "Zoufällegen Artikel";
 "home-for-you-tab-title" = "Fir Iech";
 "home-manage-languages-title" = "Sprooche geréieren";
 "home-menu-hide-module" = "Modul verstoppen";
@@ -1131,8 +1133,6 @@
 "search-clear-title" = "Eidel maachen";
 "search-field-placeholder-text" = "Op Wikipedia sichen";
 "search-interleaved-results-feedback-question" = "Ass dëst Resultat relevant?";
-"search-interleaved-results-feedback-thumbs-down-accessibility" = "Nee";
-"search-interleaved-results-feedback-thumbs-up-accessibility" = "Jo";
 "search-interleaved-results-info-accessibility-label" = "Iwwer dës Resultater";
 "search-recent-clear-confirmation-heading" = "All rezent Ufroe fir ze siche läschen?";
 "search-recent-clear-confirmation-sub-heading" = "Dës Aktioun kann net réckgängeg gemaach ginn!";
@@ -1532,6 +1532,7 @@
 "year-in-review-2026-highlights-minutes-read" = "Minutte gelies:";
 "year-in-review-2026-highlights-niche-category" = "Exploréiert Nischekategorie:";
 "year-in-review-2026-highlights-rabbit-hole" = "Am déifsten agetaucht:";
+"year-in-review-2026-highlights-rank" = "($1)";
 "year-in-review-2026-highlights-rotation" = "Méi dacks gelies:";
 "year-in-review-2026-highlights-title" = "Wikipedia-Joresréckbléck 2026";
 "year-in-review-2026-interests-card-button-title" = "Interessen upassen";
@@ -1585,6 +1586,7 @@
 "year-in-review-2026-saved-articles-empty-title" = "Dir hutt 0 Artikele gespäichert";
 "year-in-review-2026-saved-articles-title" = "Artikelen, déi Dir fir méi spéit gespäichert hutt:";
 "year-in-review-2026-share-text" = "Hei ass mäi Wikipedia-Joresréckbléck fir 2026 aus der Wikipedia-App: $1";
+"year-in-review-2026-slide-accessibility-hint" = "Wëscht mat dräi Fanger no uewen oder no ënnen, fir de Slide ze wiesselen.";
 "year-in-review-2026-store-card-button-title" = "An de Shop";
 "year-in-review-2026-store-card-subtitle" = "Well Dir hëlleft, fir Wësse fräi ze halen, gi mir Iech eng Remise vu(n) $1 am Wikipedia-Shop. Et ass kee Code néideg a se gëtt zum Schluss beim Bezuelen applizéiert.";
 "year-in-review-2026-store-card-title" = "E klenge Merci";

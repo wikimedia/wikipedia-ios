@@ -1267,3 +1267,165 @@ private final class WMFSavedTitlesSpy {
         self.savedTitles = savedTitles
     }
 }
+
+// MARK: - Games card
+
+extension WMFHomeViewModelTests {
+
+    private var gamesEnglish: WMFLanguage { WMFLanguage(languageCode: "en", languageVariantCode: nil) }
+
+    private func configureGamesEnvironment() async throws {
+        WMFDataEnvironment.current.coreDataStore = try await fixture.makeTemporaryCoreDataStore()
+        WMFDataEnvironment.current.sharedCacheStore = WMFMockKeyValueStore()
+    }
+
+    /// The On this day fixture has enough events for a game on every day. The random module is
+    /// off, so the feed has no card that fetches a summary.
+    private func makeGamesDataController(gamesIsOn: Bool) -> WMFHomeDataController {
+        let controller = WMFHomeDataController(
+            feedDataController: WMFMockFeedDataController(response: emptyFeed),
+            basicService: WMFMockBasicService(jsonResourceName: "random-articles-get"),
+            userDefaultsStore: WMFMockKeyValueStore(),
+            relatedPagesDataController: WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-get")),
+            savedArticlesDataController: WMFSavedArticlesDataController(),
+            onThisDayDataController: WMFOnThisDayDataController(basicService: WMFMockBasicService(jsonResourceName: "onthisday-events-05-07-get")),
+            newForYouModulesAreEnabled: { true }
+        )
+        controller.setForYouRandomIsOn(false)
+        controller.setForYouGamesIsOn(gamesIsOn)
+        return controller
+    }
+
+    private func makeGamesHomeViewModel(dataController: WMFHomeDataController, language: WMFLanguage) -> WMFHomeViewModel {
+        let vm = WMFHomeViewModel(dataController: dataController, selectedLanguage: language)
+        vm.selectedTab = .forYou
+        return vm
+    }
+
+    private func waitLonger(timeout: TimeInterval = 5, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(timeout * 100) {
+            if condition() { return true }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        return condition()
+    }
+
+    private func gamesPageCount(_ vm: WMFHomeViewModel) -> Int {
+        vm.forYouViewModel?.pages.filter { $0.gamesTeaser != nil }.count ?? 0
+    }
+
+    func testTheFeedGetsTodaysGamesCard() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureGamesEnvironment) {
+            let vm = makeGamesHomeViewModel(dataController: makeGamesDataController(gamesIsOn: true), language: gamesEnglish)
+            vm.loadForYouFeedIfNeeded()
+
+            let arrived = await waitLonger { vm.forYouViewModel?.gamesTeaser != nil }
+            XCTAssertTrue(arrived)
+            let teaser = try XCTUnwrap(vm.forYouViewModel?.gamesTeaser)
+            XCTAssertEqual(teaser.dailyGameDate, DateFormatter.onThisDayAPIDateFormatter.string(from: Date()))
+            XCTAssertEqual(teaser.project, .wikipedia(gamesEnglish))
+            XCTAssertEqual(teaser.state, .notStarted)
+            XCTAssertEqual(gamesPageCount(vm), 1)
+        }
+    }
+
+    /// The reader turns the module on when the feed is on screen. The card arrives after the feed,
+    /// so the feed is built again with it, and the reader stays on the page they were on.
+    func testTheGamesCardArrivingAfterTheFeedRebuildsItAndKeepsThePosition() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureGamesEnvironment) {
+            let controller = makeGamesDataController(gamesIsOn: false)
+            let vm = makeGamesHomeViewModel(dataController: controller, language: gamesEnglish)
+            vm.loadForYouFeedIfNeeded()
+            let loaded = await waitLonger { vm.forYouViewModel != nil }
+            XCTAssertTrue(loaded)
+            let feedBefore = try XCTUnwrap(vm.forYouViewModel)
+            XCTAssertNil(feedBefore.gamesTeaser)
+            feedBefore.rememberViewedModule(feedBefore.endOfFeedViewModel.id)
+
+            controller.setForYouGamesIsOn(true)
+
+            let rebuilt = await waitLonger { vm.forYouViewModel?.gamesTeaser != nil }
+            XCTAssertTrue(rebuilt)
+            let feedAfter = try XCTUnwrap(vm.forYouViewModel)
+            XCTAssertFalse(feedAfter === feedBefore)
+            XCTAssertEqual(feedAfter.lastViewedModuleID, feedAfter.endOfFeedViewModel.id)
+            XCTAssertEqual(gamesPageCount(vm), 1)
+        }
+    }
+
+    /// A rebuild of the feed in the same day uses the card it has: no second fetch, and the
+    /// card keeps its state.
+    func testARebuildKeepsTodaysGamesCard() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureGamesEnvironment) {
+            let vm = makeGamesHomeViewModel(dataController: makeGamesDataController(gamesIsOn: true), language: gamesEnglish)
+            vm.loadForYouFeedIfNeeded()
+            let arrived = await waitLonger { vm.forYouViewModel?.gamesTeaser != nil }
+            XCTAssertTrue(arrived)
+            let feedBefore = try XCTUnwrap(vm.forYouViewModel)
+            let teaserBefore = try XCTUnwrap(feedBefore.gamesTeaser)
+
+            await vm.refreshForYouFeed(policy: .rebuild, minimumIndicatorDuration: 0)
+
+            let feedAfter = try XCTUnwrap(vm.forYouViewModel)
+            XCTAssertFalse(feedAfter === feedBefore)
+            XCTAssertTrue(feedAfter.gamesTeaser === teaserBefore)
+
+            // A second fetch takes some milliseconds. Give it time to arrive, then make sure that
+            // none came.
+            let replaced = await waitLonger(timeout: 0.5) { vm.forYouViewModel?.gamesTeaser !== teaserBefore }
+            XCTAssertFalse(replaced)
+            XCTAssertEqual(gamesPageCount(vm), 1)
+        }
+    }
+
+    func testThereIsNoGamesCardWhenTheModuleIsOff() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureGamesEnvironment) {
+            let vm = makeGamesHomeViewModel(dataController: makeGamesDataController(gamesIsOn: false), language: gamesEnglish)
+            vm.loadForYouFeedIfNeeded()
+
+            let loaded = await waitLonger { vm.forYouViewModel != nil }
+            XCTAssertTrue(loaded)
+            XCTAssertNil(vm.forYouViewModel?.gamesTeaser)
+            XCTAssertEqual(gamesPageCount(vm), 0)
+        }
+    }
+
+    /// The reader changes to a language that has no game. The English card goes with the English
+    /// feed, and the new feed has no card.
+    func testALanguageWithoutGamesDropsTheGamesCard() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureGamesEnvironment) {
+            let vm = makeGamesHomeViewModel(dataController: makeGamesDataController(gamesIsOn: true), language: gamesEnglish)
+            vm.loadForYouFeedIfNeeded()
+            let arrived = await waitLonger { vm.forYouViewModel?.gamesTeaser != nil }
+            XCTAssertTrue(arrived)
+
+            vm.selectedLanguage = WMFLanguage(languageCode: "it", languageVariantCode: nil)
+
+            let loaded = await waitLonger { vm.forYouViewModel != nil && !vm.isLoadingForYou }
+            XCTAssertTrue(loaded)
+            XCTAssertNil(vm.forYouViewModel?.gamesTeaser)
+            XCTAssertEqual(gamesPageCount(vm), 0)
+        }
+    }
+
+    /// On a new day the feed is loaded again, and the old card is not kept: a new card is fetched.
+    func testANewDayFetchesANewGamesCard() async throws {
+        try await fixture.withConfiguredEnvironment(configure: configureGamesEnvironment) {
+            let vm = makeGamesHomeViewModel(dataController: makeGamesDataController(gamesIsOn: true), language: gamesEnglish)
+            vm.loadForYouFeedIfNeeded()
+            let arrived = await waitLonger { vm.forYouViewModel?.gamesTeaser != nil }
+            XCTAssertTrue(arrived)
+            let teaserBefore = try XCTUnwrap(vm.forYouViewModel?.gamesTeaser)
+
+            vm.refreshFeedsIfDayChanged(now: tomorrow)
+            XCTAssertNil(vm.forYouViewModel)
+
+            let newCard = await waitLonger {
+                guard let teaser = vm.forYouViewModel?.gamesTeaser else { return false }
+                return teaser !== teaserBefore
+            }
+            XCTAssertTrue(newCard)
+            XCTAssertEqual(gamesPageCount(vm), 1)
+        }
+    }
+}

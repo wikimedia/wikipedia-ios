@@ -413,7 +413,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
     /// requests, merged into one list.
     private func performInterleavedSearch(for searchTerm: String, siteURL: URL, project: WMFProject) async {
         let searchStart = ContinuousClock.now
-        resultsViewModel.showLoading()
+        resultsViewModel.showLoading(project: project)
         do {
             let forcedScenario = siteURL.wmf_languageCode.flatMap { WMFSemanticSearchInterleavedDataController.shared.forcedRetrievalScenario(languageCode: $0) }
             let outcome = try await interleavedLoader.fetchResults(for: searchTerm, siteURL: siteURL, project: project, forcedScenario: forcedScenario)
@@ -683,6 +683,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
 // MARK: - UISearchResultsUpdating
 
 extension SearchResultsViewController: UISearchResultsUpdating {
+
     func updateSearchResults(for searchController: UISearchController) {
         let text = searchController.searchBar.text ?? ""
         needsAnimateLanguageBarMovement = false

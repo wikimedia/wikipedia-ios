@@ -41,7 +41,7 @@ public struct WMFWhichCameFirstEvent: Codable, Sendable {
 /// Stored in `WMFContentGroup.contentPreview` so the Explore cell can configure
 /// its layout synchronously, including the current session state.
 public struct WMFDailyGameContentPreview: Codable, Sendable {
-    public enum GameState: Codable, Sendable {
+    public enum GameState: Codable, Sendable, Equatable {
         case notStarted
         case inProgress(questionsAnswered: Int, score: Int)
         case completed(score: Int, totalQuestions: Int)

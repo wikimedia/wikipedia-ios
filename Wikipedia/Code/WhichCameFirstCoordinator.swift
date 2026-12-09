@@ -51,8 +51,22 @@ final class WhichCameFirstCoordinator: NSObject, Coordinator {
 
     // MARK: - Coordinator
 
+    /// The first screen of the game.
+    enum Destination {
+        /// The splash screen. Its button says "Continue" or "Review results" when the reader has
+        /// a session.
+        case splash
+        /// The results of today's completed game, with no splash screen first.
+        case results
+    }
+
     @discardableResult
     func start() -> Bool {
+        start(destination: .splash)
+    }
+
+    @discardableResult
+    func start(destination: Destination) -> Bool {
         gamesDataController.markGamesAnnouncementSeen()
 
         let loadingVC = makeLoadingViewController()
@@ -77,7 +91,7 @@ final class WhichCameFirstCoordinator: NSObject, Coordinator {
                     date: todayDateString,
                     project: project
                 )) ?? false
-                self.transitionFromLoading(todayAvailable: available)
+                self.transitionFromLoading(todayAvailable: available, destination: destination)
             }
         }
 
@@ -106,9 +120,12 @@ final class WhichCameFirstCoordinator: NSObject, Coordinator {
         return vc
     }
 
-    private func transitionFromLoading(todayAvailable: Bool = false) {
+    private func transitionFromLoading(todayAvailable: Bool = false, destination: Destination = .splash) {
         guard let gameNav = gameNavigationController else { return }
-        if todayAvailable {
+        if todayAvailable, destination == .results {
+            // A game whose questions are all answered opens on its results.
+            showGame()
+        } else if todayAvailable {
             let splashVC = makeSplashViewController()
             gameNav.setViewControllers([splashVC], animated: false)
         } else {
@@ -278,8 +295,21 @@ final class WhichCameFirstCoordinator: NSObject, Coordinator {
         loginCoordinator.start()
     }
 
-    private func showShare(gameViewModel: WMFWhichCameFirstViewModel) {
-        guard let gameNav = gameNavigationController,
+    /// Shares the score of today's completed game from outside the game, such as the For You
+    /// feed. The share sheet opens over `navigationController`.
+    func shareTodaysResults() {
+        guard let project else { return }
+        let viewModel = WMFWhichCameFirstViewModel(date: formattedTodayISODateString(), project: project)
+        Task { [weak self] in
+            await viewModel.loadForSharing()
+            guard let self else { return }
+            self.showShare(gameViewModel: viewModel, presenter: self.navigationController)
+        }
+    }
+
+    /// - Parameter presenter: Where the share sheet opens. The game's navigation controller when nil.
+    private func showShare(gameViewModel: WMFWhichCameFirstViewModel, presenter: UINavigationController? = nil) {
+        guard let gameNav = presenter ?? gameNavigationController,
               let events = gameViewModel.makeShareArticleEvents(),
               let results = gameViewModel.makeShareQuestionResults() else { return }
 

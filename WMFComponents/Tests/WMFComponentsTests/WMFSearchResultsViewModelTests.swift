@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import WMFComponents
 import WMFData
@@ -118,6 +119,20 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
         viewModel.showLoading()
         viewModel.reset()
         XCTAssertFalse(viewModel.isLoading)
+    }
+
+    func testShowLoadingTakesTheLanguageOfTheSearchThatLoads() {
+        let viewModel = makeViewModel(recorder: Recorder())
+        viewModel.showResults([makeResult("Cat")], searchTerm: "cat", project: englishProject)
+        XCTAssertFalse(viewModel.isRightToLeft)
+
+        viewModel.showLoading(project: .wikipedia(WMFLanguage(languageCode: "ar", languageVariantCode: nil)))
+
+        XCTAssertEqual(viewModel.languageCode, "ar")
+        XCTAssertTrue(viewModel.isRightToLeft)
+
+        viewModel.showLoading()
+        XCTAssertEqual(viewModel.languageCode, "ar", "A call without a project keeps the language")
     }
 
     func testInterleavedListKeepsOneRowViewModelPerResultUntilItIsReplaced() {
@@ -485,5 +500,14 @@ final class WMFSearchResultsViewModelTests: XCTestCase {
         XCTAssertEqual(attributedTitle.languageIdentifier, "pt")
         XCTAssertEqual(accessibilityDescription.languageIdentifier, "pt")
         XCTAssertEqual(String(accessibilityDescription.characters), "Mamífero carnívoro")
+    }
+
+    func testTypesettingLanguageIsTheProjectLanguage() {
+        let viewModel = makeViewModel(recorder: Recorder())
+        XCTAssertEqual(viewModel.typesettingLanguage, TypesettingLanguage.automatic)
+
+        viewModel.showResults([makeResult("猫")], searchTerm: nil, project: WMFProject.wikipedia(WMFLanguage(languageCode: "ja", languageVariantCode: nil)))
+
+        XCTAssertEqual(viewModel.typesettingLanguage, TypesettingLanguage.explicit(Locale.Language(identifier: "ja")))
     }
 }

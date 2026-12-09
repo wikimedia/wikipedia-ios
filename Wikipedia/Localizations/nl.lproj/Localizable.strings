@@ -1388,7 +1388,9 @@
 "settings-on" = "Aan";
 "settings-primary-language" = "Primair";
 "settings-primary-language-details" = "De eerste taal in deze lijst wordt gebruikt als standaardtaal voor de app.";
+// Fuzzy
 "settings-search-footer-text" = "Stelt de app zo in dat het zoektabblad geopend wordt in plaatst van het verkennen-tabblad.";
+// Fuzzy
 "settings-search-footer-text-home" = "Stel de app zo in dat deze opent in het tabblad Zoeken in plaats van het tabblad Startscherm";
 "settings-search-open-app-on-search" = "App op zoektabblad openen";
 "settings-search-semantic-search-subtitle" = "Spring rechtstreeks naar de relevante passage";

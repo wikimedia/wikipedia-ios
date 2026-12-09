@@ -29,6 +29,7 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
     private var homeFeedInstrument: InstrumentImpl?
     private var homeFeedSettingsCoordinator: HomeFeedSettingsCoordinator?
     private var onThisDayLoadTask: Task<Void, Never>?
+    private var whichCameFirstCoordinator: WhichCameFirstCoordinator?
 
     init(theme: Theme, dataStore: MWKDataStore) {
         self.theme = theme
@@ -136,6 +137,17 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: module, elementId: "article_open", mediawikiDatabase: self.mediawikiDatabase(for: viewModel), pageData: pageData)
         }
         
+        viewModel.logGamesCardDidTapPlay = { [weak self, weak viewModel] elementID in
+            guard let self, let viewModel else { return }
+            // The same event as Android: the game name is the enum name of the Android game.
+            self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouModule.games.loggingId, elementId: elementID, actionContext: ["game": "WHICH_CAME_FIRST"], mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
+        }
+
+        viewModel.logGamesCardDidTapShare = { [weak self, weak viewModel] in
+            guard let self, let viewModel else { return }
+            self.homeFeedInstrument?.submitInteraction(action: "click", actionSource: WMFForYouModule.games.loggingId, actionSubtype: "feed_overflow", elementId: "game_share", mediawikiDatabase: self.mediawikiDatabase(for: viewModel))
+        }
+
         viewModel.logEndOfFeedImpression = { [weak self, weak viewModel] in
             guard let self, let viewModel else { return }
             // Per the data team, this impression ends the home_feed funnel: any event after it
@@ -194,6 +206,12 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
         }
         viewModel.didTapForYouShuffle = { [weak self] article in
             self?.openRandomizer(for: article)
+        }
+        viewModel.didTapForYouGame = { [weak self] teaser in
+            self?.openGame(teaser)
+        }
+        viewModel.didShareForYouGame = { [weak self] teaser in
+            self?.shareGameResults(teaser)
         }
         viewModel.didInteractWithForYouFeed = {
             // The reading list toast sits over the bottom of a card, so get it out of the way as
@@ -290,6 +308,9 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             source = .homeFeedForYouContinueReadingCard
         case .random:
             source = .homeFeedForYouRandomCard
+        case .games:
+            // The Games card has no article.
+            source = .undefined
         }
         let coordinator = ArticleCoordinator(
             navigationController: tabNavigationController,
@@ -300,6 +321,26 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
             tabConfig: .appendArticleAndAssignCurrentTab
         )
         coordinator.start()
+    }
+
+    private func makeWhichCameFirstCoordinator(for teaser: WMFForYouGamesTeaserViewModel) -> WhichCameFirstCoordinator? {
+        guard let tabNavigationController else { return nil }
+        var siteURL = teaser.project.siteURL
+        siteURL?.wmf_languageVariantCode = teaser.project.languageVariantCode
+        let coordinator = WhichCameFirstCoordinator(navigationController: tabNavigationController, theme: theme, dataStore: dataStore, siteURL: siteURL)
+        coordinator.didFinish = { [weak self] in self?.whichCameFirstCoordinator = nil }
+        whichCameFirstCoordinator = coordinator
+        return coordinator
+    }
+
+    /// Opens today's game on the splash screen, or on its results when the reader completed it.
+    private func openGame(_ teaser: WMFForYouGamesTeaserViewModel) {
+        guard let coordinator = makeWhichCameFirstCoordinator(for: teaser) else { return }
+        coordinator.start(destination: teaser.isCompleted ? .results : .splash)
+    }
+
+    private func shareGameResults(_ teaser: WMFForYouGamesTeaserViewModel) {
+        makeWhichCameFirstCoordinator(for: teaser)?.shareTodaysResults()
     }
 
     /// The Shuffle button of the Random article card opens the existing randomizer, on the wiki of

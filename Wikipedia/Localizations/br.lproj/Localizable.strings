@@ -1359,7 +1359,9 @@
 "settings-on" = "Gweredekaet";
 "settings-primary-language" = "Pennañ";
 "settings-primary-language-details" = "Ar yezh kentañ er roll-mañ eo ar yezh implijet en arload.";
+// Fuzzy
 "settings-search-footer-text" = "Lakaat an arload da zigeriñ war an ivinell Klask e-lec'h war an ivinell Furchal";
+// Fuzzy
 "settings-search-footer-text-home" = "Lakaat an arload da zigeriñ war an ivinell Klask e-lec'h war an ivinell Degemer";
 "settings-search-open-app-on-search" = "Digeriñ an arload war an ivinell Klask";
 "settings-search-semantic-search-subtitle" = "Mont war-eeun d'an arroud kenglotus";

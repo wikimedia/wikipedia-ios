@@ -815,6 +815,7 @@
 "home-feed-for-you-because-you-read-subtitle" = "Предлози според скорешна статија од вашата историја";
 "home-feed-for-you-because-you-read-title" = "Бидејќи читавте";
 "home-feed-for-you-continue-reading-subtitle" = "Вратете се на статијата што не ја довршивте";
+"home-feed-for-you-random-subtitle" = "Нова случајна статија секој ден";
 "home-feed-for-you-settings-header" = "Ако исклучите модул, тој ќе се скрие од вашиот тековник „За вас“. Можете повторно да го вклучите тука во било кое време.";
 "home-feed-for-you-settings-title" = "Модули";
 "home-feed-interests-deselect-all" = "Одизбери сè";
@@ -855,6 +856,8 @@
 "home-for-you-card-position-accessibility-value" = "$1 од $2";
 "home-for-you-next-module-accessibility-action" = "Следен модул";
 "home-for-you-previous-module-accessibility-action" = "Претходен модул";
+"home-for-you-random-article" = "Случајна статија";
+"home-for-you-random-shuffle" = "Измешај";
 "home-for-you-tab-title" = "За вас";
 "home-manage-languages-title" = "Управ. со јазици";
 "home-menu-hide-module" = "Скриј модул";
@@ -1354,8 +1357,6 @@
 "search-interleaved-info-summary" = "Некои исходни ставки вклучуваат пасуси добиени од статиите што луѓето ги пребарувале, пишувале и уредувале, секој поткрепен со наведени извори што можете да ги проверите.";
 "search-interleaved-info-turn-off" = "Исклучи ја функцијата";
 "search-interleaved-results-feedback-question" = "Дали исходов е релевантен?";
-"search-interleaved-results-feedback-thumbs-down-accessibility" = "Не";
-"search-interleaved-results-feedback-thumbs-up-accessibility" = "Да";
 "search-interleaved-results-info-accessibility-label" = "За исходов";
 "search-interleaved-results-lead-section" = "Вовед";
 "search-recent-clear-confirmation-heading" = "Да ги избришам сите скорешни пребарувања?";
@@ -1433,8 +1434,9 @@
 "settings-primary-language" = "Главен";
 "settings-primary-language-details" = "Првиот јазик на овој список ќе се користи како главен за прилогот.";
 "settings-recommendations-header" = "Препораки";
-"settings-search-footer-text" = "Прилогот нека се отвора во јазичето „Пребарај“ наместо во јазичето „Истражи“";
-"settings-search-footer-text-home" = "Прилогот нека се отвора во јазичето „Пребарај“ наместо во јазичето „Почетна“";
+"settings-search-footer-text" = "Прилогот нека го отвора јазичето „Пребарај“ наместо јазичето „Истражи“";
+"settings-search-footer-text-home" = "Прилогот нека го отвора јазичето „Пребарај“ наместо јазичето „Почетна“";
+"settings-search-interleaved-results-subtitle" = "Некои исходни ставки имаат пасуси од статии што луѓето ги истражиле, напишале и уредиле.";
 "settings-search-open-app-on-search" = "Отворај го прилогот во јазичето Пребарај";
 "settings-search-semantic-search-subtitle" = "Прејди право на релевантниот пасус";
 "settings-search-semantic-search-title" = "Пребарај во статии";

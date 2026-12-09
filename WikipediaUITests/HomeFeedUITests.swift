@@ -1,7 +1,7 @@
 import XCTest
 
 /// Tests for the parts of the Home tab that both feeds share: the segments, the language picker, and
-/// the "Enable Home Phase 2" developer setting that picks the Community feed.
+/// the "Enable Community Feed" developer setting that picks the Community feed.
 final class HomeFeedUITests: XCTestCase {
 
     func testSegmentsSwitchBetweenForYouAndCommunitySmoke() throws {

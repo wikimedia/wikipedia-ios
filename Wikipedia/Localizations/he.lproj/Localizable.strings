@@ -1065,6 +1065,7 @@
 "settings-on" = "מופעל";
 "settings-primary-language" = "ראשית";
 "settings-primary-language-details" = "השפה הראשונה ברשימה הזאת היא השפה הראשית עבור היישום.";
+// Fuzzy
 "settings-search-footer-text" = "הגדרת היישום להיפתח בלשונית החיפוש במקום בלשונית לחקור";
 "settings-search-open-app-on-search" = "פתיחת היישום בלשונית החיפוש";
 "settings-storage-and-syncing-enable-sync-footer-text" = "מתן אפשרות לוויקימדיה לשמור את הערכים השמורים ואת רשימות הקריאה שלך להעדפות המשתמש שלך בעת הכניסה וסנכרון.";

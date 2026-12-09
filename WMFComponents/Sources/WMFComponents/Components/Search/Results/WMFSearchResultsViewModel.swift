@@ -45,10 +45,12 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         public let title: String
         public let titleHTML: String
         public let description: String?
-        /// The start of the article's lead section. Only the semantic search interleaved treatment fetches it.
-        public let extract: String?
-        /// The section the extract comes from. Nil for the lead section.
+        /// The snippet of a semantic search result, as plain text. Nil for a lexical result, which has none and shows the extract of the page summary instead, and for a semantic result with no snippet.
+        public let snippet: String?
+        /// The section the snippet comes from. Nil when the snippet is from the lead section, and for a lexical result.
         public let sectionTitle: String?
+        /// True for a lexical result of the interleaved list: its search gives no snippet, so the card asks for the page summary and shows its extract, under the label Lead. A semantic result is false, and has no extract if it has no snippet.
+        public let needsSummaryExtract: Bool
         public let thumbnailURL: URL?
         public let isArticle: Bool
         public let hasLocation: Bool
@@ -71,8 +73,9 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             title: String,
             titleHTML: String,
             description: String?,
-            extract: String? = nil,
+            snippet: String? = nil,
             sectionTitle: String? = nil,
+            needsSummaryExtract: Bool = false,
             thumbnailURL: URL?,
             isArticle: Bool = true,
             hasLocation: Bool = false,
@@ -85,8 +88,9 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             self.title = title
             self.titleHTML = titleHTML
             self.description = description
-            self.extract = extract
+            self.snippet = snippet
             self.sectionTitle = sectionTitle
+            self.needsSummaryExtract = needsSummaryExtract
             self.thumbnailURL = thumbnailURL
             self.isArticle = isArticle
             self.hasLocation = hasLocation
@@ -114,6 +118,8 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     /// Returns true when the answer is sent. When it returns false, the card does not take the answer.
     public typealias RatingAction = @MainActor @Sendable (SearchResult, Int, WMFSemanticSearchFeedbackViewModel.Rating) -> Bool
     public typealias SummaryProvider = @Sendable (WMFProject, String) async throws -> WMFArticleSummary
+    /// Loads the thumbnail at a URL, cropped for the card. Nil when the image cannot be loaded.
+    typealias ThumbnailProvider = @MainActor @Sendable (URL) async -> UIImage?
     public typealias AttributionProvider = @Sendable (WMFProject, String) async throws -> WMFSemanticSearchAttribution
     public typealias InfoAction = @MainActor @Sendable () -> Void
 
@@ -128,9 +134,9 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     @Published private(set) var emptyState: EmptyState?
     @Published private(set) var project: WMFProject?
     @Published private(set) var rowStyle: RowStyle = .standard
-    /// A spinner stands in for the list. Only the semantic search interleaved treatment sets it, because
+    /// Placeholder cards stand in for the list. Only the semantic search interleaved treatment sets it, because
     /// it waits for two requests before it shows anything.
-    @Published private(set) var isLoading = false
+    @Published public private(set) var isLoading = false
     /// The view model of each card of the interleaved list, by result. The list keeps them, so a card that
     /// scrolls away and back neither asks for its counts again nor changes size. Not published: a card
     /// observes its own, so one that loads redraws that card only.
@@ -215,8 +221,13 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         fulfillPendingAccessibilityFocusRequest()
     }
 
-    /// Replaces the list with a spinner until `showResults` or `showEmptyState` is called.
-    public func showLoading() {
+    /// Replaces the list with placeholders until `showResults` or `showEmptyState` is called.
+    /// - Parameter project: The project being searched, so the language of the placeholders and the header above them follows the search that is loading.
+    public func showLoading(project: WMFProject? = nil) {
+        if let project {
+            self.project = project
+            isRightToLeft = project.isRTL
+        }
         results = []
         interleavedRowViewModels = [:]
         emptyState = nil
@@ -261,12 +272,22 @@ public final class WMFSearchResultsViewModel: ObservableObject {
         rowStyle == .interleaved && !results.isEmpty && interleavedInfoAction != nil
     }
 
+    /// The same row shows while the first results load, so it does not appear after them. Only the interleaved treatment shows a loading state.
+    var showsInterleavedHeaderWhileLoading: Bool {
+        isLoading && interleavedInfoAction != nil
+    }
+
     var betaLabel: String {
         CommonStrings.betaLabel(languageCode: languageCode)
     }
 
     var interleavedInfoAccessibilityLabel: String {
         WMFLocalizedString("search-interleaved-results-info-accessibility-label", languageCode: languageCode, value: "About these results", comment: "Accessibility label of the info button above the search results that can include passages from inside articles. The button opens a sheet that explains the experiment.")
+    }
+
+    /// What VoiceOver says for the placeholder cards that stand in for the list while its first requests are out.
+    var loadingAccessibilityLabel: String {
+        CommonStrings.loadingAccessibilityLabel(languageCode: languageCode)
     }
 
     func showInterleavedInfo() {
@@ -316,6 +337,12 @@ public final class WMFSearchResultsViewModel: ObservableObject {
     var languageCode: String? {
         guard case .wikipedia(let language) = project else { return nil }
         return language.languageCode
+    }
+
+    /// The language of the wiki, for line breaks, truncation and spacing. Without it, the text follows the rules
+    /// of the device language.
+    var typesettingLanguage: TypesettingLanguage {
+        TypesettingLanguage.forLanguageCode(languageCode)
     }
 
     func accessibilityText(_ text: String) -> AttributedString {
@@ -379,6 +406,8 @@ public final class WMFSearchResultsViewModel: ObservableObject {
             project: project,
             showsLastUpdatedInPlaceOfReferences: WMFSemanticSearchInterleavedDataController.shared.showsLastUpdatedInPlaceOfReferences(languageCode: languageCode),
             attributionProvider: attributionProvider,
+            summaryProvider: summaryProvider,
+            thumbnailProvider: { [weak self] url in await self?.loadImage(url: url) },
             ratingAction: { [weak self] result, rating in
                 self?.rate(result, rating) ?? false
             })

@@ -138,6 +138,19 @@ struct SearchResultsMapperTests {
     }
 
     @Test
+    func theRowAsksForTheSummaryExtractOnlyWhenToldTo() throws {
+        let mapper = SearchResultsMapper(siteURL: englishSiteURL, redirectMappings: [])
+
+        let standard = try #require(mapper.searchResult(from: makeResult(title: "Cat")))
+        let interleaved = try #require(mapper.searchResult(from: makeResult(title: "Cat"), needsSummaryExtract: true))
+
+        #expect(!standard.needsSummaryExtract)
+        #expect(interleaved.needsSummaryExtract)
+        #expect(interleaved.snippet == nil)
+        #expect(interleaved.sectionTitle == nil)
+    }
+
+    @Test
     func projectCarriesTheLanguageAndVariant() {
         var siteURL = URL(string: "https://zh.wikipedia.org")!
         siteURL.wmf_languageVariantCode = "zh-hans"

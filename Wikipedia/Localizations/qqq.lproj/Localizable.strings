@@ -801,6 +801,8 @@
 "home-feed-for-you-because-you-read-subtitle" = "Subtitle describing the Because you read module.";
 "home-feed-for-you-because-you-read-title" = "Title for the Because you read module toggle.";
 "home-feed-for-you-continue-reading-subtitle" = "Subtitle describing the Continue reading module.";
+"home-feed-for-you-games-subtitle" = "Subtitle describing the Games module in the For You feed settings.";
+"home-feed-for-you-games-title" = "Title for the Games module toggle in the For You feed settings. The module shows the first question of the day's \"Which came first?\" game.";
 "home-feed-for-you-random-subtitle" = "Subtitle describing the Random article module in the For You feed settings.";
 "home-feed-for-you-settings-header" = "Header text describing what turning For You feed modules on or off does.";
 "home-feed-for-you-settings-title" = "Navigation bar title for the For You modules settings screen.";
@@ -953,6 +955,7 @@
 "languages-wikipedia" = "Title for list of Wikipedia languages";
 "learn-about-editing" = "Button title to learn about editing";
 "learn-more-title" = "Button title text to learn more, used in various contexts. It typically sends users to another view with additional context about the feature.";
+"loading-accessibility-label" = "Accessibility label of a placeholder that stands in for content that is still loading. VoiceOver reads it in place of a loading indicator.";
 "lockscreen-search-widget-description" = "Text for description of lockscreen search widget displayed when adding to lock screen.";
 "logged-out-continue-without-logging-in-button-title" = "Title for button allowing user to continue without logging back in to their account";
 "logged-out-log-back-in-button-title" = "Title for button allowing user to log back in to their account";

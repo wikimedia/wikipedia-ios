@@ -142,6 +142,46 @@ struct WMFHomeDataControllerSettingsTests {
         #expect(controller.isForYouRandomVisible() == false)
     }
 
+    // MARK: - Games module
+
+    @Test
+    func forYouGamesDefaultsToOnAndPersistsChanges() {
+        let controller = makeController()
+        #expect(controller.forYouGamesIsOn() == true)
+        #expect(controller.isForYouGamesVisible() == true)
+
+        controller.setForYouGamesIsOn(false)
+        #expect(controller.forYouGamesIsOn() == false)
+        #expect(controller.isForYouGamesVisible() == false)
+
+        controller.setForYouGamesIsOn(true)
+        #expect(controller.isForYouGamesVisible() == true)
+    }
+
+    @Test
+    func theGamesModuleIsNotAvailableToTheControlGroup() {
+        let controller = makeController(newForYouModulesAreEnabled: false)
+
+        #expect(controller.isForYouGamesAvailable() == false)
+        #expect(controller.forYouGamesIsOn() == true)
+        #expect(controller.isForYouGamesVisible() == false)
+    }
+
+    @Test
+    func theGamesTeaserIsNilWhenTheModuleIsOff() async {
+        let controller = makeController()
+        controller.setForYouGamesIsOn(false)
+        let teaser = await controller.fetchForYouGamesTeaser(project: .wikipedia(WMFLanguage(languageCode: "en", languageVariantCode: nil)))
+        #expect(teaser == nil)
+    }
+
+    @Test
+    func theGamesTeaserIsNilForAWikiWithoutGames() async {
+        let controller = makeController()
+        let teaser = await controller.fetchForYouGamesTeaser(project: .wikipedia(WMFLanguage(languageCode: "it", languageVariantCode: nil)))
+        #expect(teaser == nil)
+    }
+
     // MARK: - Selected Language
 
     @Test

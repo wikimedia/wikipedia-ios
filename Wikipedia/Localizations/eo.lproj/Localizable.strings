@@ -558,6 +558,7 @@
 "settings-notifications" = "Sciigoj";
 "settings-primary-language" = "Ĉefa";
 "settings-primary-language-details" = "La unua lingvo en ĉi tiu listo estas uzata kiel la ĉefa lingvo por la aplikaĵo.";
+// Fuzzy
 "settings-search-footer-text" = "Agordi la aplikaĵon por malfermi la Serĉan taban folion anstataŭ la Esploran taban folion";
 "settings-search-open-app-on-search" = "Malfermi la aplikaĵon sur la Serĉa taba folio";
 "settings-storage-and-syncing-enable-sync-footer-text" = "Permesi al Vikimedio konservi viajn konservitajn artikolojn kaj legolistojn al viaj uzanto-preferoj kiam vi ensalutas kaj sinkronigas.";

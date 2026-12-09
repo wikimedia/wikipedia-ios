@@ -28,7 +28,8 @@ struct SearchResultsMapper {
         return .wikipedia(WMFLanguage(languageCode: languageCode, languageVariantCode: url.wmf_languageVariantCode))
     }
 
-    func searchResult(from result: MWKSearchResult) -> SearchResult? {
+    /// - Parameter needsSummaryExtract: Whether the row asks for the page summary later, to show its extract. Only the rows of the interleaved list do.
+    func searchResult(from result: MWKSearchResult, needsSummaryExtract: Bool = false) -> SearchResult? {
         guard let pageTitle = result.title, let articleURL = result.articleURL(forSiteURL: siteURL) else {
             return nil
         }
@@ -40,7 +41,7 @@ struct SearchResultsMapper {
             title: title,
             titleHTML: result.displayTitleHTML ?? title,
             description: description(for: result),
-            extract: result.extract,
+            needsSummaryExtract: needsSummaryExtract,
             thumbnailURL: result.thumbnailURL,
             isArticle: Self.isArticle(articleURL),
             hasLocation: result.location != nil,
