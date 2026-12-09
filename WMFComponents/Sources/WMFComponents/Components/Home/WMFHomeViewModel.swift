@@ -46,6 +46,10 @@ public final class WMFHomeViewModel: ObservableObject {
     public var logEndOfFeedImpression: (@MainActor @Sendable () -> Void)?
     public var logEndOfFeedDidTapCommunity: (@MainActor @Sendable () -> Void)?
     public var logForYouLatency: (@MainActor @Sendable (Int) -> Void)?
+    public var logPlacesPromptDidTapGoToPlaces: (@MainActor @Sendable () -> Void)?
+
+    /// Opens the Places tab, from the Places of interest location prompt.
+    public var didTapGoToPlaces: (@MainActor @Sendable () -> Void)?
 
     public enum Tab: Int, CaseIterable {
         case forYou
@@ -319,6 +323,15 @@ public final class WMFHomeViewModel: ObservableObject {
     private func configureForYouViewModel() {
         guard let forYouViewModel else { return }
 
+        // First, because the visibility and hidden keys below can rebuild the Places page. A
+        // rebuild (a load, or a card or module hidden elsewhere) can bring cards that are not on
+        // the screen yet, such as the next nearby article.
+        forYouViewModel.onNewPlacesCards = { [weak self] cards in
+            guard let self, let isArticleSaved = self.isArticleSaved else { return }
+            for card in cards {
+                card.refreshSavedState(isSaved: isArticleSaved(card))
+            }
+        }
         refreshForYouModuleVisibility()
         forYouViewModel.hiddenCardKeys = hiddenCardKeys
         forYouViewModel.onRefresh = { [weak self] in await self?.refreshForYouFeed(policy: .hardRefresh) }
@@ -376,6 +389,16 @@ public final class WMFHomeViewModel: ObservableObject {
         forYouViewModel.endOfFeedViewModel.onShow = { [weak self] in
             self?.logEndOfFeedImpression?()
         }
+        forYouViewModel.onTapGoToPlaces = { [weak self] in
+            self?.logPlacesPromptDidTapGoToPlaces?()
+            self?.didTapGoToPlaces?()
+        }
+        forYouViewModel.onShowPlacesPrompt = { [weak self] in
+            // A new feed builds a new prompt: the same check as the cards' keeps one impression.
+            guard let self, self.lastLoggedImpressionCardKey != WMFForYouPlacesPromptViewModel.loggingId else { return }
+            self.logCardImpression?(WMFForYouPlacesPromptViewModel.loggingId, 0)
+            self.lastLoggedImpressionCardKey = WMFForYouPlacesPromptViewModel.loggingId
+        }
         
         forYouViewModel.onUserInteraction = { [weak self] in self?.didInteractWithForYouFeed?() }
         forYouViewModel.onShowGamesTeaser = { [weak self] teaser in
@@ -420,9 +443,11 @@ public final class WMFHomeViewModel: ObservableObject {
     // MARK: - For You
 
     /// Builds the feed from a response, with the Games card when it has arrived.
-    private func makeForYouViewModel(response: WMFForYouResponse) -> WMFForYouViewModel {
+    /// The Places of interest module is not in the response either: pass the one the new feed
+    /// starts with.
+    private func makeForYouViewModel(response: WMFForYouResponse, placesOfInterest: WMFForYouPlacesOfInterest?) -> WMFForYouViewModel {
         forYouResponse = response
-        return WMFForYouViewModel(response: response, gamesTeaser: gamesTeaserViewModel)
+        return WMFForYouViewModel(response: response, gamesTeaser: gamesTeaserViewModel, placesOfInterest: placesOfInterest)
     }
 
     /// Fetches the Games card, unless the feed has today's card already. When it arrives after the
@@ -445,7 +470,7 @@ public final class WMFHomeViewModel: ObservableObject {
             self.gamesTeaserViewModel = teaserViewModel
 
             guard let current = self.forYouViewModel, let response = self.forYouResponse else { return }
-            let updated = self.makeForYouViewModel(response: response)
+            let updated = self.makeForYouViewModel(response: response, placesOfInterest: current.placesOfInterest)
             updated.restorePosition(from: current)
             self.forYouViewModel = updated
             self.refreshSavedStates()
@@ -467,13 +492,19 @@ public final class WMFHomeViewModel: ObservableObject {
     }
 
     public func refreshForYouModuleVisibility() {
+        let wasPlacesOfInterestOn = forYouViewModel?.moduleVisibility.placesOfInterest
         forYouViewModel?.moduleVisibility = WMFForYouModuleVisibility(
             basedOnInterests: dataController.forYouBasedOnInterestsIsOn(),
             becauseYouRead: dataController.forYouBecauseYouReadIsOn(),
             continueReading: dataController.forYouContinueReadingIsOn(),
+            placesOfInterest: dataController.isForYouPlacesOfInterestVisible(),
             random: dataController.isForYouRandomVisible(),
             games: dataController.isForYouGamesVisible()
         )
+        // The module loads nothing while it is off, so it loads when it is turned back on.
+        if wasPlacesOfInterestOn == false, forYouViewModel?.moduleVisibility.placesOfInterest == true {
+            reloadPlacesOfInterest()
+        }
     }
 
 
@@ -503,6 +534,8 @@ public final class WMFHomeViewModel: ObservableObject {
             dataController.setForYouBecauseYouReadIsOn(false)
         case .continueReading:
             dataController.setForYouContinueReadingIsOn(false)
+        case .placesOfInterest:
+            dataController.setForYouPlacesOfInterestIsOn(false)
         case .random:
             // Only for today: the module comes back with tomorrow's article. The settings switch
             // turns it off for good.
@@ -533,10 +566,11 @@ public final class WMFHomeViewModel: ObservableObject {
             loadGamesTeaserIfNeeded(project: project)
             let response = try await dataController.fetchForYou(project: project, policy: policy)
             if selectedLanguage == language {
-                self.forYouViewModel = makeForYouViewModel(response: response)
+                self.forYouViewModel = makeForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
                 self.forYouFeedError = nil
                 self.refreshSavedStates()
                 self.logLatency(of: response)
+                self.reloadPlacesOfInterest()
             }
         } catch {
             if selectedLanguage == language {
@@ -579,6 +613,7 @@ public final class WMFHomeViewModel: ObservableObject {
 
         forYouLoadTask?.cancel()
         forYouLoadTask = nil
+        placesLoader.cancel()
         isLoadingForYou = false
         forYouViewModel = nil
         forYouResponse = nil
@@ -618,9 +653,12 @@ public final class WMFHomeViewModel: ObservableObject {
             do {
                 let response = try await self.dataController.fetchForYou(project: project)
                 guard !Task.isCancelled else { return }
-                self.forYouViewModel = self.makeForYouViewModel(response: response)
+                self.forYouViewModel = self.makeForYouViewModel(response: response, placesOfInterest: self.placesOfInterestForNewFeed())
                 self.refreshSavedStates()
                 self.logLatency(of: response)
+                // The module needs the network on every load, while the rest of the feed is cached
+                // for the day, so the feed shows first and the module joins it when it arrives.
+                self.reloadPlacesOfInterest()
             } catch {
                 guard !Task.isCancelled else { return }
                 self.forYouFeedError = error
@@ -637,6 +675,53 @@ public final class WMFHomeViewModel: ObservableObject {
     nonisolated static func milliseconds(of duration: Duration) -> Int {
         let (seconds, attoseconds) = duration.components
         return Int(seconds) * 1000 + Int(attoseconds / 1_000_000_000_000_000)
+    }
+
+    // MARK: - Places of interest
+
+    private lazy var placesLoader = WMFForYouPlacesOfInterestLoader(dataController: dataController)
+
+    /// True when the reader allows the app to use their location. The coordinator sets it, because
+    /// the permission lives app-side.
+    public var hasLocationPermission: @MainActor @Sendable () -> Bool {
+        get { placesLoader.hasLocationPermission }
+        set { placesLoader.hasLocationPermission = newValue }
+    }
+
+    /// The screen that shows the feed calls this when the feed comes on screen. The reader may
+    /// have picked a location in Places, or allowed or denied location access.
+    public func forYouFeedWillAppear() {
+        placesLoader.isFeedOnScreen = true
+        reloadPlacesOfInterestIfNeeded()
+    }
+
+    public func forYouFeedDidDisappear() {
+        placesLoader.isFeedOnScreen = false
+    }
+
+    /// The module a new feed starts with: the last one of its language. Internal for tests.
+    func placesOfInterestForNewFeed() -> WMFForYouPlacesOfInterest? {
+        placesLoader.placesOfInterestForNewFeed(language: selectedLanguage)
+    }
+
+    /// Loads the Places of interest module into the feed on screen: after each load of the feed,
+    /// and when the feed comes back on screen after the location in Places or the location
+    /// permission changed. The rest of the feed stays.
+    public func reloadPlacesOfInterest() {
+        guard forYouViewModel != nil, let language = selectedLanguage else { return }
+        placesLoader.load(language: language) { [weak self] places in
+            // A feed of another language replaced the feed in the meantime.
+            guard let self, let forYouViewModel = self.forYouViewModel, self.selectedLanguage == language else { return }
+            // `onNewPlacesCards` refreshes the saved state of the new cards.
+            forYouViewModel.setPlacesOfInterest(places)
+        }
+    }
+
+    /// The module loads again only when the reader picked a new location in Places, or allowed or
+    /// denied location access there or in the Settings app.
+    public func reloadPlacesOfInterestIfNeeded() {
+        guard placesLoader.needsReload else { return }
+        reloadPlacesOfInterest()
     }
 
     // MARK: - Community
@@ -879,6 +964,7 @@ public final class WMFHomeViewModel: ObservableObject {
         NotificationCenter.default.addObserver(self, selector: #selector(handleCoreDataStoreSetup), name: WMFNSNotification.coreDataStoreSetup, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouVisibilityChange), name: WMFNSNotification.forYouModuleVisibilityDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouInterestsDidChange), name: WMFNSNotification.forYouInterestsDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handlePlacesLastLocationDidChange), name: WMFNSNotification.placesLastLocationDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleForYouRandomArticleDidLoad), name: WMFNSNotification.forYouRandomArticleDidLoad, object: nil)
     }
 
@@ -927,10 +1013,21 @@ public final class WMFHomeViewModel: ObservableObject {
             // The reader may have changed the language or refreshed the feed during the wait.
             guard !Task.isCancelled, response.randomArticle != nil,
                   self.forYouViewModel === current, self.selectedLanguage == language else { return }
-            let updated = self.makeForYouViewModel(response: response)
+            // The Places of interest module is not in the response: it keeps the one on screen.
+            let updated = self.makeForYouViewModel(response: response, placesOfInterest: current.placesOfInterest)
             updated.restorePosition(from: current)
             self.forYouViewModel = updated
             self.refreshSavedStates()
+        }
+    }
+
+    /// Places saves its location on most moves of its map, while Home is off screen. A search for
+    /// each move would be wasted, so the module waits for the feed to come back on screen. A save
+    /// that arrives when the feed is already back loads at once.
+    @objc private func handlePlacesLastLocationDidChange() {
+        placesLoader.placesLocationDidChange()
+        if placesLoader.isFeedOnScreen {
+            reloadPlacesOfInterestIfNeeded()
         }
     }
 

@@ -59,6 +59,38 @@ struct WMFForYouModulePreloaderTests {
         #expect(await summaryController.requestedTitles == ["C1"])
     }
 
+    // MARK: - Pages with no article cards
+
+    /// The Places prompt has nothing to fetch, so it does not take one of the first two places.
+    @Test
+    func initialPreloadSkipsAPageWithNoArticleCards() async {
+        let (preloader, summaryController) = makePreloader()
+        let prompt = WMFForYouPageViewModel(locationPrompt: WMFForYouPlacesPromptViewModel())
+        let pages = [page("Biology", ["A1"]), prompt, page("History", ["B1"])]
+
+        preloader.preloadInitialModules(in: pages)
+        await preloader.waitForAllPreloadTasks()
+
+        #expect(await summaryController.requestedTitles.sorted() == ["A1", "B1"])
+    }
+
+    /// A reader on the module before the prompt, or on the prompt itself, gets the article module
+    /// after the prompt preloaded.
+    @Test
+    func theNextModuleSkipsAPageWithNoArticleCards() async {
+        let (preloader, summaryController) = makePreloader()
+        let prompt = WMFForYouPageViewModel(locationPrompt: WMFForYouPlacesPromptViewModel())
+        let pages = [page("Biology", ["A1"]), prompt, page("History", ["B1"])]
+
+        preloader.preloadModule(after: pages[0].id, in: pages)
+        await preloader.waitForAllPreloadTasks()
+        #expect(await summaryController.requestedTitles == ["B1"])
+
+        preloader.preloadModule(after: prompt.id, in: pages)
+        await preloader.waitForAllPreloadTasks()
+        #expect(await summaryController.requestedTitles == ["B1"], "Already preloaded: no second fetch")
+    }
+
     @Test
     func theLastModuleHasNothingAfterItToPreload() async {
         let (preloader, summaryController) = makePreloader()

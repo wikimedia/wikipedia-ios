@@ -409,7 +409,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
     /// The treatment arm of the semantic search interleaved experiment: the lexical and the semantic
     /// requests, merged into one list.
     private func performInterleavedSearch(for searchTerm: String, siteURL: URL, project: WMFProject) async {
-        resultsViewModel.showLoading()
+        resultsViewModel.showLoading(project: project)
         do {
             let forcedScenario = siteURL.wmf_languageCode.flatMap { WMFSemanticSearchInterleavedDataController.shared.forcedRetrievalScenario(languageCode: $0) }
             let outcome = try await interleavedLoader.fetchResults(for: searchTerm, siteURL: siteURL, project: project, forcedScenario: forcedScenario)
@@ -451,6 +451,19 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
         guard interleaves != lastSearchIsInterleaved else { return }
 
         search(for: searchTerm)
+    }
+
+    private static let regularSearchDebounceMilliseconds = 200
+
+    /// How long a search waits after the last keystroke. A search that shows the interleaved list uses the
+    /// wait from the remote feature config. Every other search keeps the regular wait.
+    private var searchDebounceMilliseconds: Int {
+        guard takesPartInSemanticSearchExperiment,
+              let languageCode = siteURL?.wmf_languageCode,
+              let milliseconds = WMFSemanticSearchInterleavedDataController.shared.searchDebounceMilliseconds(languageCode: languageCode) else {
+            return Self.regularSearchDebounceMilliseconds
+        }
+        return milliseconds
     }
 
     private lazy var fetcher = WMFSearchFetcher()
@@ -649,6 +662,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
 // MARK: - UISearchResultsUpdating
 
 extension SearchResultsViewController: UISearchResultsUpdating {
+
     func updateSearchResults(for searchController: UISearchController) {
         let text = searchController.searchBar.text ?? ""
         needsAnimateLanguageBarMovement = false
@@ -665,10 +679,11 @@ extension SearchResultsViewController: UISearchResultsUpdating {
             searchTerm = text
             resultsViewModel.semanticSearchEntryPointViewModel?.update(query: text)
 
+            let debounceMilliseconds = searchDebounceMilliseconds
             searchTask?.cancel()
             searchTask = Task { @MainActor [weak self] in
                 guard let self else { return }
-                try? await Task.sleep(for: .milliseconds(200))
+                try? await Task.sleep(for: .milliseconds(debounceMilliseconds))
                 guard !Task.isCancelled else { return }
                 search(for: text)
             }

@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "places-prompt-snowy-mountains.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

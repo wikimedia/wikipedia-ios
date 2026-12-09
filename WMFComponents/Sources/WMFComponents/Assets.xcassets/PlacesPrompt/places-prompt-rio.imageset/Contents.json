@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "places-prompt-rio.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

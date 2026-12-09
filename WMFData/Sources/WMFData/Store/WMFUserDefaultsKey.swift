@@ -101,10 +101,14 @@ public enum WMFUserDefaultsKey: String {
     case homeFeedForYouBasedOnInterestsIsOn = "home-feed-for-you-based-on-interests-is-on"
     case homeFeedForYouBecauseYouReadIsOn = "home-feed-for-you-because-you-read-is-on"
     case homeFeedForYouContinueReadingIsOn = "home-feed-for-you-continue-reading-is-on"
+    case homeFeedForYouPlacesOfInterestIsOn = "home-feed-for-you-places-of-interest-is-on"
     case homeFeedForYouRandomIsOn = "home-feed-for-you-random-is-on"
     /// The day the reader hid the Random article module from its menu. It comes back the next day.
     case homeFeedForYouRandomHiddenDate = "home-feed-for-you-random-hidden-date"
     case homeFeedForYouGamesIsOn = "home-feed-for-you-games-is-on"
+
+    // Places: the center of the map after the last search, which the For You feed uses
+    case placesLastLocation = "places-last-location"
 
     // Home feed: selected language
     case homeSelectedLanguage = "home-selected-language-code"
@@ -157,6 +161,7 @@ public enum WMFUserDefaultsKey: String {
     case developerSettingsAddSemanticSearchInterleavedTargetLanguageCode = "dev-settings-add-semantic-search-interleaved-target-language-code"
     case developerSettingsForceSemanticSearchInterleavedRetrievalScenario = "dev-settings-force-semantic-search-interleaved-retrieval-scenario"
     case semanticSearchInterleavedTurnedOff = "semantic-search-interleaved-turned-off"
+    case semanticSearchInterleavedEnrollmentValue = "semantic-search-interleaved-enrollment-value"
 
     // Local notifications
     case localNotificationsHandledDays = "local-notifications-handled-days"

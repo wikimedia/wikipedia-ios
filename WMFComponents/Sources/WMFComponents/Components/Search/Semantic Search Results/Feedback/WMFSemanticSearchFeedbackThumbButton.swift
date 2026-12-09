@@ -34,7 +34,7 @@ struct WMFSemanticSearchFeedbackThumbButton: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(Color(theme.text))
+                    .foregroundStyle(Color(theme.secondaryText))
                     .frame(width: Self.iconSize, height: Self.iconSize)
                     .frame(width: Self.size, height: Self.size)
                     .contentShape(Rectangle())

@@ -78,7 +78,8 @@ private enum WMFForYouSwipeOnboardingMetrics {
 extension WMFForYouViewModel {
 
     /// The modules the feed can show, each with the cards the user has not hidden. A module whose
-    /// cards are all hidden does not appear.
+    /// cards are all hidden does not appear. The Places of interest location prompt and the Games
+    /// card are pages with no article cards.
     ///
     /// This is the one definition of what the feed shows. `WMFForYouView` builds its pages from
     /// it, and `WMFHomeView` reads `isFeedHiddenBySettings` to decide between the feed chrome and
@@ -86,7 +87,7 @@ extension WMFForYouViewModel {
     var visibleArticlesByPage: [(page: WMFForYouPageViewModel, articles: [WMFForYouArticleCardViewModel])] {
         pages.compactMap { page in
             guard isShown(page) else { return nil }
-            // A Games page has no article cards: its card is `page.gamesTeaser`.
+            // The Places prompt and the Games card are not article cards: their list is empty.
             return (page, page.articleViewModels.filter { !hiddenCardKeys.contains($0.cardUniqueKey) })
         }
     }
@@ -213,10 +214,10 @@ public struct WMFForYouView: View {
         // has settled. Without this hop VoiceOver keeps reading the card the user just left. The
         // end of feed card has no carousel, so it needs no hop.
         guard let targetPage = visiblePages.first(where: { $0.id == targetID }),
-              let firstCardKey = targetPage.articles.first?.cardUniqueKey ?? targetPage.page.gamesTeaser?.cardUniqueKey else { return }
+              let focusKey = accessibilityFocusKey(of: targetPage) else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
-            focusedCardKey = firstCardKey
+            focusedCardKey = focusKey
         }
     }
 
@@ -342,7 +343,26 @@ public struct WMFForYouView: View {
     /// module it hands over to does both.
     @ViewBuilder
     private func modulePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool = false) -> some View {
-        if let gamesTeaser = visiblePage.page.gamesTeaser {
+        switch visiblePage.page.content {
+        case .articles:
+            articlePage(visiblePage, index: index, geometry: geometry, isCopy: isCopy)
+        case .locationPrompt(let locationPrompt):
+            WMFForYouPlacesPromptView(
+                viewModel: locationPrompt,
+                theme: .forYou,
+                isOnScreen: isCopy ? false : visiblePage.id == moduleOnScreen?.id,
+                onTapGoToPlaces: { viewModel.onTapGoToPlaces?() },
+                onShow: { if !isCopy { viewModel.onShowPlacesPrompt?() } },
+                focusedKey: $focusedCardKey
+            )
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .accessibilityActions {
+                Button(WMFHomeLocalizedStrings.nextModule) { moveModule(by: 1) }
+                if index > 0 {
+                    Button(WMFHomeLocalizedStrings.previousModule) { moveModule(by: -1) }
+                }
+            }
+        case .gamesTeaser(let gamesTeaser):
             WMFForYouGamesTeaserView(
                 viewModel: gamesTeaser,
                 isOnScreen: isCopy ? false : visiblePage.id == moduleOnScreen?.id,
@@ -353,12 +373,22 @@ public struct WMFForYouView: View {
                 onGoToNextModule: { moveModule(by: 1) }
             )
             .frame(width: geometry.size.width, height: geometry.size.height)
-        } else {
-            articleModulePage(visiblePage, index: index, geometry: geometry, isCopy: isCopy)
         }
     }
 
-    private func articleModulePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool) -> some View {
+    /// The element that VoiceOver moves to when the feed moves to the page.
+    private func accessibilityFocusKey(of visiblePage: VisiblePage) -> String? {
+        switch visiblePage.page.content {
+        case .articles:
+            return visiblePage.articles.first?.cardUniqueKey
+        case .locationPrompt:
+            return WMFForYouPlacesPromptView.accessibilityFocusKey
+        case .gamesTeaser(let gamesTeaser):
+            return gamesTeaser.cardUniqueKey
+        }
+    }
+
+    private func articlePage(_ visiblePage: VisiblePage, index: Int, geometry: GeometryProxy, isCopy: Bool) -> some View {
         WMFForYouPageView(
             articleViewModels: visiblePage.articles,
             theme: theme,
@@ -385,6 +415,33 @@ public struct WMFForYouView: View {
 
     @ViewBuilder
     private func scrollView(geometry: GeometryProxy) -> some View {
+        ScrollViewReader { proxy in
+            feedScrollView(geometry: geometry)
+                // The Places of interest page joins or leaves the feed on screen when its nearby
+                // search answers. The scroll view keeps its offset, so a page added or removed
+                // before the reader's module would show them another module. Scroll back to their
+                // module. `scrollTo` does not change `currentModuleID`, so nothing logs again.
+                .onChange(of: scrollableIDs) { oldIDs, newIDs in
+                    // A new feed changes every ID: `restoreModulePosition` handles that. A reader
+                    // who has not scrolled yet stays at the top, on the new first page.
+                    guard !Set(oldIDs).isDisjoint(with: newIDs),
+                          let moduleID = currentModuleID,
+                          moduleID != Self.loopPageID,
+                          let oldIndex = oldIDs.firstIndex(of: moduleID) else { return }
+                    guard let newIndex = newIDs.firstIndex(of: moduleID) else {
+                        // The reader's module left the feed: show the module that takes its place.
+                        currentModuleID = newIDs[min(oldIndex, newIDs.count - 1)]
+                        return
+                    }
+                    if newIndex != oldIndex {
+                        proxy.scrollTo(moduleID, anchor: .top)
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func feedScrollView(geometry: GeometryProxy) -> some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(spacing: 0) {
                 ForEach(Array(visiblePages.enumerated()), id: \.element.id) { index, visiblePage in
@@ -573,8 +630,13 @@ private struct WMFForYouPageView: View {
 
     /// `scrollPosition` only writes to `currentPage` once the user scrolls, so fall back to the
     /// first card to keep the page dots correct on first appearance.
+    /// Also falls back when the card is gone: the Places of interest page keeps its identity when
+    /// a reload gives it new cards.
     private var currentPageKey: String? {
-        currentPage ?? articleViewModels.first?.cardUniqueKey
+        if let currentPage, articleViewModels.contains(where: { $0.cardUniqueKey == currentPage }) {
+            return currentPage
+        }
+        return articleViewModels.first?.cardUniqueKey
     }
 
     /// Reports the card that the user sees, if this module is the module on the screen.
@@ -694,7 +756,11 @@ private struct WMFForYouPageView: View {
             currentPage = lastViewedCardKey
         }
         .onChange(of: currentPage) { _, cardKey in
-            onViewCard(cardKey)
+            // A module off screen can change its card too, when its cards reload. That is not
+            // the card the reader looks at, so the feed does not remember it.
+            if isOnScreen {
+                onViewCard(cardKey)
+            }
             reportCardOnScreen()
         }
         // A VoiceOver flick moves focus, which is not the same as the carousel settling on a page.
@@ -711,6 +777,22 @@ private struct WMFForYouPageView: View {
         }
         .onChange(of: isOnScreen) { _, _ in
             reportCardOnScreen()
+        }
+        // The cards of this module changed. When none of the old cards stays (a Places of interest
+        // reload), the reader starts again at the first card. Otherwise, such as when a card is
+        // hidden, they stay at the same position. The change of `currentPage` reports the new card.
+        .onChange(of: articleViewModels.map(\.cardUniqueKey)) { oldKeys, cardKeys in
+            guard let currentPage else {
+                reportCardOnScreen()
+                return
+            }
+            guard !cardKeys.contains(currentPage), !cardKeys.isEmpty else { return }
+            if Set(oldKeys).isDisjoint(with: cardKeys) {
+                self.currentPage = cardKeys.first
+            } else {
+                let oldIndex = oldKeys.firstIndex(of: currentPage) ?? 0
+                self.currentPage = cardKeys[min(oldIndex, cardKeys.count - 1)]
+            }
         }
         // The horizontal swipe that dismissed the onboarding hint. Only the module on screen may
         // act: a lazy stack also builds the neighbouring modules, and each of them sees the change.

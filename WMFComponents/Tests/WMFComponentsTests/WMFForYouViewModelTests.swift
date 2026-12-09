@@ -178,7 +178,7 @@ final class WMFForYouViewModelTests: XCTestCase {
 
         let viewModel = WMFForYouViewModel(
             response: response,
-            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, random: false),
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: true, becauseYouRead: true, continueReading: true, placesOfInterest: true, random: false),
             summaryDataController: MockArticleSummaryDataController()
         )
 
@@ -480,7 +480,7 @@ final class WMFForYouViewModelTests: XCTestCase {
 
         let viewModel = WMFForYouViewModel(
             response: response,
-            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: false, continueReading: false, random: true),
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: false, continueReading: false, placesOfInterest: true, random: true),
             summaryDataController: MockArticleSummaryDataController()
         )
 
@@ -507,7 +507,7 @@ final class WMFForYouViewModelTests: XCTestCase {
 
         let viewModel = WMFForYouViewModel(
             response: response,
-            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: true, continueReading: true, random: true),
+            moduleVisibility: WMFForYouModuleVisibility(basedOnInterests: false, becauseYouRead: true, continueReading: true, placesOfInterest: true, random: true),
             summaryDataController: MockArticleSummaryDataController()
         )
 

@@ -7,18 +7,51 @@ struct WMFImageCollageView: View {
     @ObservedObject var appEnvironment = WMFAppEnvironment.current
     @ObservedObject var viewModel: WMFImageCollageViewModel
 
+    private var layout: WMFImageCollageViewModel.Layout { viewModel.layout }
+
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(viewModel.rows, id: \.first?.id) { row in
-                HStack(spacing: 0) {
-                    ForEach(row) { tile in
-                        WMFImageCollageTileView(viewModel: tile, tileHeight: viewModel.layout.tileHeight, theme: appEnvironment.theme)
-                    }
-                }
+        Group {
+            switch layout.arrangement {
+            case .grid:
+                grid
+            case .staggeredColumns:
+                staggeredColumns
             }
         }
         .id(viewModel.id)
         .accessibilityHidden(true)
+    }
+
+    private var grid: some View {
+        VStack(spacing: layout.spacing) {
+            ForEach(viewModel.rows, id: \.first?.id) { row in
+                HStack(spacing: layout.spacing) {
+                    ForEach(row) { tile in
+                        tileView(tile, height: layout.tileHeight)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Fills the height it gets, so the container decides how tall it is.
+    private var staggeredColumns: some View {
+        GeometryReader { geometry in
+            HStack(alignment: .top, spacing: layout.spacing) {
+                ForEach(Array(viewModel.columns.enumerated()), id: \.offset) { column, tiles in
+                    let heights = layout.staggeredTileHeights(column: column, totalHeight: geometry.size.height)
+                    VStack(spacing: layout.spacing) {
+                        ForEach(Array(tiles.enumerated()), id: \.element.id) { row, tile in
+                            tileView(tile, height: heights.indices.contains(row) ? heights[row] : 0)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func tileView(_ tile: WMFImageCollageTileViewModel, height: CGFloat) -> some View {
+        WMFImageCollageTileView(viewModel: tile, tileHeight: height, cornerRadius: layout.cornerRadius, theme: appEnvironment.theme)
     }
 }
 
@@ -26,6 +59,7 @@ private struct WMFImageCollageTileView: View {
 
     @ObservedObject var viewModel: WMFImageCollageTileViewModel
     let tileHeight: CGFloat
+    let cornerRadius: CGFloat
     let theme: WMFTheme
 
     var body: some View {
@@ -39,7 +73,7 @@ private struct WMFImageCollageTileView: View {
                         .scaledToFill()
                 }
             }
-            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .onAppear {
                 viewModel.loadImageIfNeeded()
             }
@@ -61,6 +95,13 @@ private struct WMFImageCollageTileView: View {
 #Preview("Entry card") {
     WMFImageCollageView(viewModel: WMFImageCollageViewModel(imageURLs: WMFImageCollagePreviewData.imageURLs, layout: .entryCard))
         .frame(width: 128)
+}
+
+#Preview("Staggered") {
+    WMFImageCollageView(viewModel: WMFImageCollageViewModel(imageURLs: WMFImageCollagePreviewData.imageURLs, layout: .staggered))
+        .frame(height: 320)
+        .padding()
+        .background(Color(uiColor: WMFColor.green800))
 }
 
 private enum WMFImageCollagePreviewData {

@@ -240,6 +240,12 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
+    @Published public var enableCommunityFeed: Bool = WMFDeveloperSettingsDataController.shared.enableHomePhase2 {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.enableHomePhase2 = enableCommunityFeed
+        }
+    }
+
     @Published public var enableNewForYouModules: Bool = WMFDeveloperSettingsDataController.shared.enableNewForYouModules {
         didSet {
             WMFDeveloperSettingsDataController.shared.enableNewForYouModules = enableNewForYouModules
@@ -262,11 +268,9 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         let forceMaxArticleTabsTo5 = WMFFormItemSelectViewModel(title: "Force Max Article Tabs to 5", isSelected: WMFDeveloperSettingsDataController.shared.forceMaxArticleTabsTo5)
         let forceHcaptchaChallenge = WMFFormItemSelectViewModel(title: "Force hCaptcha Challenge", isSelected: WMFDeveloperSettingsDataController.shared.forceHCaptchaChallenge)
         let allowGestureZoomArticleWebview = WMFFormItemSelectViewModel(title: "Allow pinch to zoom when reading articles", isSelected: WMFDeveloperSettingsDataController.shared.allowGestureZoomArticleWebview)
-        let enableHomePhase2 = WMFFormItemSelectViewModel(title: "Enable Home Phase 2", isSelected: WMFDeveloperSettingsDataController.shared.enableHomePhase2)
 
         formViewModel = WMFFormViewModel(sections: [
             WMFFormSectionSelectViewModel(items: [
-                enableHomePhase2,
                 doNotPostImageRecommendationsEditItem,
                 sendAnalyticsToWMFLabsItem,
                 forceEmailAuth,
@@ -298,10 +302,6 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
 
         allowGestureZoomArticleWebview.$isSelected
             .sink { isSelected in WMFDeveloperSettingsDataController.shared.allowGestureZoomArticleWebview = isSelected }
-            .store(in: &subscribers)
-
-        enableHomePhase2.$isSelected
-            .sink { isSelected in WMFDeveloperSettingsDataController.shared.enableHomePhase2 = isSelected }
             .store(in: &subscribers)
     }
 

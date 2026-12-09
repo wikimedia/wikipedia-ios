@@ -9,6 +9,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         case basedOnYourInterests
         case becauseYouRead
         case continueReading
+        case placesOfInterest
         case random
         case games
     }
@@ -21,6 +22,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
     @Published public var basedOnYourInterestsIsOn: Bool
     @Published public var becauseYouReadIsOn: Bool
     @Published public var continueReadingIsOn: Bool
+    @Published public var placesOfInterestIsOn: Bool
     @Published public var randomIsOn: Bool
     @Published public var gamesIsOn: Bool
 
@@ -34,6 +36,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         self.basedOnYourInterestsIsOn = homeDataController.forYouBasedOnInterestsIsOn()
         self.becauseYouReadIsOn = homeDataController.forYouBecauseYouReadIsOn()
         self.continueReadingIsOn = homeDataController.forYouContinueReadingIsOn()
+        self.placesOfInterestIsOn = homeDataController.forYouPlacesOfInterestIsOn()
         self.randomIsOn = homeDataController.forYouRandomIsOn()
         self.gamesIsOn = homeDataController.forYouGamesIsOn()
         self.logToggleModule = logToggleModule
@@ -43,6 +46,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             case .basedOnYourInterests: self.homeDataController.setForYouBasedOnInterestsIsOn(isOn)
             case .becauseYouRead: self.homeDataController.setForYouBecauseYouReadIsOn(isOn)
             case .continueReading: self.homeDataController.setForYouContinueReadingIsOn(isOn)
+            case .placesOfInterest: self.homeDataController.setForYouPlacesOfInterestIsOn(isOn)
             case .random: self.homeDataController.setForYouRandomIsOn(isOn)
             case .games: self.homeDataController.setForYouGamesIsOn(isOn)
             }
@@ -79,6 +83,15 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
             action: nil
         )
 
+        let placesOfInterest = SettingsItem(
+            image: nil,
+            color: nil,
+            title: WMFLocalizedString("home-feed-for-you-places-of-interest-title", value: "Places of interest", comment: "Title for the Places of interest module toggle."),
+            subtitle: WMFLocalizedString("home-feed-for-you-places-of-interest-subtitle", value: "Based on your location in Places", comment: "Subtitle describing the Places of interest module, which shows articles near the last location the reader viewed in the Places tab."),
+            accessory: .toggle(binding(for: .placesOfInterest)),
+            action: nil
+        )
+
         let random = SettingsItem(
             image: nil,
             color: nil,
@@ -98,15 +111,12 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
         )
 
         // The order the modules are specified in: Based on your interests, Because you read,
-        // Continue reading, Places of interest, Discover recommendations, Random, Games. Places
-        // of interest and Discover recommendations go in their places when they ship.
-        // The Random and Games modules are behind a developer setting. Without it there is no row.
+        // Continue reading, Places of interest, Discover recommendations, Random, Games. Discover
+        // recommendations goes in its place when it ships.
+        // Places of interest, Random and Games are behind a developer setting. Without it they have no row.
         var items = [basedOnYourInterests, becauseYouRead, continueReading]
-        if homeDataController.isForYouRandomAvailable() {
-            items.append(random)
-        }
-        if homeDataController.isForYouGamesAvailable() {
-            items.append(games)
+        if homeDataController.areNewForYouModulesAvailable() {
+            items += [placesOfInterest, random, games]
         }
         return [
             SettingsSection(header: headerText, footer: nil, items: items)
@@ -121,6 +131,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
                 case .basedOnYourInterests: return self.basedOnYourInterestsIsOn
                 case .becauseYouRead: return self.becauseYouReadIsOn
                 case .continueReading: return self.continueReadingIsOn
+                case .placesOfInterest: return self.placesOfInterestIsOn
                 case .random: return self.randomIsOn
                 case .games: return self.gamesIsOn
                 }
@@ -131,6 +142,7 @@ public final class WMFHomeFeedForYouSettingsViewModel: ObservableObject {
                 case .basedOnYourInterests: self.basedOnYourInterestsIsOn = newValue
                 case .becauseYouRead: self.becauseYouReadIsOn = newValue
                 case .continueReading: self.continueReadingIsOn = newValue
+                case .placesOfInterest: self.placesOfInterestIsOn = newValue
                 case .random: self.randomIsOn = newValue
                 case .games: self.gamesIsOn = newValue
                 }
