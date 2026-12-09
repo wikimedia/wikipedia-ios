@@ -115,6 +115,20 @@ final class WMFArticleSearchDataControllerPageSearchTests: XCTestCase {
         }
     }
 
+    // MARK: - Full text properties
+
+    func testFullTextSearchAsksOnlyForRedirects() async throws {
+        let service = CapturingSearchService()
+        let controller = WMFArticleSearchDataController(basicService: service)
+
+        _ = try await controller.searchPages(term: "cat", project: enProject, limit: 6, fullText: true)
+
+        let parameters = try XCTUnwrap(service.capturedParameters.first)
+        XCTAssertEqual(parameters["gsrprop"] as? String, "redirecttitle")
+        XCTAssertNil(parameters["exintro"])
+        XCTAssertFalse((parameters["prop"] as? String ?? "").contains("extracts"))
+    }
+
     // MARK: - Nearby search
 
     func testSearchNearbySortsByDistance() async throws {
