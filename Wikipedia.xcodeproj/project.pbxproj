@@ -727,6 +727,9 @@
 		67BF28542C3DEC5300C9F5DE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BF28532C3DEC5300C9F5DE /* AppDelegate.swift */; };
 		67BF28552C3DEC5300C9F5DE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BF28532C3DEC5300C9F5DE /* AppDelegate.swift */; };
 		67BF28562C3DEC5300C9F5DE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BF28532C3DEC5300C9F5DE /* AppDelegate.swift */; };
+		49410FDA28D8C4E7ED3F0FFA /* SearchWikipediaIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F686E19274C283047D32BD94 /* SearchWikipediaIntent.swift */; };
+		305B6E443F7BD82222774BA7 /* SearchWikipediaIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F686E19274C283047D32BD94 /* SearchWikipediaIntent.swift */; };
+		9106CBDBFC74D13F2EB36805 /* SearchWikipediaIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F686E19274C283047D32BD94 /* SearchWikipediaIntent.swift */; };
 		67BF28582C3DECA500C9F5DE /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BF28572C3DECA500C9F5DE /* SceneDelegate.swift */; };
 		67BF28592C3DECA500C9F5DE /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BF28572C3DECA500C9F5DE /* SceneDelegate.swift */; };
 		67BF285A2C3DECA500C9F5DE /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BF28572C3DECA500C9F5DE /* SceneDelegate.swift */; };
@@ -3272,6 +3275,7 @@
 		67BEFFD428AD9DF000606B38 /* TalkPageType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkPageType.swift; sourceTree = "<group>"; };
 		67BEFFD928AEDF3600606B38 /* WikimediaProject.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WikimediaProject.swift; sourceTree = "<group>"; };
 		67BF28532C3DEC5300C9F5DE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		F686E19274C283047D32BD94 /* SearchWikipediaIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchWikipediaIntent.swift; sourceTree = "<group>"; };
 		67BF28572C3DECA500C9F5DE /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		67BF4ECA2F4952FE007389AF /* SearchResultsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultsViewController.swift; sourceTree = "<group>"; };
 		67BF4ECB2F4952FE007389AF /* SearchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewController.swift; sourceTree = "<group>"; };
@@ -6576,6 +6580,7 @@
 				BC45D5461C31E0C0007C72F3 /* App View Controller */,
 				67BF28532C3DEC5300C9F5DE /* AppDelegate.swift */,
 				67BF28572C3DECA500C9F5DE /* SceneDelegate.swift */,
+				F686E19274C283047D32BD94 /* SearchWikipediaIntent.swift */,
 				0EBCA7411C162ECF004F1FD9 /* MWKTitleLanguageController.m */,
 				0EBCA7421C162ECF004F1FD9 /* MWKTitleLanguageController.h */,
 				83A642742226CCF1004A1796 /* SwiftKVOCrashWorkaround.swift */,
@@ -9693,6 +9698,7 @@
 				FFA0641925A943EB00B9460B /* BasicLogger.swift in Sources */,
 				678D79F6235E599B006161FF /* DiffListContextViewModel.swift in Sources */,
 				67BF28582C3DECA500C9F5DE /* SceneDelegate.swift in Sources */,
+				49410FDA28D8C4E7ED3F0FFA /* SearchWikipediaIntent.swift in Sources */,
 				BA7683C21F30C56300A487AA /* ImageDimmingExampleViewController.swift in Sources */,
 				674E8AB92382DEFF0053D206 /* DiffTransformer.swift in Sources */,
 				67A5E657236775C3007749FB /* GlobalUserInfoFetcher.swift in Sources */,
@@ -10626,6 +10632,7 @@
 				6761AEE82704FD3F00E47BAD /* NotificationsCenterCellViewModel+IconNameExtensions.swift in Sources */,
 				D8CE259F1E698E2400DAE2E0 /* UIViewController+WMFScrollToTop.swift in Sources */,
 				67BF285A2C3DECA500C9F5DE /* SceneDelegate.swift in Sources */,
+				9106CBDBFC74D13F2EB36805 /* SearchWikipediaIntent.swift in Sources */,
 				B0524B52214854E900D8FD8D /* DescriptionWelcomeContainerViewController.swift in Sources */,
 				D81446021E7094290078D71E /* WMFAuthButton.swift in Sources */,
 				0042813325E6E841004945B3 /* NYTPhotosDataSource.m in Sources */,
@@ -11179,6 +11186,7 @@
 				6761AEE72704FD3F00E47BAD /* NotificationsCenterCellViewModel+IconNameExtensions.swift in Sources */,
 				B0524B53214854E900D8FD8D /* DescriptionWelcomeContainerViewController.swift in Sources */,
 				67BF28592C3DECA500C9F5DE /* SceneDelegate.swift in Sources */,
+				305B6E443F7BD82222774BA7 /* SearchWikipediaIntent.swift in Sources */,
 				BA69725A1F2BA2D800E35F78 /* SettingsTableViewSection.swift in Sources */,
 				0042813225E6E841004945B3 /* NYTPhotosDataSource.m in Sources */,
 				8350FC4E20DA937B00C19D60 /* ArticleLocationAuthorizationCollectionViewCell.swift in Sources */,
