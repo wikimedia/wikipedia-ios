@@ -212,7 +212,8 @@ struct SemanticSearchInterleavedLoader {
         let semantic = await semanticFetch
         try Task.checkCancellation()
 
-        // Both requests failing is no list: the existing error state shows.
+        // Both requests failing is no list: the existing error state shows. A lexical failure with an answer
+        // of the semantic request is a list in the `semantic_only_error` state.
         if let lexicalError, !semantic.isAnswered {
             throw lexicalError
         }
@@ -226,6 +227,7 @@ struct SemanticSearchInterleavedLoader {
         let list = WMFSemanticSearchInterleavedList.build(
             prefix: prefixResults.map(\.articleID),
             fullText: fullTextResults?.map(\.articleID),
+            lexicalFailed: lexicalError != nil,
             semantic: semantic.response,
             seed: WMFSearchResultsInterleaver.newSeed(),
             configuration: configuration

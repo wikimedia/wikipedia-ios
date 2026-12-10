@@ -18,8 +18,13 @@ public enum WMFSemanticSearchInterleaveState: String, Sendable, Equatable, CaseI
     case lexicalOnlyEmpty = "lexical_only_empty"
     /// Lexical returned nothing and semantic returned results.
     case semanticOnly = "semantic_only"
+    /// The lexical requests failed and semantic answered, with results or with nothing. The list is what
+    /// semantic gave.
+    case semanticOnlyError = "semantic_only_error"
     /// Both answered with no results: the existing empty state shows.
     case none
+    /// The lexical requests and the semantic request failed. There is no list: the existing error state shows.
+    case error
 }
 
 /// Why the semantic request gave no answer. The state of the list reports it.

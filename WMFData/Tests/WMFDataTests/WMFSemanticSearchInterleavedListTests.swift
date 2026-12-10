@@ -129,10 +129,37 @@ struct WMFSemanticSearchInterleavedListTests {
     }
 
     @Test
+    func aLexicalFailureWithSemanticResultsIsTheSemanticListWithTheErrorState() {
+        let result = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, lexicalFailed: true, semantic: .results([5, 6, 7]), seed: seed)
+
+        #expect(result.items.map(\.pageID) == [5, 6, 7])
+        #expect(result.items.allSatisfy { $0.source == .semantic })
+        #expect(result.state == .semanticOnlyError)
+        #expect(result.semanticFailure == nil)
+    }
+
+    @Test
+    func aLexicalFailureWithAnEmptySemanticAnswerIsAnEmptyListWithTheErrorState() {
+        let result = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, lexicalFailed: true, semantic: .results([]), seed: seed)
+
+        #expect(result.items.isEmpty)
+        #expect(result.state == .semanticOnlyError)
+    }
+
+    @Test
+    func aFailureOfTheLexicalAndTheSemanticRequestsIsTheErrorState() {
+        let timedOut = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, lexicalFailed: true, semantic: .timedOut, seed: seed)
+        let failed = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, lexicalFailed: true, semantic: .failed, seed: seed)
+        let rateLimited = WMFSemanticSearchInterleavedList.build(prefix: [], fullText: nil, lexicalFailed: true, semantic: .rateLimited, seed: seed)
+
+        #expect([timedOut, failed, rateLimited].allSatisfy { $0.items.isEmpty && $0.state == .error })
+    }
+
+    @Test
     func theRawValuesAreTheOnesThatAndroidSends() {
         #expect(WMFSemanticSearchInterleaveState.allCases.map(\.rawValue) == [
             "full", "lexical_only", "lexical_only_timeout", "lexical_only_error", "lexical_only_rate_limited",
-            "lexical_only_empty", "semantic_only", "none"
+            "lexical_only_empty", "semantic_only", "semantic_only_error", "none", "error"
         ])
         #expect(WMFSemanticSearchFailure.allCases.map(\.rawValue) == ["timeout", "error", "rate_limited"])
     }
