@@ -61,14 +61,16 @@ extension SearchInstrumentation {
     /// The lexical requests and the semantic request failed, and the error state got on screen. Only the
     /// research stream has an event for it, because there is no list for an impression. The event is a
     /// `results` event with no result and the `error` state.
-    func logInterleavedSearchFailure(searchTerm: String, project: WMFProject) {
+    /// - Parameter generation: The version of the remote settings that the search used.
+    func logInterleavedSearchFailure(searchTerm: String, project: WMFProject, generation: Int) {
         let list = WMFSemanticSearchInterleavedListLog(
             searchTerm: searchTerm,
             project: project,
             state: .error,
             searchIDs: WMFSemanticSearchInterleavedIDs(prefix: nil, fullText: nil, semantic: nil),
             rows: [],
-            merge: nil)
+            merge: nil,
+            generation: generation)
         sendResearchEvent(action: "results", actionData: list.resultsActionData(), list: list, numberOfResults: 0)
     }
 

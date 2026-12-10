@@ -262,7 +262,8 @@ extension SearchResultsViewController {
             state: outcome.state,
             searchIDs: outcome.searchIDs,
             rows: logRows,
-            merge: outcome.merge)
+            merge: outcome.merge,
+            generation: outcome.configuration.generation)
         let renderedAt = ContinuousClock.now
         displayedInterleavedList = DisplayedInterleavedList(log: list, renderedAt: renderedAt)
         instrumentation.logInterleavedListImpression(list: list, timeToDisplayMilliseconds: Int(searchStart.duration(to: renderedAt) / .milliseconds(1)))

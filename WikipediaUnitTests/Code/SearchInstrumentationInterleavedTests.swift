@@ -14,6 +14,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
 
     private static let experimentName = WMFSemanticSearchInterleavedDataController.experimentName
     private static let listID = "0f8fad5b-d9cb-469f-a165-70867728950e"
+    private static let generation = 3
     /// A search ID from the response headers has 25 characters.
     private static let longSearchIDs = WMFSemanticSearchInterleavedIDs(
         prefix: String(repeating: "p", count: 25),
@@ -98,7 +99,9 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertNil(event.position)
         let actionData = try SearchEventRecorder.actionData(of: event)
         XCTAssertEqual(actionData["list_id"] as? String, Self.listID)
-        XCTAssertEqual(actionData.keys.sorted(), ["coin_flips", "interleave_state", "list_id", "query", "query_trunc", "results", "seed"])
+        XCTAssertEqual(actionData.keys.sorted(), ["coin_flips", "generation", "interleave_state", "list_id", "merge_version", "query", "query_trunc", "results", "seed"])
+        XCTAssertEqual(actionData["generation"] as? Int, Self.generation)
+        XCTAssertEqual(actionData["merge_version"] as? Int, WMFSearchResultsInterleaver.mergeVersion)
         XCTAssertEqual(actionData["interleave_state"] as? String, "full")
         let results = try XCTUnwrap(actionData["results"] as? [[String: Any]])
         XCTAssertEqual(results.compactMap { $0["page_id"] as? Int }, list.rows.map(\.pageID))
@@ -122,7 +125,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
     }
 
     func testFailureOfTheTwoSearchesSendsOnlyTheResearchEventWithTheErrorState() throws {
-        instrumentation.logInterleavedSearchFailure(searchTerm: "lune", project: .wikipedia(WMFLanguage(languageCode: "fr", languageVariantCode: nil)))
+        instrumentation.logInterleavedSearchFailure(searchTerm: "lune", project: .wikipedia(WMFLanguage(languageCode: "fr", languageVariantCode: nil)), generation: Self.generation)
 
         XCTAssertEqual(recorder.events.count, 0)
         XCTAssertEqual(recorder.researchEvents.map(\.action), ["results"])
@@ -132,7 +135,8 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertEqual(event.numberOfResults, 0)
         XCTAssertNil(event.timeToDisplayResults)
         let actionData = try SearchEventRecorder.actionData(of: event)
-        XCTAssertEqual(actionData.keys.sorted(), ["interleave_state", "list_id", "query", "query_trunc", "results"])
+        XCTAssertEqual(actionData.keys.sorted(), ["generation", "interleave_state", "list_id", "query", "query_trunc", "results"])
+        XCTAssertEqual(actionData["generation"] as? Int, Self.generation)
         XCTAssertEqual(actionData["interleave_state"] as? String, "error")
         XCTAssertEqual(actionData["query"] as? String, "lune")
         XCTAssertEqual(actionData["results"] as? [[String: String]], [])
@@ -204,6 +208,8 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertEqual(actionData["interleave_state"] as? String, "full")
         XCTAssertEqual(actionData["search_id_sem"] as? String, "sem")
         XCTAssertNil(actionData["search_id_pre"], "The click has only the search ID of the request that gave the result")
+        XCTAssertNil(actionData["generation"], "The results event of the list has the two versions")
+        XCTAssertNil(actionData["merge_version"])
     }
 
     func testLexicalExtractLoadedSendsOnlyTheResearchEvent() throws {
@@ -533,6 +539,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
             state: list.state,
             searchIDs: searchIDs,
             rows: rows,
-            merge: list.merge)
+            merge: list.merge,
+            generation: Self.generation)
     }
 }
