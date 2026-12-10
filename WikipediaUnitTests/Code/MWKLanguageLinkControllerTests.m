@@ -1,11 +1,25 @@
 #import <XCTest/XCTest.h>
+@import WMF;
 #import "MWKLanguageLinkController_Private.h"
 #import "MWKLanguageLink.h"
 #import "MWKDataStore+TemporaryDataStore.h"
 #import "NSString+WMFExtras.h"
 #import "NSUserDefaults+WMFReset.h"
 
+/// A controller with one closed Wikipedia. The language list in the app bundle can have no closed Wikipedia.
+@interface MWKClosedLanguageLinkController : MWKLanguageLinkController
+@end
+
+@implementation MWKClosedLanguageLinkController
+
+- (NSArray<MWKLanguageLink *> *)closedLanguages {
+    return @[[[MWKLanguageLink alloc] initWithLanguageCode:@"closed-test" pageTitleText:@"" name:@"Closed" localizedName:@"Closed" languageVariantCode:nil altISOCode:nil]];
+}
+
+@end
+
 @interface MWKLanguageLinkControllerTests : XCTestCase
+@property (strong, nonatomic) MWKDataStore *dataStore;
 @property (strong, nonatomic) MWKLanguageLinkController *controller;
 @property (strong, nonatomic) MWKLanguageFilter *filter;
 
@@ -24,6 +38,7 @@
 
     
     [MWKDataStore createTemporaryDataStoreWithCompletion:^(MWKDataStore * _Nonnull dataStore) {
+        self.dataStore = dataStore;
         self.controller = dataStore.languageLinkController;
         self.filter = [[MWKLanguageFilter alloc] initWithLanguageDataSource:self.controller];
         [self.controller resetPreferredLanguages];
@@ -221,7 +236,64 @@
     XCTAssertEqualObjects(uniquedArray, expectedResult);
 }
 
+- (void)testLegacyLanguageCodeMigration {
+    for (NSString *languageCode in @[@"yue", @"zh-yue", @"be-x-old", @"mo"]) {
+        [self.controller appendPreferredLanguage:[self languageLinkWithLanguageCode:languageCode]];
+    }
+    [[NSUserDefaults standardUserDefaults] wmf_setCurrentSearchContentLanguageCode:@"yue"];
+    NSArray<NSString *> *savedLanguageCodes = [self.controller readSavedPreferredLanguageCodes];
+    NSArray<NSString *> *otherLanguageCodes = [savedLanguageCodes subarrayWithRange:NSMakeRange(0, savedLanguageCodes.count - 4)];
+
+    [self.dataStore migrateLegacyLanguageCodesInManagedObjectContext:self.dataStore.viewContext];
+
+    // "yue" and "zh-yue" become one language at the position of the first of them.
+    NSArray<NSString *> *expectedLanguageCodes = [otherLanguageCodes arrayByAddingObjectsFromArray:@[@"zh-yue", @"be-tarask", @"ro"]];
+    XCTAssertEqualObjects([self.controller readSavedPreferredLanguageCodes], expectedLanguageCodes);
+    XCTAssertEqualObjects([self preferredLanguageCodes], expectedLanguageCodes);
+    XCTAssertEqualObjects([[NSUserDefaults standardUserDefaults] wmf_currentSearchContentLanguageCode], @"zh-yue");
+}
+
+- (void)testLegacyLanguageCodeMigrationKeepsOtherLanguages {
+    [self.controller appendPreferredLanguage:[self languageLinkWithLanguageCode:@"fr"]];
+    NSArray<NSString *> *savedLanguageCodes = [self.controller readSavedPreferredLanguageCodes];
+
+    [self.dataStore migrateLegacyLanguageCodesInManagedObjectContext:self.dataStore.viewContext];
+
+    XCTAssertEqualObjects([self.controller readSavedPreferredLanguageCodes], savedLanguageCodes);
+}
+
+- (void)testSavedLanguageOfClosedWikipediaStays {
+    MWKLanguageLinkController *controller = [[MWKClosedLanguageLinkController alloc] initWithManagedObjectContext:self.dataStore.viewContext];
+    MWKLanguageLink *closedLanguage = controller.closedLanguages.firstObject;
+
+    [controller appendPreferredLanguage:closedLanguage];
+
+    XCTAssertTrue([controller.preferredLanguages containsObject:closedLanguage]);
+    XCTAssertEqualObjects(controller.preferredLanguages.lastObject.name, @"Closed");
+}
+
+- (void)testUserCannotAddLanguageOfClosedWikipedia {
+    MWKLanguageLinkController *controller = [[MWKClosedLanguageLinkController alloc] initWithManagedObjectContext:self.dataStore.viewContext];
+    MWKLanguageLink *closedLanguage = controller.closedLanguages.firstObject;
+    MWKLanguageFilter *filter = [[MWKLanguageFilter alloc] initWithLanguageDataSource:controller];
+
+    XCTAssertFalse([controller.allLanguages containsObject:closedLanguage]);
+    XCTAssertFalse([controller.otherLanguages containsObject:closedLanguage]);
+    XCTAssertFalse([filter.filteredLanguages containsObject:closedLanguage]);
+    XCTAssertFalse([filter.filteredOtherLanguages containsObject:closedLanguage]);
+}
+
+- (void)testLanguageListOfAppHasNoClosedWikipediaInAllLanguages {
+    for (MWKLanguageLink *closedLanguage in self.controller.closedLanguages) {
+        XCTAssertFalse([self.controller.allLanguages containsObject:closedLanguage]);
+    }
+}
+
 #pragma mark - Utils
+
+- (MWKLanguageLink *)languageLinkWithLanguageCode:(NSString *)languageCode {
+    return [[MWKLanguageLink alloc] initWithLanguageCode:languageCode pageTitleText:@"" name:languageCode localizedName:languageCode languageVariantCode:nil altISOCode:nil];
+}
 
 - (void)verifyAllLanguageArrayProperties {
     [self verifyPreferredAndOtherSumIsAllLanguages];

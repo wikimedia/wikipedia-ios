@@ -17,8 +17,18 @@ import CocoaLumberjackSwift
         }
     }()
     
+    /// The languages that the user can add. Closed Wikipedias are not in this list.
     @objc static let allLanguageLinks: [MWKLanguageLink] = {
-        return allWikipedias.map { (wikipedia) -> MWKLanguageLink in
+        return languageLinks(for: allWikipedias.filter { $0.isClosed != true })
+    }()
+
+    /// The languages of the closed Wikipedias. The user cannot add them, but a user who has one of them keeps it.
+    @objc static let closedLanguageLinks: [MWKLanguageLink] = {
+        return languageLinks(for: allWikipedias.filter { $0.isClosed == true })
+    }()
+
+    private static func languageLinks(for wikipedias: [Wikipedia]) -> [MWKLanguageLink] {
+        return wikipedias.map { (wikipedia) -> MWKLanguageLink in
             var localizedName = wikipedia.localName
             if !wikipedia.languageCode.contains("-") {
                 if let iOSLocalizedName = Locale.current.localizedString(forWikipediaLanguageCode: wikipedia.languageCode) {
@@ -31,7 +41,7 @@ import CocoaLumberjackSwift
             }
             return MWKLanguageLink(languageCode: wikipedia.languageCode, pageTitleText: "", name: wikipedia.languageName, localizedName: localizedName, languageVariantCode: nil, altISOCode: wikipedia.altISOCode)
         }
-    }()
+    }
 
     @objc static let allLanguageVariantsByWikipediaLanguageCode: [String:[MWKLanguageLink]] = {
         guard let languagesFileURL = Bundle.wmf.url(forResource: "wikipedia-language-variants", withExtension: "json") else {

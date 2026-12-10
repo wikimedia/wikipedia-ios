@@ -30,6 +30,10 @@ typedef NS_ENUM(NSInteger, WMFPreferredLanguagesChangeType) {
  */
 @property (readonly, copy, nonatomic) NSArray<MWKLanguageLink *> *allLanguages;
 
+/// The languages of the closed Wikipedias. They are not in @c allLanguages, and the user cannot add them.
+/// A language of this list can be in @c preferredLanguages when the user saved it before.
+@property (readonly, copy, nonatomic) NSArray<MWKLanguageLink *> *closedLanguages;
+
 /**
  * Returns the user's 1st preferred language - used as the "App Language".
  */
