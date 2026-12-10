@@ -26,7 +26,7 @@
 "account-talk-preferences-title" = "ಚರ್ಚೆಪುಟ ಪ್ರಾಶಸ್ತ್ಯಗಳು";
 "action-add-to-reading-list" = "ಓದುವ ಪಟ್ಟಿಗೆ ಸೇರಿಸಿ";
 "action-add-to-reading-list-short" = "ಪಟ್ಟಿಗೆ ಸೇರಿಸಿ";
-"action-cancel" = "ರದ್ದು ಮಾಡು";
+"action-cancel" = "ರದ್ದುಮಾಡಿ";
 "action-language-accessibility" = "ಭಾಷೆ ಬದಲಾಯಿಸಿ";
 "action-read" = "ಓದು";
 "action-redo" = "ಮತ್ತೆಮಾಡು";
@@ -55,6 +55,7 @@
 "button-report-a-bug" = "ದೋಷವನ್ನು ವರದಿ ಮಾಡಿ";
 "button-save-for-later" = "ನಂತರಕ್ಕಾಗಿ ಉಳಿಸಿ";
 "button-saved-for-later" = "ನಂತರಕ್ಕಾಗಿ ಉಳಿಸಲಾಗಿದೆ";
+"cancel" = "ರದ್ದುಮಾಡಿ";
 "close-button-accessibility-label" = "ಮುಚ್ಚಿ";
 "description-help-about-title" = "ಕುರಿತು";
 "description-help-more-info-title" = "ಹೆಚ್ಚಿನ ಮಾಹಿತಿ";
@@ -121,6 +122,7 @@
 "page-protected-can-not-edit-title" = "ಈ ಪುಟವನ್ನು ಸಂರಕ್ಷಿಸಲಾಗಿದೆ";
 "places-accessibility-group" = "$1 ಲೇಖನಗಳು";
 "places-filter-top-articles-count" = "{{PLURAL:$1|$1 ಲೇಖನ|$1 ಲೇಖನಗಳು}}";
+"reference-title" = "ಉಲ್ಲೇಖ $1";
 "search-field-placeholder-text" = "ವಿಕಿಪೀಡಿಯ ಹುಡುಕು";
 "search-interleaved-results-info-accessibility-label" = "ಈ ಫಲಿತಾಂಶಗಳ ಬಗ್ಗೆ";
 "search-recent-clear-delete-all" = "ಎಲ್ಲವನ್ನೂ ಅಳಿಸಿ";

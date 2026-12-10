@@ -1253,10 +1253,8 @@
 "settings-on" = "تشغيل";
 "settings-primary-language" = "أساسي";
 "settings-primary-language-details" = "اللغة الأولى في هذه القائمة هي اللغة الأساسية للتطبيق";
-// Fuzzy
-"settings-search-footer-text" = "عيِّن التطبيق لفتحه على علامة التبويب بحث بدلا من علامة التبويب استكشاف";
-// Fuzzy
-"settings-search-footer-text-home" = "اضبط التطبيق ليفتح على علامة تبويب البحث بدلاً من علامة تبويب الصفحة الرئيسية";
+"settings-search-footer-text" = "اضبط التطبيق لفتح علامة تبويب البحث بدلاً من علامة تبويب الاستكشاف";
+"settings-search-footer-text-home" = "اضبط التطبيق لفتح علامة تبويب البحث بدلاً من علامة تبويب الصفحة الرئيسية";
 "settings-search-interleaved-results-subtitle" = "تتضمن بعض النتائج مقتطفات من مقالات بحث فيها أشخاص وكتبوها وحرروها.";
 "settings-search-open-app-on-search" = "افتح التطبيق على تبويب البحث";
 "settings-search-semantic-search-subtitle" = "انتقل مباشرةً إلى المقطع ذي الصلة";

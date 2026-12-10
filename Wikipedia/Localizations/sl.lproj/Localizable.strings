@@ -535,6 +535,8 @@
 "home-community-tab-title" = "Skupnost";
 "home-community-today-date-header" = "Danes – $1";
 "home-community-top-read-past-subtitle" = "Kaj je bilo tisti dan v trendu v Wikipediji";
+"home-feed-for-you-games-subtitle" = "PRedogled današnje igre";
+"home-feed-for-you-games-title" = "Igre";
 "home-feed-for-you-random-subtitle" = "Vsak dan nov naključni članek";
 "home-feed-for-you-settings-header" = "Če modul izklopite, ga skrijete v viru »Za vas«. Tukaj ga lahko kadar koli znova omogočite.";
 "home-feed-interests-deselect-all" = "Odizberi vse";

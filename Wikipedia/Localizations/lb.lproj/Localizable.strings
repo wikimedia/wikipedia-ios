@@ -636,8 +636,12 @@
 "for-you-error-title" = "Keng Internetverbindung";
 "for-you-header-because-you-read" = "Well Dir gelies hutt: $1";
 "for-you-header-interest" = "Wéinst Ärem Interesse: $1";
+"for-you-header-places-of-interest-distance" = "$1 • Op Basis vun Ärem Standuert ënner „Plazen“";
 "for-you-header-saved-article" = "Vun Ärer Lieslëscht";
 "for-you-menu-customize-interests" = "Interessen upassen";
+"for-you-places-prompt-button" = "Op „Plazen“ goen";
+"for-you-places-prompt-subtitle" = "Hei tauchen Artikelen op Basis vun de Plazen op, déi Dir fir d'lescht gekuckt hutt. Gitt op de „Plazen“-Tab a wielt e Standuert aus.";
+"for-you-places-prompt-title" = "Geschichte vu Plazen, déi Iech gefalen";
 "for-you-refreshing-accessibility-label" = "Neien Inhalt gëtt gelueden";
 "forgot-password-button-title" = "Zerécksetzen";
 "forgot-password-email-sent" = "Et gouf eng E-Mail geschéckt mat Instruktiounen, wéi d'Passwuert zeréckgesat gi kann";
@@ -672,6 +676,9 @@
 "home-feed-for-you-because-you-read-subtitle" = "Virschléi op Basis vun engem rezenten Artikel aus Ärem Historique";
 "home-feed-for-you-because-you-read-title" = "Well Dir dat gelies hutt";
 "home-feed-for-you-continue-reading-subtitle" = "Gitt zeréck op Artikelen, déi Dir net fäerdeg gelies hutt";
+"home-feed-for-you-games-title" = "Spiller";
+"home-feed-for-you-places-of-interest-subtitle" = "Op Basis vun Ärem Standuert ënner „Plazen“";
+"home-feed-for-you-places-of-interest-title" = "Interessant Plazen";
 "home-feed-for-you-random-subtitle" = "All Dag en neien zoufällegen Artikel";
 "home-feed-for-you-settings-header" = "Wann Dir e Modul desaktivéiert, da gëtt et an Ärem „Fir Iech“-Feed verstoppt. Dir kënnt zu all Moment erëm hei reaktivéieren.";
 "home-feed-for-you-settings-title" = "Moduler";
@@ -710,6 +717,8 @@
 "home-feed-whats-driving-settings-title" = "Wat beaflosst Äre Feed?";
 "home-feed-whats-driving-your-interests-subtitle" = "Ännert d'Theemen, déi Iech interesséieren";
 "home-feed-whats-driving-your-interests-title" = "Är Interessen";
+"home-feed-whats-driving-your-location-subtitle" = "Aktualiséiert Äre Standuert ënner „Plazen“, fir Artikelen an der Géigend ze gesinn";
+"home-feed-whats-driving-your-location-title" = "Äre Standuert";
 "home-for-you-card-position-accessibility-value" = "$1 vu(n) $2";
 "home-for-you-next-module-accessibility-action" = "Nächst Modul";
 "home-for-you-previous-module-accessibility-action" = "Viregt Modul";
@@ -806,6 +815,7 @@
 "languages-title" = "Sprooch änneren";
 "languages-wikipedia" = "Wikipedia-Sproochen";
 "learn-more-title" = "Méi gewuer ginn";
+"loading-accessibility-label" = "Gëtt gelueden";
 "logged-out-continue-without-logging-in-button-title" = "Virufueren ouni anzeloggen";
 "logged-out-subtitle" = "Et gouf e Problem beim Authentifizéiere vun Ärem Kont. Loggt Iech wgl. nei an, fir Är Lieslëschten ze synchroniséieren an Ännerungen ënner Ärem Benotzernumm ze maachen.";
 "logged-out-title" = "Dir sidd elo ausgeloggt";
