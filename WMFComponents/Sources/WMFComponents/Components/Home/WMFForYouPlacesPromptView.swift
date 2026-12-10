@@ -18,6 +18,8 @@ struct WMFForYouPlacesPromptView: View {
     /// The `focusedKey` value of the prompt. A card key never takes this form.
     static let accessibilityFocusKey = "places-of-interest-location-prompt"
 
+    private static let collageMinHeight: CGFloat = 120
+
     @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
     @Environment(\.dynamicTypeSize) private var systemDynamicTypeSize
 
@@ -29,38 +31,39 @@ struct WMFForYouPlacesPromptView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            VStack(alignment: .leading, spacing: 24) {
-                WMFImageCollageView(viewModel: viewModel.collageViewModel)
-                    .frame(maxHeight: .infinity)
+        VStack(alignment: .leading, spacing: 24) {
+            // Keeps a real height when large text fills the card: the text below gives way
+            // and truncates instead.
+            WMFImageCollageView(viewModel: viewModel.collageViewModel)
+                .frame(minHeight: Self.collageMinHeight, maxHeight: .infinity)
 
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(viewModel.title)
-                        .font(Font(WMFFont.for(.georgiaTitle1, sized: dynamicTypeSize)))
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($focusedKey, equals: Self.accessibilityFocusKey)
-                    Text(viewModel.subtitle)
-                        .font(Font(WMFFont.for(.body, sized: dynamicTypeSize)))
-                }
-                .foregroundStyle(Color(uiColor: theme.text))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .minimumScaleFactor(0.5)
-                .layoutPriority(1)
-
-                goToPlacesButton
-                    .frame(maxWidth: .infinity)
-                    .layoutPriority(1)
+            VStack(alignment: .leading, spacing: 16) {
+                Text(viewModel.title)
+                    .font(Font(WMFFont.for(.georgiaTitle1, sized: dynamicTypeSize)))
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($focusedKey, equals: Self.accessibilityFocusKey)
+                Text(viewModel.subtitle)
+                    .font(Font(WMFFont.for(.body, sized: dynamicTypeSize)))
             }
-            .padding(.horizontal, 20)
-            .padding(.top, WMFForYouCardMetrics.contentTopInset(
-                headerBottom: headerBottom,
-                cardTop: geometry.frame(in: .global).minY
-            ))
-            .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
-            .background(Color(uiColor: WMFColor.green800))
-            .ignoresSafeArea()
+            .foregroundStyle(Color(uiColor: theme.text))
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            goToPlacesButton
+                .frame(maxWidth: .infinity)
+                .layoutPriority(1)
         }
+        .padding(.horizontal, 20)
+        .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
+        // `.leading` centres the block down the card and keeps it against the leading edge.
+        // The two insets are inside the block, so it settles between the header bar and the
+        // tab bar rather than in the middle of the screen.
+        .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .leading)
+        .background(Color(uiColor: WMFColor.green800))
+        .forYouPageEdge()
+        // The content moves to stay below the header and would otherwise draw over the
+        // neighbouring page.
+        .clipped()
+        .ignoresSafeArea()
         .onAppear {
             reportShownIfOnScreen()
         }

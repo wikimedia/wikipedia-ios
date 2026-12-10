@@ -22,6 +22,16 @@ struct WMFForYouEndOfFeedCardView: View {
 
     /// Where the header bar ends, so the content never slides under the chrome.
     @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
+    @Environment(\.dynamicTypeSize) private var systemDynamicTypeSize
+
+    /// The card is one fixed page of a paging feed, so it cannot grow or scroll to fit the largest
+    /// text sizes. Capping keeps every word on screen at its own size rather than shrinking all of
+    /// it to fit. Roughly twice the default: body runs 17pt at `.large` and 33pt at
+    /// `.accessibility2`. `WMFFont` ignores the `.dynamicTypeSize` modifier, so the fonts take the
+    /// capped size directly.
+    private var dynamicTypeSize: DynamicTypeSize {
+        min(systemDynamicTypeSize, .accessibility2)
+    }
 
     private var title: String {
         switch variant {
@@ -66,76 +76,69 @@ struct WMFForYouEndOfFeedCardView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            VStack(alignment: .leading, spacing: 32) {
-                illustration
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .frame(height: variant == .endOfFeed ? 175 : 105)
-                    .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 32) {
+            illustration
+                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(height: variant == .endOfFeed ? 175 : 105)
+                .accessibilityHidden(true)
 
+            VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(title)
-                            .font(Font(WMFFont.for(.georgiaTitle1)))
-                            .foregroundStyle(Color(uiColor: theme.text))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(title)
+                        .font(Font(WMFFont.for(.georgiaTitle1, sized: dynamicTypeSize)))
+                        .foregroundStyle(Color(uiColor: theme.text))
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                        Text(subtitle)
-                            .font(Font(WMFFont.for(.body)))
-                            .foregroundStyle(Color(uiColor: theme.text))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(subtitle)
+                        .font(Font(WMFFont.for(.body, sized: dynamicTypeSize)))
+                        .foregroundStyle(Color(uiColor: theme.text))
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                        Text(waysTitle)
-                            .font(Font(WMFFont.for(.semiboldHeadline)))
-                            .foregroundStyle(Color(uiColor: theme.text))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .minimumScaleFactor(0.25)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCard)
-
-                    linkRow(
-                        symbol: .sliderHorizontal3,
-                        format: viewModel.addInterestsFormat,
-                        linkText: addInterestsLinkText,
-                        action: { viewModel.onTapAddInterests?() }
-                    )
-                    .minimumScaleFactor(0.3)
-                    linkRow(
-                        symbol: .person2Fill,
-                        format: viewModel.communityFormat,
-                        linkText: viewModel.communityLinkText,
-                        action: { viewModel.onTapCommunity?() }
-                    )
-                    .minimumScaleFactor(0.3)
-                    .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCommunityButton)
+                    Text(waysTitle)
+                        .font(Font(WMFFont.for(.semiboldHeadline, sized: dynamicTypeSize)))
+                        .foregroundStyle(Color(uiColor: theme.text))
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                // Two lines for every one of them: the title, the three sentences and both link
-                // rows. Applied to the stack so it reaches each `Text` inside it.
-                .lineLimit(2)
-                // Asks for its natural height first, so a stack that is briefly short of room
-                // during a scroll does not squeeze the words.
-                .layoutPriority(1)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCard)
+
+                linkRow(
+                    symbol: .sliderHorizontal3,
+                    format: viewModel.addInterestsFormat,
+                    linkText: addInterestsLinkText,
+                    action: { viewModel.onTapAddInterests?() }
+                )
+                linkRow(
+                    symbol: .person2Fill,
+                    format: viewModel.communityFormat,
+                    linkText: viewModel.communityLinkText,
+                    action: { viewModel.onTapCommunity?() }
+                )
+                .accessibilityIdentifier(AccessibilityIdentifiers.ForYou.endOfFeedCommunityButton)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // The card is one fixed page of a paging feed, so it cannot grow or scroll to fit the
-            // largest text sizes. Capping here keeps every word on screen at its own size rather
-            // than shrinking all of it to fit. Roughly twice the default: body runs 17pt at
-            // `.large` and 33pt at `.accessibility2`.
-            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-            .padding(.horizontal, 20)
-            .padding(.top, WMFForYouCardMetrics.contentTopInset(
-                headerBottom: headerBottom,
-                cardTop: geometry.frame(in: .global).minY
-            ))
-            .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
-            // `.leading` centres the block down the card and keeps it against the leading edge.
-            // The two insets are inside the block, so it settles between the header bar and the
-            // tab bar rather than in the middle of the screen.
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
-            .background(Color(uiColor: WMFColor.green800))
-            .ignoresSafeArea()
+            // Two lines for every one of them: the title, the three sentences and both link
+            // rows. Applied to the stack so it reaches each `Text` inside it.
+            .lineLimit(2)
+            // Asks for its natural height first, so a stack that is briefly short of room
+            // during a scroll does not squeeze the words.
+            .layoutPriority(1)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The `WMFFont` fonts take the cap from `dynamicTypeSize`. This modifier caps only what
+        // reads the SwiftUI environment.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .padding(.horizontal, 20)
+        .padding(.bottom, WMFForYouCardMetrics.contentBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
+        // `.leading` centres the block down the card and keeps it against the leading edge.
+        // The two insets are inside the block, so it settles between the header bar and the
+        // tab bar rather than in the middle of the screen.
+        .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .leading)
+        .background(Color(uiColor: WMFColor.green800))
+        .forYouPageEdge()
+        // The content moves to stay below the header and would otherwise draw over the
+        // neighbouring page.
+        .clipped()
+        .ignoresSafeArea()
     }
 
     /// One suggested action row: an icon and a sentence with an underlined tappable phrase.
@@ -147,7 +150,7 @@ struct WMFForYouEndOfFeedCardView: View {
     private func linkRow(symbol: WMFSFSymbolIcon, format: String, linkText: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if let image = WMFSFSymbolIcon.for(symbol: symbol, font: .body) {
+                if let image = WMFSFSymbolIcon.for(symbol: symbol, font: .body, compatibleWith: dynamicTypeSize.wmfTraitCollection) {
                     Image(uiImage: image)
                 }
                 label(format: format, linkText: linkText)
@@ -162,7 +165,7 @@ struct WMFForYouEndOfFeedCardView: View {
     }
 
     private func label(format: String, linkText: String) -> Text {
-        let font = Font(WMFFont.for(.body))
+        let font = Font(WMFFont.for(.body, sized: dynamicTypeSize))
 
         let placeholder = format.contains("%1$@") ? "%1$@" : "%@"
         let parts = format.components(separatedBy: placeholder)

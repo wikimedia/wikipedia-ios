@@ -33,7 +33,9 @@ struct WMFForYouGamesTeaserView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let topInset = WMFForYouCardMetrics.contentTopInset(headerBottom: headerBottom, cardTop: geometry.frame(in: .global).minY)
+            // The content is laid out for a settled page, and `forYouContentBelowHeader` keeps it
+            // clear of the header bar while the page scrolls, so the event cards keep their size.
+            let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
 
             ZStack(alignment: .topLeading) {
                 Self.background
@@ -42,17 +44,22 @@ struct WMFForYouGamesTeaserView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     header
 
-                    eventCards(in: geometry.size.height - topInset - contentBottomInset)
+                    eventCards(in: geometry.size.height - restingTopInset - contentBottomInset)
 
                     playButton
                         .frame(maxWidth: .infinity)
                 }
+                // Keeps the height it has on a settled page, so the content never squeezes to fit.
+                .frame(height: max(0, geometry.size.height - restingTopInset - contentBottomInset), alignment: .top)
                 .padding(.horizontal, 16)
-                .padding(.top, topInset)
                 .padding(.bottom, contentBottomInset)
-                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
+                .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .top)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
+            .forYouPageEdge()
+            // The content moves to stay below the header and would otherwise draw over the
+            // neighbouring page.
+            .clipped()
             .ignoresSafeArea()
             .environment(\.layoutDirection, viewModel.project.isRTL ? .rightToLeft : .leftToRight)
             .accessibilityElement(children: .combine)
@@ -88,7 +95,6 @@ struct WMFForYouGamesTeaserView: View {
                 .font(Font(WMFFont.for(.georgiaTitle1)))
                 .foregroundStyle(Color(uiColor: WMFColor.white))
                 .lineLimit(2)
-                .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
             overflowMenu
         }
