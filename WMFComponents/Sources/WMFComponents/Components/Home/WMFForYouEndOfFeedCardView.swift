@@ -22,6 +22,16 @@ struct WMFForYouEndOfFeedCardView: View {
 
     /// Where the header bar ends, so the content never slides under the chrome.
     @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
+    @Environment(\.dynamicTypeSize) private var systemDynamicTypeSize
+
+    /// The card is one fixed page of a paging feed, so it cannot grow or scroll to fit the largest
+    /// text sizes. Capping keeps every word on screen at its own size rather than shrinking all of
+    /// it to fit. Roughly twice the default: body runs 17pt at `.large` and 33pt at
+    /// `.accessibility2`. `WMFFont` ignores the `.dynamicTypeSize` modifier, so the fonts take the
+    /// capped size directly.
+    private var dynamicTypeSize: DynamicTypeSize {
+        min(systemDynamicTypeSize, .accessibility2)
+    }
 
     private var title: String {
         switch variant {
@@ -84,17 +94,17 @@ struct WMFForYouEndOfFeedCardView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(title)
-                            .font(Font(WMFFont.for(.georgiaTitle1)))
+                            .font(Font(WMFFont.for(.georgiaTitle1, sized: dynamicTypeSize)))
                             .foregroundStyle(Color(uiColor: theme.text))
                             .frame(maxWidth: .infinity, alignment: .leading)
 
                         Text(subtitle)
-                            .font(Font(WMFFont.for(.body)))
+                            .font(Font(WMFFont.for(.body, sized: dynamicTypeSize)))
                             .foregroundStyle(Color(uiColor: theme.text))
                             .frame(maxWidth: .infinity, alignment: .leading)
 
                         Text(waysTitle)
-                            .font(Font(WMFFont.for(.semiboldHeadline)))
+                            .font(Font(WMFFont.for(.semiboldHeadline, sized: dynamicTypeSize)))
                             .foregroundStyle(Color(uiColor: theme.text))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -123,10 +133,8 @@ struct WMFForYouEndOfFeedCardView: View {
                 .layoutPriority(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // The card is one fixed page of a paging feed, so it cannot grow or scroll to fit the
-            // largest text sizes. Capping here keeps every word on screen at its own size rather
-            // than shrinking all of it to fit. Roughly twice the default: body runs 17pt at
-            // `.large` and 33pt at `.accessibility2`.
+            // The `WMFFont` fonts take the cap from `dynamicTypeSize`. This modifier caps only what
+            // reads the SwiftUI environment.
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .padding(.horizontal, 20)
             .padding(.top, restingTopInset)
@@ -154,7 +162,7 @@ struct WMFForYouEndOfFeedCardView: View {
     private func linkRow(symbol: WMFSFSymbolIcon, format: String, linkText: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if let image = WMFSFSymbolIcon.for(symbol: symbol, font: .body) {
+                if let image = WMFSFSymbolIcon.for(symbol: symbol, font: .body, compatibleWith: dynamicTypeSize.wmfTraitCollection) {
                     Image(uiImage: image)
                 }
                 label(format: format, linkText: linkText)
@@ -169,7 +177,7 @@ struct WMFForYouEndOfFeedCardView: View {
     }
 
     private func label(format: String, linkText: String) -> Text {
-        let font = Font(WMFFont.for(.body))
+        let font = Font(WMFFont.for(.body, sized: dynamicTypeSize))
 
         let placeholder = format.contains("%1$@") ? "%1$@" : "%@"
         let parts = format.components(separatedBy: placeholder)
