@@ -425,6 +425,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
             return
         } catch let SearchResultsLoader.Failure.fetch(error, _) {
             guard !Task.isCancelled, !(error as NSError).wmf_isCancelledError() else { return }
+            instrumentation.logInterleavedSearchFailure(searchTerm: searchTerm, project: project)
             displaySearchError(error)
         } catch {
             assertionFailure("Unexpected search error: \(error)")

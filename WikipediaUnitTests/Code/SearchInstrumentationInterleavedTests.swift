@@ -121,6 +121,24 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertEqual(recorder.researchEvents.first?.numberOfResults, 0)
     }
 
+    func testFailureOfTheTwoSearchesSendsOnlyTheResearchEventWithTheErrorState() throws {
+        instrumentation.logInterleavedSearchFailure(searchTerm: "lune", project: .wikipedia(WMFLanguage(languageCode: "fr", languageVariantCode: nil)))
+
+        XCTAssertEqual(recorder.events.count, 0)
+        XCTAssertEqual(recorder.researchEvents.map(\.action), ["results"])
+        let event = try XCTUnwrap(recorder.researchEvents.first)
+        XCTAssertEqual(event.wikiID, "fr")
+        XCTAssertEqual(event.searchType, "interleaved")
+        XCTAssertEqual(event.numberOfResults, 0)
+        XCTAssertNil(event.timeToDisplayResults)
+        let actionData = try SearchEventRecorder.actionData(of: event)
+        XCTAssertEqual(actionData.keys.sorted(), ["interleave_state", "list_id", "query", "query_trunc", "results"])
+        XCTAssertEqual(actionData["interleave_state"] as? String, "error")
+        XCTAssertEqual(actionData["query"] as? String, "lune")
+        XCTAssertEqual(actionData["results"] as? [[String: String]], [])
+        XCTAssertEqual((actionData["list_id"] as? String)?.isEmpty, false)
+    }
+
     func testResearchEventHasWhereTheSearchOpenedFrom() {
         let sources: [(SearchResultsViewController.EventLoggingSource, String)] = [
             (.topOfFeed, "top_of_feed"),
