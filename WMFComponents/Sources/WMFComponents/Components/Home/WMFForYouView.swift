@@ -17,6 +17,19 @@ private enum WMFForYouCardVariant {
         }
     }
 
+    /// The design a card shows. A card whose design needs an image falls back to the text-focused
+    /// design when its article has none.
+    ///
+    /// This reads `imageAvailability` rather than `uiImage`, because `uiImage` is nil for every
+    /// card until its download finishes. Checking `uiImage` made every image card start as a text
+    /// card and then change design mid-swipe. Only a genuinely missing or failed image falls back.
+    static func effective(_ variant: WMFForYouCardVariant, imageAvailability: WMFForYouArticleCardViewModel.ImageAvailability) -> WMFForYouCardVariant {
+        if variant != .textFocused && imageAvailability == .unavailable {
+            return .textFocused
+        }
+        return variant
+    }
+
     static let textFocusedBackgrounds: [Color] = [
         Color(uiColor: WMFColor.purple800),
         Color(uiColor: WMFColor.pink800),
@@ -97,9 +110,11 @@ public enum WMFForYouCardMetrics {
 private struct WMFForYouContentBelowHeaderModifier: ViewModifier {
     let headerBottom: CGFloat
     let alignment: Alignment
+    let isActive: Bool
 
     func body(content: Content) -> some View {
         let headerBottom = headerBottom
+        let isActive = isActive
         let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
         content
             .padding(.top, restingTopInset)
@@ -108,6 +123,7 @@ private struct WMFForYouContentBelowHeaderModifier: ViewModifier {
             // sees a frame taller than the page.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: alignment)
             .visualEffect { content, proxy in
+                guard isActive else { return content.offset(y: 0) }
                 let liveTopInset = WMFForYouCardMetrics.contentTopInset(
                     headerBottom: headerBottom,
                     cardTop: proxy.frame(in: .global).minY
@@ -150,9 +166,10 @@ private struct WMFForYouPageEdgeModifier: ViewModifier {
 extension View {
     /// Lays the content out below the header of a settled page, fills the page with it, and keeps
     /// it below the header while the page scrolls. `alignment` places the content in the page.
-    /// Clip the page after this.
-    func forYouContentBelowHeader(headerBottom: CGFloat, alignment: Alignment) -> some View {
-        modifier(WMFForYouContentBelowHeaderModifier(headerBottom: headerBottom, alignment: alignment))
+    /// Clip the page after this. With `isActive` false the content keeps the same layout and
+    /// moves with the page, so a view can switch without changing identity.
+    func forYouContentBelowHeader(headerBottom: CGFloat, alignment: Alignment, isActive: Bool = true) -> some View {
+        modifier(WMFForYouContentBelowHeaderModifier(headerBottom: headerBottom, alignment: alignment, isActive: isActive))
     }
 
     /// Marks the top edge of a flat-colored For You page while it scrolls.
@@ -899,11 +916,17 @@ private struct WMFForYouPageView: View {
         .onAppear {
             reportCardOnScreen()
         }
-        .overlay(alignment: .bottom) {
-            if showsPageDots {
-                pageDots
+        .overlay {
+            if showsPageDots, let currentArticle {
+                WMFForYouPageDotsPlacement(article: currentArticle) {
+                    pageDots
+                }
             }
         }
+    }
+
+    private var currentArticle: WMFForYouArticleCardViewModel? {
+        articleViewModels.first { $0.cardUniqueKey == currentPageKey }
     }
 
     private var pageDots: some View {
@@ -922,6 +945,37 @@ private struct WMFForYouPageView: View {
         .padding(.vertical, WMFForYouCardMetrics.dotsVerticalPadding)
         .padding(.bottom, WMFForYouCardMetrics.dotsBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Page Dots Placement
+
+/// Puts the page dots at the bottom of the page, and moves them with the content of the card on
+/// screen while the page scrolls.
+///
+/// The content of a text-focused card stays below the header bar while its page scrolls away (see
+/// `forYouContentBelowHeader`). The dots sit just under that content, so on such a card they stay
+/// with it; otherwise the page would carry them up across the text. On the image-backed cards the
+/// content moves with the page, and so do the dots.
+///
+/// It observes the card, because a card turns text-focused when its image turns out to be missing.
+private struct WMFForYouPageDotsPlacement<Dots: View>: View {
+    @ObservedObject var article: WMFForYouArticleCardViewModel
+    @ViewBuilder let dots: () -> Dots
+
+    @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
+
+    private var showsTextFocusedCard: Bool {
+        let variant = WMFForYouCardVariant.variant(for: article.cardIndex)
+        return WMFForYouCardVariant.effective(variant, imageAvailability: article.imageAvailability) == .textFocused
+    }
+
+    var body: some View {
+        dots()
+            .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .bottom, isActive: showsTextFocusedCard)
+            // Moved dots would otherwise draw over the neighbouring page.
+            .clipped()
+            .allowsHitTesting(false)
     }
 }
 
@@ -1026,15 +1080,8 @@ private struct WMFForYouArticleCardView: View {
     }
 
     /// If the assigned variant requires an image but none is available, fall back to textFocused.
-    ///
-    /// This reads `imageAvailability` rather than `uiImage`, because `uiImage` is nil for every
-    /// card until its download finishes. Checking `uiImage` made every image card start as a text
-    /// card and then change design mid-swipe. Only a genuinely missing or failed image falls back.
     private var effectiveVariant: WMFForYouCardVariant {
-        if variant != .textFocused && viewModel.imageAvailability == .unavailable {
-            return .textFocused
-        }
-        return variant
+        WMFForYouCardVariant.effective(variant, imageAvailability: viewModel.imageAvailability)
     }
 
     /// The gradient behind the text of an image-backed card.
