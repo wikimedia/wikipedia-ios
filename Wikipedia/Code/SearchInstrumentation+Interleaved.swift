@@ -14,11 +14,13 @@ extension SearchInstrumentation {
     enum ResultMenuAction {
         case open
         case openInNewTab
+        case openInBackgroundTab
 
         var actionSubtype: String {
             switch self {
             case .open: return "feature_menu_open"
             case .openInNewTab: return "feature_menu_new_tab"
+            case .openInBackgroundTab: return "feature_menu_background_tab"
             }
         }
     }

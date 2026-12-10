@@ -67,7 +67,8 @@ extension SearchResultsViewController {
                 self?.logResultOpen(result, at: index, menuAction: .openInNewTab)
                 self?.openArticle(for: result, needsNewTab: true)
             },
-            openInBackgroundTabAction: { [weak self] result, _ in
+            openInBackgroundTabAction: { [weak self] result, index in
+                self?.logResultOpen(result, at: index, menuAction: .openInBackgroundTab)
                 self?.openInBackgroundTab(result)
             },
             openOnMapAction: { result, _ in

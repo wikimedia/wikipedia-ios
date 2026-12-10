@@ -246,12 +246,13 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
 
         instrumentation.logInterleavedResultTap(list: list, position: 1, millisecondsSinceRender: 1500, menuAction: .open)
         instrumentation.logInterleavedResultTap(list: list, position: 2, millisecondsSinceRender: 1500, menuAction: .openInNewTab)
+        instrumentation.logInterleavedResultTap(list: list, position: 3, millisecondsSinceRender: 1500, menuAction: .openInBackgroundTab)
 
-        XCTAssertEqual(recorder.events.map(\.action), ["click", "click"])
-        XCTAssertEqual(recorder.events.map(\.actionSubtype), ["feature_menu_open", "feature_menu_new_tab"])
-        XCTAssertEqual(recorder.events.map(\.elementId), ["search_result", "search_result"])
-        XCTAssertEqual(recorder.researchEvents.map(\.action), ["click", "click"])
-        XCTAssertEqual(recorder.researchEvents.map(\.position), [1, 2])
+        XCTAssertEqual(recorder.events.map(\.action), ["click", "click", "click"])
+        XCTAssertEqual(recorder.events.map(\.actionSubtype), ["feature_menu_open", "feature_menu_new_tab", "feature_menu_background_tab"])
+        XCTAssertEqual(recorder.events.map(\.elementId), ["search_result", "search_result", "search_result"])
+        XCTAssertEqual(recorder.researchEvents.map(\.action), ["click", "click", "click"])
+        XCTAssertEqual(recorder.researchEvents.map(\.position), [1, 2, 3])
     }
 
     func testResultTapKeepsTwoSearchIDs() throws {
