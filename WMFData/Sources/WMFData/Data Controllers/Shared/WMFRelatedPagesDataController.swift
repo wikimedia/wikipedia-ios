@@ -46,10 +46,7 @@ public actor WMFRelatedPagesDataController {
 
             /// The variant title for the project's language variant, else the display title.
             func displayTitle(languageVariantCode: String?) -> String? {
-                if let languageVariantCode, let variantTitle = varianttitles?[languageVariantCode], !variantTitle.isEmpty {
-                    return variantTitle
-                }
-                return displaytitle
+                WMFAcceptLanguageUtils.variantTitle(in: varianttitles, languageVariantCode: languageVariantCode) ?? displaytitle
             }
 
             struct Thumbnail: Codable, Sendable {

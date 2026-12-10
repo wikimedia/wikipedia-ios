@@ -209,6 +209,29 @@ final class WMFForYouViewModelTests: XCTestCase {
         XCTAssertEqual(highlights[3], "Squid")
     }
 
+    @MainActor
+    func testTheHeadersNameTheSeedsByTheirVariantTitle() {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        func zh(_ title: String, _ displayTitle: String?) -> WMFForYouArticle {
+            WMFForYouArticle(title: title, project: taiwan, displayTitle: displayTitle)
+        }
+        let response = WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [
+                WMFForYouInterestPageRelatedArticles(pageInterest: zh("软件", "軟體"), articles: [zh("操作系统", "作業系統")])
+            ],
+            becauseYouReadArticles: WMFForYouBecauseYouReadArticles(recentlyRead: zh("计算机_硬件", "計算機硬體"), articles: [zh("中央处理器", "中央處理器")]),
+            continueReadingArticles: WMFForYouContinueReading(continueReadingArticle: zh("内存", "記憶體"), fromReadingListArticles: [zh("硬盘", "硬碟")])
+        )
+
+        let viewModel = WMFForYouViewModel(response: response, summaryDataController: MockArticleSummaryDataController())
+        let cards = viewModel.pages.flatMap(\.articleViewModels)
+        let highlights = Set(cards.compactMap(\.headerLabel.highlight))
+
+        XCTAssertEqual(highlights, ["軟體", "計算機硬體", "記憶體", "硬碟"])
+        XCTAssertEqual(Set(cards.map(\.displayTitle)), ["作業系統", "中央處理器", "記憶體", "硬碟"])
+    }
+
     /// Every interest of the user gets a page. The feed does not stop at a fixed number.
     @MainActor
     func testEveryInterestGetsAPage() {
@@ -315,6 +338,37 @@ final class WMFForYouViewModelTests: XCTestCase {
         card.extract = nil
 
         XCTAssertEqual(card.accessibilityLabel, "Because you read: Squid, Octopus, Marine animal")
+    }
+
+    @MainActor
+    func testCardShowsTheVariantTitleAndKeepsTheCanonicalTitle() {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        let article = WMFForYouArticle(title: "计算机硬件", project: taiwan, displayTitle: "計算機硬體")
+        let header = WMFForYouHeaderLabel(format: "Because you read: %1$@", highlight: "电脑")
+        let card = WMFForYouArticleCardViewModel(article: article, headerLabel: header, module: .becauseYouRead)
+
+        XCTAssertEqual(card.displayTitle, "計算機硬體")
+        XCTAssertEqual(card.title, "计算机硬件")
+        XCTAssertTrue(card.cardUniqueKey.hasSuffix("计算机硬件"))
+        XCTAssertTrue(card.accessibilityLabel.contains("計算機硬體"))
+    }
+
+    @MainActor
+    func testCardDisplayTitleHasNoHTML() {
+        let article = WMFForYouArticle(title: "IPhone 3G", project: project, displayTitle: "<span class=\"mw-page-title-main\">iPhone 3G</span>")
+        let header = WMFForYouHeaderLabel(format: "Because you read: %1$@", highlight: "Apple")
+        let card = WMFForYouArticleCardViewModel(article: article, headerLabel: header, module: .becauseYouRead)
+
+        XCTAssertEqual(card.displayTitle, "iPhone 3G")
+    }
+
+    @MainActor
+    func testCardWithoutADisplayTitleShowsTheTitle() {
+        let article = WMFForYouArticle(title: "Giant_squid", project: project)
+        let header = WMFForYouHeaderLabel(format: "Because you read: %1$@", highlight: "Octopus")
+        let card = WMFForYouArticleCardViewModel(article: article, headerLabel: header, module: .basedOnInterests)
+
+        XCTAssertEqual(card.displayTitle, "Giant squid")
     }
 
     @MainActor

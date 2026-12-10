@@ -127,6 +127,10 @@ public struct WMFRandomArticle: Decodable, Sendable {
         self.pageprops = pageprops
     }
 
+    public func variantDisplayTitle(languageVariantCode: String?) -> String? {
+        WMFAcceptLanguageUtils.variantTitle(in: variantTitles?.titles, languageVariantCode: languageVariantCode) ?? displayTitle
+    }
+
     enum CodingKeys: String, CodingKey {
         case pageid
         case title
@@ -147,7 +151,21 @@ public struct WMFRandomArticlePageProps: Decodable, Sendable {
 }
 
 public struct WMFRandomArticleVariantTitles: Decodable, Sendable {
-    public let en: String?
+    public let titles: [String: String]
+
+    public var en: String? { titles["en"] }
+
+    public subscript(languageVariantCode: String) -> String? {
+        titles[languageVariantCode]
+    }
+
+    public init(titles: [String: String]) {
+        self.titles = titles
+    }
+
+    public init(from decoder: Decoder) throws {
+        titles = try decoder.singleValueContainer().decode([String: String].self)
+    }
 }
 
 public struct WMFRandomArticleThumbnail: Decodable, Sendable {

@@ -5,6 +5,7 @@ import Foundation
     private let feedDataController: any WMFFeedDataControlling
     private let basicService: WMFService?
     private let relatedPagesDataController: WMFRelatedPagesDataController
+    private let variantTitlesDataController: WMFVariantTitlesDataController
     private let savedArticlesDataController: WMFSavedArticlesDataController
     private let onThisDayDataController: WMFOnThisDayDataController
     private let articleSearchDataController: WMFArticleSearchDataController
@@ -63,6 +64,7 @@ import Foundation
         onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared,
         articleSearchDataController: WMFArticleSearchDataController = WMFArticleSearchDataController.shared,
         placesLocationDataController: WMFPlacesLocationDataController = WMFPlacesLocationDataController.shared,
+        variantTitlesDataController: WMFVariantTitlesDataController = WMFVariantTitlesDataController.shared,
         newForYouModulesAreEnabled: @escaping @Sendable () -> Bool = { WMFDeveloperSettingsDataController.shared.enableNewForYouModules }
     ) {
         self.feedDataController = feedDataController
@@ -73,6 +75,7 @@ import Foundation
         self.onThisDayDataController = onThisDayDataController
         self.articleSearchDataController = articleSearchDataController
         self.placesLocationDataController = placesLocationDataController
+        self.variantTitlesDataController = variantTitlesDataController
         self.newForYouModulesAreEnabled = newForYouModulesAreEnabled
         
         NotificationCenter.default.addObserver(
@@ -656,6 +659,7 @@ import Foundation
             continueReadingArticles: continueReading,
             randomArticle: randomArticle
         )
+        response = await addingVariantTitles(to: response, project: project)
         response.networkLatency = clock.now - start
         // The random article is not encoded with the response: it has its own cache. A hard
         // refresh stores its new article only here, after the whole feed loaded: when the refresh
@@ -671,6 +675,18 @@ import Foundation
             cacheRandomArticle(newRandomArticle, for: project)
         }
         return response
+    }
+
+    /// A failed lookup leaves the canonical titles, so the feed still shows.
+    private func addingVariantTitles(to response: WMFForYouResponse, project: WMFProject) async -> WMFForYouResponse {
+        guard project.languageVariantCode != nil else { return response }
+        let titles = response.allArticles.filter { $0.displayTitle == nil }.map(\.title)
+        guard !titles.isEmpty,
+              let variantTitles = try? await variantTitlesDataController.fetchVariantTitles(titles: titles, project: project),
+              !variantTitles.isEmpty else {
+            return response
+        }
+        return response.withVariantTitles(variantTitles)
     }
 
     /// The titles that must never be a suggestion: the articles of the user, and the articles they saw.
@@ -708,7 +724,7 @@ import Foundation
                     // The topic search gives a new random group each time, thus this is only a safety net.
                     let candidates = allowed.count >= 4 ? allowed : articles
                     let mapped = await self.assignCardSlots(candidates)
-                        .map { WMFForYouArticle(title: $0.title, project: project, description: $0.description, thumbnailURL: $0.thumbnail?.url) }
+                        .map { WMFForYouArticle(title: $0.title, project: project, displayTitle: $0.variantDisplayTitle(languageVariantCode: project.languageVariantCode), description: $0.description, thumbnailURL: $0.thumbnail?.url) }
                     return WMFForYouInterestTopicRandomArticles(topic: topic, articles: mapped)
                 }
             }
@@ -730,7 +746,7 @@ import Foundation
                     let related = try await self.warmedOrFetchedRelatedPages(title: interest.title, project: project)
                     let candidates = self.candidatesPreferringNotExcluded(related, excluding: excluded)
                     let slotted = await self.assignCardSlots(Array(candidates.prefix(8)))
-                    let mapped = slotted.map { WMFForYouArticle(title: $0.title, project: project, description: $0.description, thumbnailURL: $0.thumbnailURL) }
+                    let mapped = slotted.map { WMFForYouArticle(title: $0.title, project: project, displayTitle: $0.displayTitle, description: $0.description, thumbnailURL: $0.thumbnailURL) }
                     return WMFForYouInterestPageRelatedArticles(pageInterest: WMFForYouArticle(title: interest.title, project: project), articles: mapped)
                 }
             }
@@ -797,7 +813,7 @@ import Foundation
         let related = try await relatedPagesDataController.fetchRelatedPages(title: recentlyRead.title, project: project)
         let candidates = candidatesPreferringNotExcluded(related, excluding: excluded)
         let slotted = assignCardSlots(Array(candidates.prefix(8)))
-        let mapped = slotted.map { WMFForYouArticle(title: $0.title, project: project, description: $0.description, thumbnailURL: $0.thumbnailURL) }
+        let mapped = slotted.map { WMFForYouArticle(title: $0.title, project: project, displayTitle: $0.displayTitle, description: $0.description, thumbnailURL: $0.thumbnailURL) }
         return WMFForYouBecauseYouReadArticles(
             recentlyRead: WMFForYouArticle(title: recentlyRead.title, project: project),
             articles: mapped
@@ -953,7 +969,7 @@ import Foundation
             var article: WMFForYouArticle?
             if let summary = try? await randomDataController.fetchRandomArticleSummary(project: project),
                let title = summary.title, !title.isEmpty {
-                article = WMFForYouArticle(title: title, project: project, description: summary.description, thumbnailURL: summary.thumbnailURL)
+                article = WMFForYouArticle(title: title, project: project, displayTitle: summary.displayTitle, description: summary.description, thumbnailURL: summary.thumbnailURL)
             }
             let notifies = await self.didFinishRandomArticleFetch(id: id, project: project, article: replacingToday ? nil : article)
             if notifies {
@@ -1213,6 +1229,9 @@ public struct WMFForYouArticle: Codable, Sendable {
     public let title: String
     public let project: WMFProject
 
+    /// Can contain HTML. Nil when the source had none, and in responses cached before it existed.
+    public let displayTitle: String?
+
     /// The description and the thumbnail from the search response that suggested the article.
     /// The response carries them anyway, so callers can show a card without a summary fetch.
     /// They are nil for articles from local sources, and in responses cached before these
@@ -1220,11 +1239,18 @@ public struct WMFForYouArticle: Codable, Sendable {
     public let description: String?
     public let thumbnailURL: URL?
 
-    public init(title: String, project: WMFProject, description: String? = nil, thumbnailURL: URL? = nil) {
+    public init(title: String, project: WMFProject, displayTitle: String? = nil, description: String? = nil, thumbnailURL: URL? = nil) {
         self.title = title
         self.project = project
+        self.displayTitle = displayTitle
         self.description = description
         self.thumbnailURL = thumbnailURL
+    }
+
+    /// An article that has a display title keeps it.
+    func withVariantTitle(from variantTitles: [String: String]) -> WMFForYouArticle {
+        guard displayTitle == nil, let variantTitle = variantTitles[title.normalizedForDisplay] else { return self }
+        return WMFForYouArticle(title: title, project: project, displayTitle: variantTitle, description: description, thumbnailURL: thumbnailURL)
     }
 }
 
@@ -1291,6 +1317,55 @@ public struct WMFForYouResponse: Codable, Sendable {
         becauseYouReadArticles = try container.decodeIfPresent(WMFForYouBecauseYouReadArticles.self, forKey: .becauseYouReadArticles)
         continueReadingArticles = try container.decodeIfPresent(WMFForYouContinueReading.self, forKey: .continueReadingArticles)
         randomArticle = nil
+    }
+
+    var allArticles: [WMFForYouArticle] {
+        var articles = interestTopicRandomArticles.flatMap(\.articles)
+        for group in interestPageRelatedArticles {
+            articles.append(group.pageInterest)
+            articles.append(contentsOf: group.articles)
+        }
+        if let becauseYouReadArticles {
+            articles.append(becauseYouReadArticles.recentlyRead)
+            articles.append(contentsOf: becauseYouReadArticles.articles)
+        }
+        if let continueReadingArticles {
+            articles.append(contentsOf: continueReadingArticles.continueReadingArticle.map { [$0] } ?? [])
+            articles.append(contentsOf: continueReadingArticles.fromReadingListArticles)
+        }
+        if let randomArticle {
+            articles.append(randomArticle)
+        }
+        return articles
+    }
+
+    func withVariantTitles(_ variantTitles: [String: String]) -> WMFForYouResponse {
+        var response = WMFForYouResponse(
+            interestTopicRandomArticles: interestTopicRandomArticles.map {
+                WMFForYouInterestTopicRandomArticles(topic: $0.topic, articles: $0.articles.map { $0.withVariantTitle(from: variantTitles) })
+            },
+            interestPageRelatedArticles: interestPageRelatedArticles.map {
+                WMFForYouInterestPageRelatedArticles(
+                    pageInterest: $0.pageInterest.withVariantTitle(from: variantTitles),
+                    articles: $0.articles.map { $0.withVariantTitle(from: variantTitles) }
+                )
+            },
+            becauseYouReadArticles: becauseYouReadArticles.map {
+                WMFForYouBecauseYouReadArticles(
+                    recentlyRead: $0.recentlyRead.withVariantTitle(from: variantTitles),
+                    articles: $0.articles.map { $0.withVariantTitle(from: variantTitles) }
+                )
+            },
+            continueReadingArticles: continueReadingArticles.map {
+                WMFForYouContinueReading(
+                    continueReadingArticle: $0.continueReadingArticle?.withVariantTitle(from: variantTitles),
+                    fromReadingListArticles: $0.fromReadingListArticles.map { $0.withVariantTitle(from: variantTitles) }
+                )
+            },
+            randomArticle: randomArticle?.withVariantTitle(from: variantTitles)
+        )
+        response.networkLatency = networkLatency
+        return response
     }
 
     func replacingRandomArticle(_ randomArticle: WMFForYouArticle?) -> WMFForYouResponse {
