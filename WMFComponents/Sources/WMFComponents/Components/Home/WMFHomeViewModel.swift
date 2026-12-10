@@ -113,6 +113,8 @@ public final class WMFHomeViewModel: ObservableObject {
         }
     }
     @Published public var languages: [WMFLanguage]
+    @Published public var languageNames: [String: String] = [:]
+    @Published public var languageCodes: [String: String] = [:]
     @Published public var selectedLanguage: WMFLanguage? {
         didSet {
             guard let newValue = selectedLanguage, newValue.id != oldValue?.id else { return }
@@ -1056,8 +1058,13 @@ public final class WMFHomeViewModel: ObservableObject {
 
     // MARK: - Helpers
 
+    func displayName(for language: WMFLanguage) -> String {
+        languageNames[language.id] ?? language.nativeName
+    }
+
     var languageButtonTitle: String {
-        selectedLanguage?.languageCode.uppercased() ?? ""
+        guard let selectedLanguage else { return "" }
+        return (languageCodes[selectedLanguage.id] ?? selectedLanguage.languageCode).uppercased()
     }
 
     /// The language menu only applies to feeds that follow the Home language selection. The embedded

@@ -257,20 +257,20 @@ public struct WMFHomeView: View {
                 Menu {
                     ForEach(viewModel.languages) { language in
                         Button {
-                            if language.languageCode != viewModel.selectedLanguage?.languageCode {
+                            if language.id != viewModel.selectedLanguage?.id {
                                 viewModel.logDidTapLanguagePicker?(language.languageCode)
                             }
                             viewModel.didSelectLanguage?(language)
                         } label: {
-                            if language.languageCode == viewModel.selectedLanguage?.languageCode {
+                            if language.id == viewModel.selectedLanguage?.id {
                                 Label {
-                                    Text(language.nativeName)
+                                    Text(viewModel.displayName(for: language))
                                 } icon: {
                                     Image(uiImage: WMFSFSymbolIcon.for(symbol: .checkmark) ?? UIImage())
                                 }
                                 .minimumScaleFactor(0.25)
                             } else {
-                                Text(language.nativeName)
+                                Text(viewModel.displayName(for: language))
                                     .minimumScaleFactor(0.25)
                             }
                         }
