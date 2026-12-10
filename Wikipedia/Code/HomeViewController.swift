@@ -252,9 +252,12 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
 
     private func reloadLanguages() {
         let preferredLanguages = dataStore.languageLinkController.preferredLanguages
-        viewModel.languages = preferredLanguages.map { WMFLanguage(languageCode: $0.languageCode, languageVariantCode: $0.languageVariantCode) }
+        let languages = preferredLanguages.map { WMFLanguage(languageCode: $0.languageCode, languageVariantCode: $0.languageVariantCode) }
+        viewModel.languageNames = Dictionary(zip(languages.map(\.id), preferredLanguages.map(\.name)), uniquingKeysWith: { first, _ in first })
+        viewModel.languageCodes = Dictionary(zip(languages.map(\.id), preferredLanguages.map { $0.siteURL.wmf_legacyLanguageVariantCode ?? $0.languageCode }), uniquingKeysWith: { first, _ in first })
+        viewModel.languages = languages
 
-        if let persisted = homeDataController.selectedLanguage(), preferredLanguages.contains(where: { $0.languageCode == persisted.languageCode }) {
+        if let persisted = homeDataController.selectedLanguage(), preferredLanguages.contains(where: { $0.languageCode == persisted.languageCode && $0.languageVariantCode == persisted.languageVariantCode }) {
             viewModel.selectedLanguage = persisted
         } else if let appLanguage = dataStore.languageLinkController.appLanguage {
             viewModel.selectedLanguage = WMFLanguage(languageCode: appLanguage.languageCode, languageVariantCode: appLanguage.languageVariantCode)
