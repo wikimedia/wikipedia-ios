@@ -216,6 +216,7 @@
 "forgot-password-username-or-email-title" = "یا";
 "history-clear-delete-all" = "جیا سبھ مٹاؤ";
 "history-title" = "تاریخچہ";
+"home-feed-for-you-games-title" = "کھیݙاں";
 "home-feed-settings-community-section-title" = "برادری";
 "home-feed-settings-for-you-section-title" = "تہاݙے کیتے";
 "home-more-like-footer" = "$1 وانگوں ٻئے";
@@ -259,6 +260,7 @@
 "languages-settings-title" = "زباناں";
 "languages-title" = "زبان وٹاؤ";
 "languages-wikipedia" = "وکی پیڈیا دی زباناں";
+"loading-accessibility-label" = "لوڈ تھین٘دا پئے";
 "login-join-wikipedia" = "وکی پیڈیا جائن کرو۔";
 "login-no-account" = "تہاݙا کھاتہ کائنی؟$1";
 "login-title" = "آپݨے کھاتے وچ لاگ ان تھیوو";
