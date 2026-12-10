@@ -98,7 +98,8 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertNil(event.position)
         let actionData = try SearchEventRecorder.actionData(of: event)
         XCTAssertEqual(actionData["list_id"] as? String, Self.listID)
-        XCTAssertEqual(actionData.keys.sorted(), ["coin_flips", "list_id", "query", "query_trunc", "results", "seed"])
+        XCTAssertEqual(actionData.keys.sorted(), ["coin_flips", "interleave_state", "list_id", "query", "query_trunc", "results", "seed"])
+        XCTAssertEqual(actionData["interleave_state"] as? String, "full")
         let results = try XCTUnwrap(actionData["results"] as? [[String: Any]])
         XCTAssertEqual(results.compactMap { $0["page_id"] as? Int }, list.rows.map(\.pageID))
         XCTAssertEqual(results.compactMap { $0["result_state"] as? String }, list.rows.map(\.resultState.rawValue))
@@ -116,6 +117,7 @@ final class SearchInstrumentationInterleavedTests: XCTestCase {
         XCTAssertEqual(recorder.researchEvents.map(\.action), ["results"])
         let actionData = try SearchEventRecorder.actionData(of: try XCTUnwrap(recorder.researchEvents.first))
         XCTAssertEqual(actionData["results"] as? [[String: String]], [])
+        XCTAssertEqual(actionData["interleave_state"] as? String, "none")
         XCTAssertEqual(recorder.researchEvents.first?.numberOfResults, 0)
     }
 

@@ -150,7 +150,8 @@ struct WMFSemanticSearchInterleavedListLogTests {
         #expect(actionData["query_trunc"] as? Bool == false)
         #expect(actionData["seed"] as? String == "42")
         #expect(actionData["coin_flips"] as? String == merge.coinFlipsLog)
-        #expect(Set(actionData.keys) == ["list_id", "query", "query_trunc", "coin_flips", "seed", "results"], "The state of the list and the search IDs are in each result")
+        #expect(actionData["interleave_state"] as? String == "full")
+        #expect(Set(actionData.keys) == ["list_id", "query", "query_trunc", "interleave_state", "coin_flips", "seed", "results"], "The search IDs are in each result")
 
         let results = try #require(actionData["results"] as? [[String: Any]])
         #expect(results.count == 4)
@@ -227,6 +228,24 @@ struct WMFSemanticSearchInterleavedListLogTests {
         let results = try #require(actionData["results"] as? [[String: Any]])
         #expect(results.map { $0["team"] as? String } == ["lexical", "lexical"])
         #expect(results.map { $0["interleave_state"] as? String } == ["lexical_only_rate_limited", "lexical_only_rate_limited"])
+    }
+
+    @Test(arguments: [WMFSemanticSearchInterleaveState.none, .lexicalOnlyEmpty, .semanticOnlyError, .error])
+    func theResultsDataOfAnEmptyListHasTheStateOfTheList(state: WMFSemanticSearchInterleaveState) throws {
+        let log = WMFSemanticSearchInterleavedListLog(
+            listID: "list-1",
+            searchTerm: "how do bees fly",
+            project: project,
+            state: state,
+            searchIDs: WMFSemanticSearchInterleavedIDs(prefix: nil, fullText: nil, semantic: nil),
+            rows: [],
+            merge: nil)
+
+        let actionData = try jsonObject(log.resultsActionData())
+
+        #expect(actionData["interleave_state"] as? String == state.rawValue)
+        #expect((actionData["results"] as? [[String: Any]])?.isEmpty == true)
+        #expect(Set(actionData.keys) == ["list_id", "query", "query_trunc", "interleave_state", "results"])
     }
 
     @Test

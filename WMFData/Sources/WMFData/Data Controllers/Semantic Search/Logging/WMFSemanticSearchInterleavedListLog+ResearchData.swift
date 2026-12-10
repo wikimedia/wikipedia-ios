@@ -4,9 +4,11 @@ import Foundation
 /// the types of the values must match Android. `page_id` and `ms_since_render` are numbers.
 extension WMFSemanticSearchInterleavedListLog {
 
-    /// The whole list, with the seed and the coin flips of its merge.
+    /// The whole list, with its state and with the seed and the coin flips of its merge. The state is also
+    /// in each result. An empty list has no result, so the state must be here too.
     public func resultsActionData() -> String? {
         var actionData = listData
+        actionData["interleave_state"] = state.rawValue
         if let seed {
             actionData["seed"] = seed
         }
