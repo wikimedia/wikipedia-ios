@@ -38,6 +38,32 @@ final class WMFHomeViewModelTests: XCTestCase {
         return WMFForYouArticleCardViewModel(article: article, headerLabel: header, module: .continueReading)
     }
 
+    // MARK: - Header language
+
+    /// zh-Hant-TW must get the Traditional strings. A bare "zh" gets Simplified on a device without a
+    /// Chinese locale.
+    func testTheHeaderOfATaiwanFeedIsInTraditionalChinese() {
+        let (_, controller) = makeViewModel()
+        let vm = WMFHomeViewModel(dataController: controller, selectedLanguage: WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+
+        XCTAssertEqual(vm.feedLanguageCode, "zh-tw")
+        XCTAssertEqual(vm.forYouTabTitle, "為您推薦")
+    }
+
+    func testTheHeaderOfAMainlandChinaFeedIsInSimplifiedChinese() {
+        let (_, controller) = makeViewModel()
+        let vm = WMFHomeViewModel(dataController: controller, selectedLanguage: WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hans-CN"))
+
+        XCTAssertEqual(vm.forYouTabTitle, "推荐给你")
+    }
+
+    func testTheHeaderOfAWikiWithoutVariantsUsesItsLanguageCode() {
+        let (_, controller) = makeViewModel()
+        let vm = WMFHomeViewModel(dataController: controller, selectedLanguage: WMFLanguage(languageCode: "de", languageVariantCode: nil))
+
+        XCTAssertEqual(vm.feedLanguageCode, "de")
+    }
+
     // MARK: - Hide Community Module
 
     func testHideCommunityFeaturedArticle() {

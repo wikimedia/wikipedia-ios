@@ -708,7 +708,7 @@ import Foundation
                     // The topic search gives a new random group each time, thus this is only a safety net.
                     let candidates = allowed.count >= 4 ? allowed : articles
                     let mapped = await self.assignCardSlots(candidates)
-                        .map { WMFForYouArticle(title: $0.title, project: project, description: $0.description, thumbnailURL: $0.thumbnail?.url) }
+                        .map { WMFForYouArticle(title: $0.title, project: project, displayTitle: $0.variantDisplayTitle(languageVariantCode: project.languageVariantCode), description: $0.description, thumbnailURL: $0.thumbnail?.url) }
                     return WMFForYouInterestTopicRandomArticles(topic: topic, articles: mapped)
                 }
             }
@@ -730,7 +730,7 @@ import Foundation
                     let related = try await self.warmedOrFetchedRelatedPages(title: interest.title, project: project)
                     let candidates = self.candidatesPreferringNotExcluded(related, excluding: excluded)
                     let slotted = await self.assignCardSlots(Array(candidates.prefix(8)))
-                    let mapped = slotted.map { WMFForYouArticle(title: $0.title, project: project, description: $0.description, thumbnailURL: $0.thumbnailURL) }
+                    let mapped = slotted.map { WMFForYouArticle(title: $0.title, project: project, displayTitle: $0.displayTitle, description: $0.description, thumbnailURL: $0.thumbnailURL) }
                     return WMFForYouInterestPageRelatedArticles(pageInterest: WMFForYouArticle(title: interest.title, project: project), articles: mapped)
                 }
             }
@@ -797,7 +797,7 @@ import Foundation
         let related = try await relatedPagesDataController.fetchRelatedPages(title: recentlyRead.title, project: project)
         let candidates = candidatesPreferringNotExcluded(related, excluding: excluded)
         let slotted = assignCardSlots(Array(candidates.prefix(8)))
-        let mapped = slotted.map { WMFForYouArticle(title: $0.title, project: project, description: $0.description, thumbnailURL: $0.thumbnailURL) }
+        let mapped = slotted.map { WMFForYouArticle(title: $0.title, project: project, displayTitle: $0.displayTitle, description: $0.description, thumbnailURL: $0.thumbnailURL) }
         return WMFForYouBecauseYouReadArticles(
             recentlyRead: WMFForYouArticle(title: recentlyRead.title, project: project),
             articles: mapped
@@ -1210,8 +1210,14 @@ public struct WMFCommunityResponse: Codable, Sendable {
 // MARK: - For You response models
 
 public struct WMFForYouArticle: Codable, Sendable {
+    /// The canonical page title. Use it for keys, fetches and URLs.
     public let title: String
     public let project: WMFProject
+
+    /// The title to show, in the project's language variant (for example Traditional Chinese for
+    /// zh-tw) when the search response gave one. It can contain HTML. Nil for articles from local
+    /// sources, and in responses cached before this field existed: show `title` then.
+    public let displayTitle: String?
 
     /// The description and the thumbnail from the search response that suggested the article.
     /// The response carries them anyway, so callers can show a card without a summary fetch.
@@ -1220,9 +1226,10 @@ public struct WMFForYouArticle: Codable, Sendable {
     public let description: String?
     public let thumbnailURL: URL?
 
-    public init(title: String, project: WMFProject, description: String? = nil, thumbnailURL: URL? = nil) {
+    public init(title: String, project: WMFProject, displayTitle: String? = nil, description: String? = nil, thumbnailURL: URL? = nil) {
         self.title = title
         self.project = project
+        self.displayTitle = displayTitle
         self.description = description
         self.thumbnailURL = thumbnailURL
     }

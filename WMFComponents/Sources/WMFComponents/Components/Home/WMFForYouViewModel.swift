@@ -576,7 +576,10 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
 
     public let id = UUID()
     public let headerLabel: WMFForYouHeaderLabel
+    /// The canonical title, for keys, fetches and opening the article.
     public let title: String
+    /// The title to show: in the feed's language variant when the search gave one, else `title`.
+    public let displayTitle: String
     public let project: WMFProject
     public let module: WMFForYouModule
     @Published public var description: String?
@@ -610,7 +613,7 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
         if !headerLabel.format.isEmpty {
             parts.append(headerLabel.accessibilityText)
         }
-        parts.append(title)
+        parts.append(displayTitle)
         if let extract, !extract.isEmpty {
             parts.append(extract)
         } else if let description, !description.isEmpty {
@@ -662,6 +665,8 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
     public init(article: WMFForYouArticle, headerLabel: WMFForYouHeaderLabel, module: WMFForYouModule) {
         self.headerLabel = headerLabel
         self.title = article.title.normalizedForDisplay
+        let displayTitle = article.displayTitle?.removingHTML.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.displayTitle = (displayTitle?.isEmpty == false ? displayTitle : nil) ?? self.title
         self.project = article.project
         self.cardUniqueKey = "for_you_\(article.project.id)_\(article.title)"
         self.module = module

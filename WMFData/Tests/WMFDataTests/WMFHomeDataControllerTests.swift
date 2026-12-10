@@ -78,6 +78,20 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertTrue(articles.contains { $0.thumbnailURL != nil }, "The thumbnail from the search response must survive the mapping")
     }
 
+    /// A Taiwan reader must see the Traditional title, and the card must keep the canonical title
+    /// to open the article.
+    func testFetchForYouKeepsTheVariantTitleOnPageInterestArticles() async throws {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        try await seedPageInterests(["软件"], project: taiwan)
+        let related = WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-display-title-get"))
+        let controller = makeForYouController(topics: [], relatedPagesDataController: related)
+        let response = try await controller.fetchForYou(project: taiwan)
+
+        let articles = response.interestPageRelatedArticles.first?.articles ?? []
+        let software = try XCTUnwrap(articles.first { $0.title == "软件" })
+        XCTAssertEqual(software.displayTitle, "軟體")
+    }
+
     func testFetchForYouReturnsEmptyPageInterestArticlesWhenNoPageInterestsSaved() async throws {
         let controller = makeForYouController(topics: [])
         let response = try await controller.fetchForYou(project: enProject)

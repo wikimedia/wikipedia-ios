@@ -317,6 +317,40 @@ final class WMFForYouViewModelTests: XCTestCase {
         XCTAssertEqual(card.accessibilityLabel, "Because you read: Squid, Octopus, Marine animal")
     }
 
+    /// A zh-Hant-TW reader sees the Traditional title. The canonical title stays for keys and for
+    /// opening the article.
+    @MainActor
+    func testCardShowsTheVariantTitleAndKeepsTheCanonicalTitle() {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        let article = WMFForYouArticle(title: "计算机硬件", project: taiwan, displayTitle: "計算機硬體")
+        let header = WMFForYouHeaderLabel(format: "Because you read: %1$@", highlight: "电脑")
+        let card = WMFForYouArticleCardViewModel(article: article, headerLabel: header, module: .becauseYouRead)
+
+        XCTAssertEqual(card.displayTitle, "計算機硬體")
+        XCTAssertEqual(card.title, "计算机硬件")
+        XCTAssertTrue(card.cardUniqueKey.hasSuffix("计算机硬件"))
+        XCTAssertTrue(card.accessibilityLabel.contains("計算機硬體"))
+    }
+
+    @MainActor
+    func testCardDisplayTitleHasNoHTML() {
+        let article = WMFForYouArticle(title: "IPhone 3G", project: project, displayTitle: "<span class=\"mw-page-title-main\">iPhone 3G</span>")
+        let header = WMFForYouHeaderLabel(format: "Because you read: %1$@", highlight: "Apple")
+        let card = WMFForYouArticleCardViewModel(article: article, headerLabel: header, module: .becauseYouRead)
+
+        XCTAssertEqual(card.displayTitle, "iPhone 3G")
+    }
+
+    /// Articles from local sources, and responses cached before the display title existed, have none.
+    @MainActor
+    func testCardWithoutADisplayTitleShowsTheTitle() {
+        let article = WMFForYouArticle(title: "Giant_squid", project: project)
+        let header = WMFForYouHeaderLabel(format: "Because you read: %1$@", highlight: "Octopus")
+        let card = WMFForYouArticleCardViewModel(article: article, headerLabel: header, module: .basedOnInterests)
+
+        XCTAssertEqual(card.displayTitle, "Giant squid")
+    }
+
     @MainActor
     func testCardTitleShownToTheReaderHasNoUnderscores() {
         let article = WMFForYouArticle(title: "Giant_squid", project: project)
