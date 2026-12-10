@@ -28,7 +28,6 @@ struct WMFVariantTitlesDataControllerTests {
         #expect(variantTitles["软件"] == "軟件")
     }
 
-    /// Titles from Core Data have underscores, and the caller looks them up in display form.
     @Test
     func aTitleWithUnderscoresIsKeyedInDisplayForm() async throws {
         let variantTitles = try await makeController().fetchVariantTitles(titles: ["Linux_内核"], project: taiwan)
@@ -52,7 +51,6 @@ struct WMFVariantTitlesDataControllerTests {
         #expect(variantTitles["不存在的页面"] == nil)
     }
 
-    /// Without a variant the canonical title is the one to show, so nothing is fetched.
     @Test
     func aProjectWithoutAVariantNeedsNoRequest() async throws {
         let controller = WMFVariantTitlesDataController(basicService: WMFMockServiceNoInternetConnection())

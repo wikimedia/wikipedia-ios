@@ -40,8 +40,6 @@ final class WMFHomeViewModelTests: XCTestCase {
 
     // MARK: - Header language
 
-    /// zh-Hant-TW must get the Traditional strings. A bare "zh" gets Simplified on a device without a
-    /// Chinese locale.
     func testTheHeaderOfATaiwanFeedIsInTraditionalChinese() {
         let (_, controller) = makeViewModel()
         let vm = WMFHomeViewModel(dataController: controller, selectedLanguage: WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))

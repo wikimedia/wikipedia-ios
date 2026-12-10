@@ -58,8 +58,7 @@ public final class WMFHomeViewModel: ObservableObject {
 
     // Like Android, the Home header follows the feed's wiki language: the segment titles and the
     // language menu's settings row. The date above each day and the card menus follow the app.
-    // A wiki with variants passes the variant, so that zh-Hant-TW gets the Traditional strings: a
-    // bare "zh" falls back to Simplified unless the device prefers a Chinese locale.
+    // A bare "zh" gets Simplified strings unless the device prefers a Chinese locale.
     var feedLanguageCode: String? {
         guard let selectedLanguage else { return nil }
         guard let languageVariantCode = selectedLanguage.languageVariantCode else { return selectedLanguage.languageCode }

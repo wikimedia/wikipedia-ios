@@ -79,8 +79,6 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertTrue(articles.contains { $0.thumbnailURL != nil }, "The thumbnail from the search response must survive the mapping")
     }
 
-    /// A Taiwan reader must see the Traditional title, and the card must keep the canonical title
-    /// to open the article.
     func testFetchForYouKeepsTheVariantTitleOnPageInterestArticles() async throws {
         let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
         try await seedPageInterests(["软件"], project: taiwan)
@@ -93,8 +91,6 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertEqual(software.displayTitle, "軟體")
     }
 
-    /// The page interest is stored with its canonical title, so the header must get its variant
-    /// title from the API: "Because of your interest: 軟體", not "软件".
     func testFetchForYouGivesThePageInterestItsVariantTitle() async throws {
         let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
         try await seedPageInterests(["软件"], project: taiwan)
@@ -110,7 +106,6 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertEqual(group.pageInterest.displayTitle, "軟體")
     }
 
-    /// The variant titles make the feed nicer, but the feed must not depend on them.
     func testFetchForYouShowsTheFeedWhenTheVariantTitlesFail() async throws {
         let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
         try await seedPageInterests(["软件"], project: taiwan)

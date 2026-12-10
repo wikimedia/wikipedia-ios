@@ -576,9 +576,7 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
 
     public let id = UUID()
     public let headerLabel: WMFForYouHeaderLabel
-    /// The canonical title, for keys, fetches and opening the article.
     public let title: String
-    /// The title to show: in the feed's language variant when the search gave one, else `title`.
     public let displayTitle: String
     public let project: WMFProject
     public let module: WMFForYouModule
@@ -756,8 +754,6 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
 }
 
 extension WMFForYouArticle {
-    /// The title to show to a reader: the display title without HTML, in the feed's language
-    /// variant when there is one, else the canonical title without underscores.
     var titleForReader: String {
         let displayTitle = displayTitle?.removingHTML.trimmingCharacters(in: .whitespacesAndNewlines)
         if let displayTitle, !displayTitle.isEmpty {

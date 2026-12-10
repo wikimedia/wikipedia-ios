@@ -18,16 +18,13 @@ public struct WMFAcceptLanguageUtils {
         "sr-Latn": "sr-el"
     ]
 
-    /// The MediaWiki code for an app language variant code, such as "zh-tw" for "zh-Hant-TW" or
-    /// "kk-cyrl" for "kk-Cyrl". The API keys `varianttitles` by these codes.
+    /// For example "zh-tw" for "zh-Hant-TW". The API keys `varianttitles` by these codes.
     public static func mediaWikiLanguageVariantCode(forLanguageVariantCode languageVariantCode: String) -> String {
         legacyChineseRegionalVariantCodes[languageVariantCode]
             ?? legacySerbianVariantCodes[languageVariantCode]
             ?? languageVariantCode.lowercased()
     }
 
-    /// The title from an API `varianttitles` dictionary for an app language variant code. Nil when
-    /// there is no variant code or the dictionary has no title for it.
     public static func variantTitle(in variantTitles: [String: String]?, languageVariantCode: String?) -> String? {
         guard let variantTitles, let languageVariantCode else { return nil }
         let title = variantTitles[languageVariantCode]

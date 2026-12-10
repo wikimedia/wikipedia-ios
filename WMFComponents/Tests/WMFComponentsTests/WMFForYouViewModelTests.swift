@@ -209,8 +209,6 @@ final class WMFForYouViewModelTests: XCTestCase {
         XCTAssertEqual(highlights[3], "Squid")
     }
 
-    /// The seeds come from local storage with their canonical title, which on zh.wikipedia is
-    /// usually Simplified. A zh-Hant-TW reader must see the variant title in every header.
     @MainActor
     func testTheHeadersNameTheSeedsByTheirVariantTitle() {
         let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
@@ -342,8 +340,6 @@ final class WMFForYouViewModelTests: XCTestCase {
         XCTAssertEqual(card.accessibilityLabel, "Because you read: Squid, Octopus, Marine animal")
     }
 
-    /// A zh-Hant-TW reader sees the Traditional title. The canonical title stays for keys and for
-    /// opening the article.
     @MainActor
     func testCardShowsTheVariantTitleAndKeepsTheCanonicalTitle() {
         let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
@@ -366,7 +362,6 @@ final class WMFForYouViewModelTests: XCTestCase {
         XCTAssertEqual(card.displayTitle, "iPhone 3G")
     }
 
-    /// Articles from local sources, and responses cached before the display title existed, have none.
     @MainActor
     func testCardWithoutADisplayTitleShowsTheTitle() {
         let article = WMFForYouArticle(title: "Giant_squid", project: project)

@@ -1,13 +1,9 @@
 import Foundation
 
-/// Looks up how page titles are written in a language variant, such as Traditional Chinese for
-/// zh-Hant-TW. Titles from local sources (reading history, saved articles, page interests) are
-/// canonical titles, which on a wiki with variants can be in another script than the reader's.
 public actor WMFVariantTitlesDataController {
 
     public static let shared = WMFVariantTitlesDataController()
 
-    /// The largest number of titles that one API request takes.
     static let maximumTitlesPerRequest = 50
 
     private let service: WMFService?
@@ -40,11 +36,7 @@ public actor WMFVariantTitlesDataController {
 
     // MARK: - Public API
 
-    /// The variant title of each of the given titles that has one.
-    ///
-    /// - Returns: The variant titles, keyed by the given title in display form (spaces, not
-    ///   underscores). Empty when the project has no language variant: then the canonical title is
-    ///   already the one to show.
+    /// - Returns: Keyed by the given title in display form (spaces, not underscores). Empty for a project without a variant.
     public func fetchVariantTitles(titles: [String], project: WMFProject) async throws -> [String: String] {
         guard let languageVariantCode = project.languageVariantCode else { return [:] }
 

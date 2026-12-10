@@ -127,8 +127,6 @@ public struct WMFRandomArticle: Decodable, Sendable {
         self.pageprops = pageprops
     }
 
-    /// The title in the given language variant when the response has one, else the display title.
-    /// It can contain HTML.
     public func variantDisplayTitle(languageVariantCode: String?) -> String? {
         WMFAcceptLanguageUtils.variantTitle(in: variantTitles?.titles, languageVariantCode: languageVariantCode) ?? displayTitle
     }
@@ -152,7 +150,6 @@ public struct WMFRandomArticlePageProps: Decodable, Sendable {
     public let disambiguation: String?
 }
 
-/// The page title in each variant of the wiki's language, keyed by variant code, such as "zh-tw".
 public struct WMFRandomArticleVariantTitles: Decodable, Sendable {
     public let titles: [String: String]
 

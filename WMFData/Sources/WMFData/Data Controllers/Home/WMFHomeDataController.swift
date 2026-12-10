@@ -677,9 +677,6 @@ import Foundation
         return response
     }
 
-    /// Gives the articles from local sources (the seeds in the card headers, Continue reading and
-    /// saved articles) their title in the project's language variant. Their canonical title can be
-    /// in another script than the reader's, such as Simplified Chinese for a zh-Hant-TW reader.
     /// A failed lookup leaves the canonical titles, so the feed still shows.
     private func addingVariantTitles(to response: WMFForYouResponse, project: WMFProject) async -> WMFForYouResponse {
         guard project.languageVariantCode != nil else { return response }
@@ -1229,13 +1226,10 @@ public struct WMFCommunityResponse: Codable, Sendable {
 // MARK: - For You response models
 
 public struct WMFForYouArticle: Codable, Sendable {
-    /// The canonical page title. Use it for keys, fetches and URLs.
     public let title: String
     public let project: WMFProject
 
-    /// The title to show, in the project's language variant (for example Traditional Chinese for
-    /// zh-tw) when the search response gave one. It can contain HTML. Nil for articles from local
-    /// sources, and in responses cached before this field existed: show `title` then.
+    /// Can contain HTML. Nil when the source had none, and in responses cached before it existed.
     public let displayTitle: String?
 
     /// The description and the thumbnail from the search response that suggested the article.
@@ -1253,8 +1247,7 @@ public struct WMFForYouArticle: Codable, Sendable {
         self.thumbnailURL = thumbnailURL
     }
 
-    /// This article with its variant title from `variantTitles`, which is keyed by title in display
-    /// form. An article that has a display title keeps it.
+    /// An article that has a display title keeps it.
     func withVariantTitle(from variantTitles: [String: String]) -> WMFForYouArticle {
         guard displayTitle == nil, let variantTitle = variantTitles[title.normalizedForDisplay] else { return self }
         return WMFForYouArticle(title: title, project: project, displayTitle: variantTitle, description: description, thumbnailURL: thumbnailURL)
@@ -1326,7 +1319,6 @@ public struct WMFForYouResponse: Codable, Sendable {
         randomArticle = nil
     }
 
-    /// Every article of the response: the cards, and the seeds that the card headers name.
     var allArticles: [WMFForYouArticle] {
         var articles = interestTopicRandomArticles.flatMap(\.articles)
         for group in interestPageRelatedArticles {
@@ -1347,7 +1339,6 @@ public struct WMFForYouResponse: Codable, Sendable {
         return articles
     }
 
-    /// This response with the variant titles of its articles. See `WMFForYouArticle.withVariantTitle(from:)`.
     func withVariantTitles(_ variantTitles: [String: String]) -> WMFForYouResponse {
         var response = WMFForYouResponse(
             interestTopicRandomArticles: interestTopicRandomArticles.map {
