@@ -386,7 +386,7 @@ public final class WMFForYouViewModel: ObservableObject {
         }
 
         for relatedArticles in response.interestPageRelatedArticles {
-            let header = WMFForYouHeaderLabel(format: interestFormat, highlight: relatedArticles.pageInterest.title.normalizedForDisplay)
+            let header = WMFForYouHeaderLabel(format: interestFormat, highlight: relatedArticles.pageInterest.titleForReader)
             articlePages.append(WMFForYouPageViewModel(module: .basedOnInterests, headerLabel: header, articles: deduplicator.removingDuplicates(from: relatedArticles.articles)))
         }
 
@@ -415,7 +415,7 @@ public final class WMFForYouViewModel: ObservableObject {
         let header = WMFForYouHeaderLabel(
             symbol: .clock,
             format: WMFLocalizedString("for-you-header-because-you-read", value: "Because you read: %1$@", comment: "Header on a For You feed card shown because the user recently read a related article. %1$@ is replaced with the article title."),
-            highlight: becauseYouRead.recentlyRead.title.normalizedForDisplay
+            highlight: becauseYouRead.recentlyRead.titleForReader
         )
 
         return [WMFForYouPageViewModel(module: .becauseYouRead, headerLabel: header, articles: deduplicator.removingDuplicates(from: becauseYouRead.articles))]
@@ -430,7 +430,7 @@ public final class WMFForYouViewModel: ObservableObject {
             let continueHeader = WMFForYouHeaderLabel(
                 symbol: .newspaper,
                 format: CommonStrings.continueReadingTitle,
-                highlight: continueReadingArticle.title.normalizedForDisplay
+                highlight: continueReadingArticle.titleForReader
             )
             cards.append(WMFForYouArticleCardViewModel(article: continueReadingArticle, headerLabel: continueHeader, module: .continueReading))
             deduplicator.markUsed(continueReadingArticle)
@@ -438,7 +438,7 @@ public final class WMFForYouViewModel: ObservableObject {
 
         let savedFormat = WMFLocalizedString("for-you-header-saved-article", value: "From your reading list", comment: "Header on a For You feed card showing an article from the user's reading list.")
         let savedCards = deduplicator.removingDuplicates(from: continueReading.fromReadingListArticles).map { article in
-            let header = WMFForYouHeaderLabel(symbol: .bookmarkFill, format: savedFormat, highlight: article.title.normalizedForDisplay)
+            let header = WMFForYouHeaderLabel(symbol: .bookmarkFill, format: savedFormat, highlight: article.titleForReader)
             return WMFForYouArticleCardViewModel(article: article, headerLabel: header, module: .continueReading)
         }
         cards.append(contentsOf: savedCards)
@@ -665,8 +665,7 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
     public init(article: WMFForYouArticle, headerLabel: WMFForYouHeaderLabel, module: WMFForYouModule) {
         self.headerLabel = headerLabel
         self.title = article.title.normalizedForDisplay
-        let displayTitle = article.displayTitle?.removingHTML.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.displayTitle = (displayTitle?.isEmpty == false ? displayTitle : nil) ?? self.title
+        self.displayTitle = article.titleForReader
         self.project = article.project
         self.cardUniqueKey = "for_you_\(article.project.id)_\(article.title)"
         self.module = module
@@ -753,5 +752,17 @@ public final class WMFForYouArticleCardViewModel: ObservableObject, Identifiable
 
     deinit {
         loadTask?.cancel()
+    }
+}
+
+extension WMFForYouArticle {
+    /// The title to show to a reader: the display title without HTML, in the feed's language
+    /// variant when there is one, else the canonical title without underscores.
+    var titleForReader: String {
+        let displayTitle = displayTitle?.removingHTML.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let displayTitle, !displayTitle.isEmpty {
+            return displayTitle
+        }
+        return title.normalizedForDisplay
     }
 }

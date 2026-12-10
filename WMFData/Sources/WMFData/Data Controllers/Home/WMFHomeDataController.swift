@@ -5,6 +5,7 @@ import Foundation
     private let feedDataController: any WMFFeedDataControlling
     private let basicService: WMFService?
     private let relatedPagesDataController: WMFRelatedPagesDataController
+    private let variantTitlesDataController: WMFVariantTitlesDataController
     private let savedArticlesDataController: WMFSavedArticlesDataController
     private let onThisDayDataController: WMFOnThisDayDataController
     private let articleSearchDataController: WMFArticleSearchDataController
@@ -63,6 +64,7 @@ import Foundation
         onThisDayDataController: WMFOnThisDayDataController = WMFOnThisDayDataController.shared,
         articleSearchDataController: WMFArticleSearchDataController = WMFArticleSearchDataController.shared,
         placesLocationDataController: WMFPlacesLocationDataController = WMFPlacesLocationDataController.shared,
+        variantTitlesDataController: WMFVariantTitlesDataController = WMFVariantTitlesDataController.shared,
         newForYouModulesAreEnabled: @escaping @Sendable () -> Bool = { WMFDeveloperSettingsDataController.shared.enableNewForYouModules }
     ) {
         self.feedDataController = feedDataController
@@ -73,6 +75,7 @@ import Foundation
         self.onThisDayDataController = onThisDayDataController
         self.articleSearchDataController = articleSearchDataController
         self.placesLocationDataController = placesLocationDataController
+        self.variantTitlesDataController = variantTitlesDataController
         self.newForYouModulesAreEnabled = newForYouModulesAreEnabled
         
         NotificationCenter.default.addObserver(
@@ -656,6 +659,7 @@ import Foundation
             continueReadingArticles: continueReading,
             randomArticle: randomArticle
         )
+        response = await addingVariantTitles(to: response, project: project)
         response.networkLatency = clock.now - start
         // The random article is not encoded with the response: it has its own cache. A hard
         // refresh stores its new article only here, after the whole feed loaded: when the refresh
@@ -671,6 +675,21 @@ import Foundation
             cacheRandomArticle(newRandomArticle, for: project)
         }
         return response
+    }
+
+    /// Gives the articles from local sources (the seeds in the card headers, Continue reading and
+    /// saved articles) their title in the project's language variant. Their canonical title can be
+    /// in another script than the reader's, such as Simplified Chinese for a zh-Hant-TW reader.
+    /// A failed lookup leaves the canonical titles, so the feed still shows.
+    private func addingVariantTitles(to response: WMFForYouResponse, project: WMFProject) async -> WMFForYouResponse {
+        guard project.languageVariantCode != nil else { return response }
+        let titles = response.allArticles.filter { $0.displayTitle == nil }.map(\.title)
+        guard !titles.isEmpty,
+              let variantTitles = try? await variantTitlesDataController.fetchVariantTitles(titles: titles, project: project),
+              !variantTitles.isEmpty else {
+            return response
+        }
+        return response.withVariantTitles(variantTitles)
     }
 
     /// The titles that must never be a suggestion: the articles of the user, and the articles they saw.
@@ -953,7 +972,7 @@ import Foundation
             var article: WMFForYouArticle?
             if let summary = try? await randomDataController.fetchRandomArticleSummary(project: project),
                let title = summary.title, !title.isEmpty {
-                article = WMFForYouArticle(title: title, project: project, description: summary.description, thumbnailURL: summary.thumbnailURL)
+                article = WMFForYouArticle(title: title, project: project, displayTitle: summary.displayTitle, description: summary.description, thumbnailURL: summary.thumbnailURL)
             }
             let notifies = await self.didFinishRandomArticleFetch(id: id, project: project, article: replacingToday ? nil : article)
             if notifies {
@@ -1233,6 +1252,13 @@ public struct WMFForYouArticle: Codable, Sendable {
         self.description = description
         self.thumbnailURL = thumbnailURL
     }
+
+    /// This article with its variant title from `variantTitles`, which is keyed by title in display
+    /// form. An article that has a display title keeps it.
+    func withVariantTitle(from variantTitles: [String: String]) -> WMFForYouArticle {
+        guard displayTitle == nil, let variantTitle = variantTitles[title.normalizedForDisplay] else { return self }
+        return WMFForYouArticle(title: title, project: project, displayTitle: variantTitle, description: description, thumbnailURL: thumbnailURL)
+    }
 }
 
 public struct WMFForYouInterestTopicRandomArticles: Codable, Sendable {
@@ -1298,6 +1324,57 @@ public struct WMFForYouResponse: Codable, Sendable {
         becauseYouReadArticles = try container.decodeIfPresent(WMFForYouBecauseYouReadArticles.self, forKey: .becauseYouReadArticles)
         continueReadingArticles = try container.decodeIfPresent(WMFForYouContinueReading.self, forKey: .continueReadingArticles)
         randomArticle = nil
+    }
+
+    /// Every article of the response: the cards, and the seeds that the card headers name.
+    var allArticles: [WMFForYouArticle] {
+        var articles = interestTopicRandomArticles.flatMap(\.articles)
+        for group in interestPageRelatedArticles {
+            articles.append(group.pageInterest)
+            articles.append(contentsOf: group.articles)
+        }
+        if let becauseYouReadArticles {
+            articles.append(becauseYouReadArticles.recentlyRead)
+            articles.append(contentsOf: becauseYouReadArticles.articles)
+        }
+        if let continueReadingArticles {
+            articles.append(contentsOf: continueReadingArticles.continueReadingArticle.map { [$0] } ?? [])
+            articles.append(contentsOf: continueReadingArticles.fromReadingListArticles)
+        }
+        if let randomArticle {
+            articles.append(randomArticle)
+        }
+        return articles
+    }
+
+    /// This response with the variant titles of its articles. See `WMFForYouArticle.withVariantTitle(from:)`.
+    func withVariantTitles(_ variantTitles: [String: String]) -> WMFForYouResponse {
+        var response = WMFForYouResponse(
+            interestTopicRandomArticles: interestTopicRandomArticles.map {
+                WMFForYouInterestTopicRandomArticles(topic: $0.topic, articles: $0.articles.map { $0.withVariantTitle(from: variantTitles) })
+            },
+            interestPageRelatedArticles: interestPageRelatedArticles.map {
+                WMFForYouInterestPageRelatedArticles(
+                    pageInterest: $0.pageInterest.withVariantTitle(from: variantTitles),
+                    articles: $0.articles.map { $0.withVariantTitle(from: variantTitles) }
+                )
+            },
+            becauseYouReadArticles: becauseYouReadArticles.map {
+                WMFForYouBecauseYouReadArticles(
+                    recentlyRead: $0.recentlyRead.withVariantTitle(from: variantTitles),
+                    articles: $0.articles.map { $0.withVariantTitle(from: variantTitles) }
+                )
+            },
+            continueReadingArticles: continueReadingArticles.map {
+                WMFForYouContinueReading(
+                    continueReadingArticle: $0.continueReadingArticle?.withVariantTitle(from: variantTitles),
+                    fromReadingListArticles: $0.fromReadingListArticles.map { $0.withVariantTitle(from: variantTitles) }
+                )
+            },
+            randomArticle: randomArticle?.withVariantTitle(from: variantTitles)
+        )
+        response.networkLatency = networkLatency
+        return response
     }
 
     func replacingRandomArticle(_ randomArticle: WMFForYouArticle?) -> WMFForYouResponse {

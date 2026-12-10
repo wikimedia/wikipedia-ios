@@ -209,6 +209,31 @@ final class WMFForYouViewModelTests: XCTestCase {
         XCTAssertEqual(highlights[3], "Squid")
     }
 
+    /// The seeds come from local storage with their canonical title, which on zh.wikipedia is
+    /// usually Simplified. A zh-Hant-TW reader must see the variant title in every header.
+    @MainActor
+    func testTheHeadersNameTheSeedsByTheirVariantTitle() {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        func zh(_ title: String, _ displayTitle: String?) -> WMFForYouArticle {
+            WMFForYouArticle(title: title, project: taiwan, displayTitle: displayTitle)
+        }
+        let response = WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [
+                WMFForYouInterestPageRelatedArticles(pageInterest: zh("软件", "軟體"), articles: [zh("操作系统", "作業系統")])
+            ],
+            becauseYouReadArticles: WMFForYouBecauseYouReadArticles(recentlyRead: zh("计算机_硬件", "計算機硬體"), articles: [zh("中央处理器", "中央處理器")]),
+            continueReadingArticles: WMFForYouContinueReading(continueReadingArticle: zh("内存", "記憶體"), fromReadingListArticles: [zh("硬盘", "硬碟")])
+        )
+
+        let viewModel = WMFForYouViewModel(response: response, summaryDataController: MockArticleSummaryDataController())
+        let cards = viewModel.pages.flatMap(\.articleViewModels)
+        let highlights = Set(cards.compactMap(\.headerLabel.highlight))
+
+        XCTAssertEqual(highlights, ["軟體", "計算機硬體", "記憶體", "硬碟"])
+        XCTAssertEqual(Set(cards.map(\.displayTitle)), ["作業系統", "中央處理器", "記憶體", "硬碟"])
+    }
+
     /// Every interest of the user gets a page. The feed does not stop at a fixed number.
     @MainActor
     func testEveryInterestGetsAPage() {
