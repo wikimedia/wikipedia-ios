@@ -9,7 +9,6 @@ final class SemanticSearchInfoCoordinator: Coordinator {
 
     private let languageCode: String
     private let instrumentation: SearchInstrumentation
-    /// The sheet of the interleaved list does not send the events of the semantic search sheet.
     private let kind: WMFSemanticSearchInfoViewModel.Kind
 
     /// The project page of the experiment, in the search language when a translation exists.
@@ -34,23 +33,14 @@ final class SemanticSearchInfoCoordinator: Coordinator {
         self.kind = kind
     }
 
-    private var logsSemanticSearchSheetEvents: Bool {
-        switch kind {
-        case .semanticSearchSheet:
-            true
-        case .interleavedResults:
-            false
-        }
-    }
-
     @discardableResult
     func start() -> Bool {
-        // TODO(EF-3): The interleaved list logs the opening of the sheet with the events of T441663.
         let sheetKind: WMFSemanticSearchInfoViewModel.Kind
         switch kind {
         case .interleavedResults(let turnOffAction?):
             // The sheet closes before the action opens another screen.
             sheetKind = .interleavedResults(turnOffAction: { [weak self] in
+                self?.instrumentation.logInfoTurnOff()
                 self?.sheetNavigationController?.dismiss(animated: true) {
                     turnOffAction()
                 }
@@ -63,22 +53,16 @@ final class SemanticSearchInfoCoordinator: Coordinator {
             kind: sheetKind,
             learnMoreAction: { [weak self] in
                 guard let self, let learnMoreURL = self.learnMoreURL else { return }
-                if self.logsSemanticSearchSheetEvents {
-                    self.instrumentation.logInfoLearnMore()
-                }
+                self.instrumentation.logInfoLearnMore()
                 self.navigationController.navigate(to: learnMoreURL, useSafari: true)
             },
             closeAction: { [weak self] in
                 guard let self else { return }
-                if self.logsSemanticSearchSheetEvents {
-                    self.instrumentation.logInfoClose()
-                }
+                self.instrumentation.logInfoClose()
                 self.sheetNavigationController?.dismiss(animated: true)
             }
         )
-        if logsSemanticSearchSheetEvents {
-            instrumentation.logInfoImpression()
-        }
+        instrumentation.logInfoImpression()
 
         let hostingController = WMFSemanticSearchInfoHostingController(viewModel: viewModel)
         let sheetNavigationController = WMFComponentNavigationController(

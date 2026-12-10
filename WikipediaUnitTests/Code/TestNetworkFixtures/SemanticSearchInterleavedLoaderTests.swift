@@ -13,12 +13,12 @@ struct SemanticSearchInterleavedLoaderTests {
     private let project = WMFProject.wikipedia(WMFLanguage(languageCode: "fr", languageVariantCode: nil))
 
     @Test(arguments: [
-        (WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario.semanticTimesOut, WMFSemanticSearchInterleaveState.lexicalOnlyTimeout),
-        (.semanticFails, .lexicalOnlyError),
-        (.semanticRateLimited, .lexicalOnlyRateLimited),
-        (.semanticReturnsNothing, .lexicalOnlyEmpty)
+        (WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario.semanticTimesOut, WMFSemanticSearchInterleaveState.lexicalOnlyTimeout, WMFSemanticSearchFailure?.some(.timeout)),
+        (.semanticFails, .lexicalOnlyError, .error),
+        (.semanticRateLimited, .lexicalOnlyRateLimited, .rateLimited),
+        (.semanticReturnsNothing, .lexicalOnly, nil)
     ])
-    func aSemanticFallbackShowsTheLexicalList(scenario: WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario, expectedState: WMFSemanticSearchInterleaveState) async throws {
+    func aSemanticFallbackShowsTheLexicalList(scenario: WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario, expectedState: WMFSemanticSearchInterleaveState, expectedFailure: WMFSemanticSearchFailure?) async throws {
         let harness = makeHarness()
         defer { harness.fetcher.cancelAllFetches() }
         harness.service.responseData = try fixtureData(named: "ArticleSearchPrefixMany")
@@ -26,6 +26,7 @@ struct SemanticSearchInterleavedLoaderTests {
         let outcome = try await harness.loader.fetchResults(for: "foo", siteURL: siteURL, project: project, forcedScenario: scenario, configuration: .default)
 
         #expect(outcome.state == expectedState)
+        #expect(outcome.semanticFailure == expectedFailure)
         #expect(outcome.items.count == WMFSemanticSearchInterleavedConfiguration.default.listLength)
         #expect(outcome.items.allSatisfy { $0.source == .lexicalPrefix })
         #expect(outcome.items.allSatisfy { outcome.lexicalResultsByPageID[$0.pageID] != nil })

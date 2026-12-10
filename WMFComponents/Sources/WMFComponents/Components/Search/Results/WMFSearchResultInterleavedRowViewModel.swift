@@ -43,6 +43,8 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
 
     /// Returns true when the answer is sent. When it returns false, the card stays open for another try.
     typealias RatingAction = @MainActor @Sendable (SearchResult, WMFSemanticSearchFeedbackViewModel.Rating) -> Bool
+    /// The page summary of the result answered with an extract. The second value is the extract.
+    typealias SummaryExtractLoadedAction = @MainActor @Sendable (SearchResult, String) -> Void
 
     let result: SearchResult
     let localizedStrings: LocalizedStrings
@@ -58,6 +60,7 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
     @Published private(set) var rating: WMFSemanticSearchFeedbackViewModel.Rating?
 
     private let ratingAction: RatingAction
+    private let summaryExtractLoadedAction: SummaryExtractLoadedAction
     private let project: WMFProject?
     private let languageCode: String?
     private let showsLastUpdatedInPlaceOfReferences: Bool
@@ -75,10 +78,12 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
         thumbnailProvider: @escaping WMFSearchResultsViewModel.ThumbnailProvider = { _ in nil },
         attributionState: AttributionLoadState = .loading,
         ratingAction: @escaping RatingAction = { _, _ in true },
+        summaryExtractLoadedAction: @escaping SummaryExtractLoadedAction = { _, _ in },
         localizedStrings: LocalizedStrings? = nil
     ) {
         self.result = result
         self.ratingAction = ratingAction
+        self.summaryExtractLoadedAction = summaryExtractLoadedAction
         self.project = project
         self.languageCode = project?.languageCode
         self.showsLastUpdatedInPlaceOfReferences = showsLastUpdatedInPlaceOfReferences
@@ -129,7 +134,9 @@ final class WMFSearchResultInterleavedRowViewModel: ObservableObject {
 
         hasLoadedSummaryExtract = true
         let extract = summary?.extract?.trimmingCharacters(in: .whitespacesAndNewlines)
-        summaryExtract = (extract?.isEmpty == false) ? extract : nil
+        guard let extract, !extract.isEmpty else { return }
+        summaryExtract = extract
+        summaryExtractLoadedAction(result, extract)
     }
 
     // MARK: - Feedback
