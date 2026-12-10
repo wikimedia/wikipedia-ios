@@ -193,7 +193,7 @@ struct SemanticSearchInterleavedLoader {
         switch forcedScenario {
         case .lexicalReturnsNothing, .bothReturnNothing:
             break
-        case .bothFail:
+        case .lexicalFails, .bothFail:
             lexicalError = SearchResultsLoader.Failure.fetch(ForcedFailure(), .prefix)
         default:
             do {

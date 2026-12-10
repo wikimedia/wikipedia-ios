@@ -235,6 +235,7 @@ struct WMFDeveloperSettingsView: View {
                         Text("Semantic rate limited").tag(WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario?.some(.semanticRateLimited))
                         Text("Semantic returns nothing").tag(WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario?.some(.semanticReturnsNothing))
                         Text("Lexical returns nothing (semantic only)").tag(WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario?.some(.lexicalReturnsNothing))
+                        Text("Lexical fails (semantic only)").tag(WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario?.some(.lexicalFails))
                         Text("Both return nothing").tag(WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario?.some(.bothReturnNothing))
                         Text("Both fail").tag(WMFSemanticSearchInterleavedDataController.ForcedRetrievalScenario?.some(.bothFail))
                     }
