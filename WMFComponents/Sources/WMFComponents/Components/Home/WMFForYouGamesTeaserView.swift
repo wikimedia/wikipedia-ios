@@ -50,6 +50,11 @@ struct WMFForYouGamesTeaserView: View {
             // The content is laid out for a settled page, and `forYouContentBelowHeader` keeps it
             // clear of the header bar while the page scrolls, so the event cards keep their size.
             let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
+            // On an iPad in landscape the cards leave space below them, down to the bottom of the
+            // screen (the iPad tab bar is at the top): the button sits in the middle of that space.
+            // The cards keep the size they have when the button sits right below them.
+            let centersButton = !isShort && sizeClass == .regular && geometry.size.width > geometry.size.height
+            let bottomInset = centersButton ? WMFForYouCardMetrics.windowSafeAreaBottom : contentBottomInset
 
             ZStack(alignment: .topLeading) {
                 Self.background
@@ -62,13 +67,13 @@ struct WMFForYouGamesTeaserView: View {
 
                     if !isShort {
                         playButton
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, maxHeight: centersButton ? .infinity : nil)
                     }
                 }
                 // Keeps the height it has on a settled page, so the content never squeezes to fit.
-                .frame(height: max(0, geometry.size.height - restingTopInset - contentBottomInset), alignment: .top)
+                .frame(height: max(0, geometry.size.height - restingTopInset - bottomInset), alignment: .top)
                 .padding(.horizontal, horizontalPadding)
-                .padding(.bottom, contentBottomInset)
+                .padding(.bottom, bottomInset)
                 .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .top)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
