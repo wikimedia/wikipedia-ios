@@ -122,6 +122,32 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         }
     }
 
+    // MARK: - New For You Modules Tip
+
+    /// The tip points at the Home tab and tells a reader who used Home before about the new For You
+    /// modules. It can show only while Home is on screen.
+    private func updateNewForYouModulesTip(isHomeOnScreen: Bool) {
+        guard let appViewController = tabBarController as? WMFAppViewController else { return }
+        appViewController.tipWrapper.homeIsOnScreenDidChange(isHomeOnScreen, appViewController: appViewController) { [weak self] in
+            self?.isCheckingForPopUps ?? false
+        }
+    }
+
+    /// True while Home or the embedded Explore feed can still decide to show a pop-up. The tip waits,
+    /// because Home shows no pop-up while the tip is on screen. Until the store is ready, the check
+    /// for the Year in Review announcement did not start.
+    private var isCheckingForPopUps: Bool {
+        // The Community segment can host the Explore feed, which starts its check when it comes on screen.
+        let waitsForEmbeddedExplore = viewModel.selectedTab == .community
+            && viewModel.makeEmbeddedCommunityViewController != nil
+            && _embeddedExploreViewController?.viewIfLoaded?.window == nil
+
+        return WMFDataEnvironment.current.coreDataStore == nil
+            || waitsForEmbeddedExplore
+            || isPresentingYearInReview
+            || _embeddedExploreViewController?.isPresentingModals == true
+    }
+
     /// Home decides whether a pop-up may show now. The coordinator only loads, shows and reports back.
     private var canShowModalNow: Bool {
         guard WMFYearInReviewDataController.AnnouncementPresentationContext.home(isFromDeepLink: didOpenAppFromExternalLink).allowsAnnouncement else {
@@ -192,12 +218,14 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
         updateChromeAppearance(for: viewModel.selectedTab)
         apply(theme: theme)
         presentYearInReviewAnnouncementIfNeeded()
+        updateNewForYouModulesTip(isHomeOnScreen: true)
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         viewModel.isOnScreen = false
         homeCoordinator?.stopFunnelIfNeeded()
+        updateNewForYouModulesTip(isHomeOnScreen: false)
 
         updateChromeAppearance(for: .community)
     }
