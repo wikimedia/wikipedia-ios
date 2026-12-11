@@ -104,6 +104,34 @@ struct WMFActivityTabDataControllerTests {
         #expect(weeklyReads == [4, 3, 2, 1], "Three weeks back through this week, oldest bucket first.")
     }
 
+    /// Top categories this month returns up to three category names ordered by the number of
+    /// articles read in each category, breaking ties alphabetically, with underscores replaced by
+    /// spaces.
+    @Test
+    func topCategoriesRanksByReadCountAndLimitsToThree() async throws {
+        let store = try await fixture.makeTemporaryCoreDataStore()
+        let pageViewsDataController = try WMFPageViewsDataController(coreDataStore: store)
+        let categoriesDataController = try WMFCategoriesDataController(coreDataStore: store)
+        let now = Date()
+
+        let reads: [(title: String, categories: [String])] = [
+            ("Cat", ["Life", "Mammals", "House_pets", "Vertebrates"]),
+            ("Dog", ["Life", "Mammals", "House_pets", "Vertebrates"]),
+            ("Fox", ["Life"]),
+            ("Emu", ["Life", "Flightless_birds"])
+        ]
+
+        for read in reads {
+            _ = try await pageViewsDataController.addPageView(title: read.title, namespaceID: 0, project: enProject, previousPageViewObjectID: nil, timestamp: now)
+            try await categoriesDataController.addCategories(categories: read.categories, articleTitle: read.title, project: enProject)
+        }
+
+        let dataController = WMFActivityTabDataController(coreDataStore: store)
+        let topCategories = try #require(try await dataController.getTopCategories())
+
+        #expect(topCategories == ["Life", "House pets", "Mammals"])
+    }
+
     /// Reading the same article twice in a day collapses to one timeline entry, and the entry kept
     /// is the first visit of that day rather than the most recent one.
     @Test
