@@ -73,6 +73,19 @@ public enum WMFForYouCardMetrics {
             .safeAreaInsets.bottom ?? 0
     }
 
+    /// The larger of the window's left and right safe area insets: the Dynamic Island or the
+    /// rounded corners of a phone in landscape, zero in portrait.
+    @MainActor
+    static var windowSafeAreaHorizontal: CGFloat {
+        let insets = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first?
+            .windows
+            .first(where: \.isKeyWindow)?
+            .safeAreaInsets
+        return max(insets?.left ?? 0, insets?.right ?? 0)
+    }
+
     // The inset and edge helpers are `nonisolated`: the page reads them in `visualEffect`
     // closures, which run off the main actor.
 

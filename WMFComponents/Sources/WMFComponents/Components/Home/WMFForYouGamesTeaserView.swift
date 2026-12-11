@@ -5,10 +5,14 @@ import WMFData
 /// game over the module's green, and a button into the game.
 ///
 /// The module has one card, so it shows no page dots: the button sits where they would be.
+/// On a short screen (an iPhone in landscape) the button moves up beside the title and the event
+/// cards sit side by side, because two stacked cards and the button do not fit there.
 struct WMFForYouGamesTeaserView: View {
 
     @ObservedObject var viewModel: WMFForYouGamesTeaserViewModel
     @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// True when this module fills the screen.
     let isOnScreen: Bool
@@ -19,16 +23,26 @@ struct WMFForYouGamesTeaserView: View {
     let onGoToPreviousModule: () -> Void
     let onGoToNextModule: () -> Void
 
-    private static let eventCardMaxHeight: CGFloat = 192
-    private static let eventCardMinHeight: CGFloat = 110
-    private static let eventCardSpacing: CGFloat = 16
+    nonisolated private static let eventCardMaxHeight: CGFloat = 192
+    nonisolated private static let eventCardMinHeight: CGFloat = 110
+    nonisolated private static let eventCardSpacing: CGFloat = 16
     private static let background = Color(uiColor: WMFColor.green800)
 
     /// The event cards are dark gray, like the design, whatever theme the app uses.
     private static let eventCardBackground = WMFColor.gray700
 
+    private var isShort: Bool { verticalSizeClass == .compact }
+
     private var contentBottomInset: CGFloat {
-        WMFForYouCardMetrics.dotsBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom) + WMFForYouCardMetrics.dotsVerticalPadding
+        let dotsBottomInset = WMFForYouCardMetrics.dotsBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom)
+        // On a short screen the button is beside the title, so nothing sits where the dots would.
+        return isShort ? dotsBottomInset : dotsBottomInset + WMFForYouCardMetrics.dotsVerticalPadding
+    }
+
+    /// The page ignores the safe area, so the content keeps clear of the Dynamic Island and the
+    /// rounded corners of a phone in landscape itself.
+    private var horizontalPadding: CGFloat {
+        16 + WMFForYouCardMetrics.windowSafeAreaHorizontal
     }
 
     var body: some View {
@@ -44,14 +58,16 @@ struct WMFForYouGamesTeaserView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     header
 
-                    eventCards(in: geometry.size.height - restingTopInset - contentBottomInset)
+                    eventCards(in: geometry.size.height - restingTopInset - contentBottomInset, pageHeight: geometry.size.height)
 
-                    playButton
-                        .frame(maxWidth: .infinity)
+                    if !isShort {
+                        playButton
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 // Keeps the height it has on a settled page, so the content never squeezes to fit.
                 .frame(height: max(0, geometry.size.height - restingTopInset - contentBottomInset), alignment: .top)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, horizontalPadding)
                 .padding(.bottom, contentBottomInset)
                 .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .top)
             }
@@ -94,23 +110,49 @@ struct WMFForYouGamesTeaserView: View {
             Text(viewModel.title)
                 .font(Font(WMFFont.for(.georgiaTitle1)))
                 .foregroundStyle(Color(uiColor: WMFColor.white))
-                .lineLimit(2)
+                .lineLimit(isShort ? 1 : 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if isShort {
+                playButton
+            }
             overflowMenu
         }
     }
 
-    private func eventCards(in availableHeight: CGFloat) -> some View {
-        // The cards share what the title and the button leave, up to their height in the design,
-        // so a small phone keeps the button above the tab bar.
-        let headerAndButtonHeight: CGFloat = 140
-        let fitted = (availableHeight - headerAndButtonHeight - Self.eventCardSpacing) / 2
-        let cardHeight = min(Self.eventCardMaxHeight, max(Self.eventCardMinHeight, fitted))
-
-        return VStack(spacing: Self.eventCardSpacing) {
-            eventCard(viewModel.eventA, height: cardHeight)
-            eventCard(viewModel.eventB, height: cardHeight)
+    @ViewBuilder
+    private func eventCards(in availableHeight: CGFloat, pageHeight: CGFloat) -> some View {
+        if isShort {
+            // Side by side under the header row, the cards take the height that row leaves, up to
+            // their height in the design.
+            GeometryReader { proxy in
+                let cardHeight = min(Self.eventCardMaxHeight, proxy.size.height)
+                HStack(spacing: Self.eventCardSpacing) {
+                    eventCard(viewModel.eventA, height: cardHeight)
+                    eventCard(viewModel.eventB, height: cardHeight)
+                }
+            }
+        } else {
+            let cardHeight = Self.eventCardHeight(
+                availableHeight: availableHeight,
+                pageHeight: pageHeight,
+                isRegularWidth: sizeClass == .regular
+            )
+            VStack(spacing: Self.eventCardSpacing) {
+                eventCard(viewModel.eventA, height: cardHeight)
+                eventCard(viewModel.eventB, height: cardHeight)
+            }
         }
+    }
+
+    /// The cards share what the title and the button leave, so the button stays above the tab bar.
+    /// On a compact width they are at most their height in the design. On a regular width they
+    /// are a third of the page, like the cards of the game, unless the button would not fit then
+    /// (an iPad in landscape).
+    nonisolated static func eventCardHeight(availableHeight: CGFloat, pageHeight: CGFloat, isRegularWidth: Bool) -> CGFloat {
+        let headerAndButtonHeight: CGFloat = 140
+        let fitted = (availableHeight - headerAndButtonHeight - eventCardSpacing) / 2
+        let preferred = isRegularWidth ? (pageHeight - 2 * eventCardSpacing) / 3 : eventCardMaxHeight
+        return max(eventCardMinHeight, min(preferred, fitted))
     }
 
     private func eventCard(_ card: WMFWhichCameFirstCardViewModel, height: CGFloat) -> some View {
@@ -121,6 +163,10 @@ struct WMFForYouGamesTeaserView: View {
             incorrectAnswerA11y: "",
             theme: .forYou,
             background: Self.eventCardBackground,
+            eventTextFont: .subheadline,
+            fillsThirdOfContainerOnRegularWidth: false,
+            // Short cards leave no room for the full thumbnail and its padding.
+            thumbnailSide: isShort ? 72 : 100,
             cardHeight: height,
             onTap: { viewModel.onPlay?(viewModel) }
         )

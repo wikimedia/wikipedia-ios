@@ -17,6 +17,13 @@ public struct WMFWhichCameFirstCardView: View {
     /// You feed.
     private let themeOverride: WMFTheme?
     private let backgroundOverride: UIColor?
+    /// The For You teaser shows the event text larger than the game does.
+    private let eventTextFont: WMFFont
+    /// On a regular width the game sizes each card to a third of the screen's height. The For You
+    /// teaser turns this off and works out `cardHeight` itself, so its button stays on screen.
+    private let fillsThirdOfContainerOnRegularWidth: Bool
+    /// The For You teaser uses a smaller thumbnail when its cards are short (an iPhone in landscape).
+    private let thumbnailSide: CGFloat
 
     public init(viewModel: WMFWhichCameFirstCardViewModel, parentViewModel: WMFWhichCameFirstViewModel, cardHeight: CGFloat = 192, onTap: (() -> Void)? = nil) {
         self.init(
@@ -30,9 +37,12 @@ public struct WMFWhichCameFirstCardView: View {
 
     /// The answer strings are read only after the card is revealed. A card that is never
     /// revealed, such as a preview, can pass empty strings.
-    public init(viewModel: WMFWhichCameFirstCardViewModel, correctAnswerA11y: String, incorrectAnswerA11y: String, theme: WMFTheme? = nil, background: UIColor? = nil, cardHeight: CGFloat = 192, onTap: (() -> Void)? = nil) {
+    public init(viewModel: WMFWhichCameFirstCardViewModel, correctAnswerA11y: String, incorrectAnswerA11y: String, theme: WMFTheme? = nil, background: UIColor? = nil, eventTextFont: WMFFont = .footnote, fillsThirdOfContainerOnRegularWidth: Bool = true, thumbnailSide: CGFloat = 100, cardHeight: CGFloat = 192, onTap: (() -> Void)? = nil) {
         self.viewModel = viewModel
         self.backgroundOverride = background
+        self.eventTextFont = eventTextFont
+        self.fillsThirdOfContainerOnRegularWidth = fillsThirdOfContainerOnRegularWidth
+        self.thumbnailSide = thumbnailSide
         self.correctAnswerA11y = correctAnswerA11y
         self.incorrectAnswerA11y = incorrectAnswerA11y
         self.themeOverride = theme
@@ -72,7 +82,7 @@ public struct WMFWhichCameFirstCardView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: viewModel.isRevealed)
         .animation(.easeInOut(duration: 0.18), value: viewModel.isSelected)
-        .modifier(CardHeightModifier(isRegular: sizeClass == .regular, cardHeight: cardHeight))
+        .modifier(CardHeightModifier(isRegular: fillsThirdOfContainerOnRegularWidth && sizeClass == .regular, cardHeight: cardHeight))
     }
 
     private var cardContent: some View {
@@ -125,7 +135,7 @@ public struct WMFWhichCameFirstCardView: View {
     private var eventText: some View {
         ScrollView(.vertical, showsIndicators: true) {
             Text(viewModel.event.text)
-                .font(Font(WMFFont.for(.footnote)))
+                .font(Font(WMFFont.for(eventTextFont)))
                 .foregroundColor(Color(uiColor: theme.text))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.trailing, 2)
@@ -143,12 +153,12 @@ public struct WMFWhichCameFirstCardView: View {
                 Image(uiImage: uiImage)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 100, height: 100)
+                    .frame(width: thumbnailSide, height: thumbnailSide)
                     .clipShape(RoundedRectangle(cornerRadius: 2))
             } else {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(Color(uiColor: theme.midBackground))
-                    .frame(width: 100, height: 100)
+                    .frame(width: thumbnailSide, height: thumbnailSide)
                     .overlay(ProgressView().scaleEffect(0.7))
             }
         }
