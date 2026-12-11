@@ -14,11 +14,13 @@ extension SearchInstrumentation {
     enum ResultMenuAction {
         case open
         case openInNewTab
+        case openInBackgroundTab
 
         var actionSubtype: String {
             switch self {
             case .open: return "feature_menu_open"
             case .openInNewTab: return "feature_menu_new_tab"
+            case .openInBackgroundTab: return "feature_menu_background_tab"
             }
         }
     }
@@ -54,6 +56,22 @@ extension SearchInstrumentation {
         submit(action: "impression", elementId: Self.resultElementID, actionContext: actionContext, project: list.project)
 
         sendResearchEvent(action: "results", actionData: list.resultsActionData(), list: list, numberOfResults: list.rows.count, timeToDisplayResults: timeToDisplayMilliseconds)
+    }
+
+    /// The lexical requests and the semantic request failed, and the error state got on screen. Only the
+    /// research stream has an event for it, because there is no list for an impression. The event is a
+    /// `results` event with no result and the `error` state.
+    /// - Parameter generation: The version of the remote settings that the search used.
+    func logInterleavedSearchFailure(searchTerm: String, project: WMFProject, generation: Int) {
+        let list = WMFSemanticSearchInterleavedListLog(
+            searchTerm: searchTerm,
+            project: project,
+            state: .error,
+            searchIDs: WMFSemanticSearchInterleavedIDs(prefix: nil, fullText: nil, semantic: nil),
+            rows: [],
+            merge: nil,
+            generation: generation)
+        sendResearchEvent(action: "results", actionData: list.resultsActionData(), list: list, numberOfResults: 0)
     }
 
     /// The reader opened a result of the interleaved list.

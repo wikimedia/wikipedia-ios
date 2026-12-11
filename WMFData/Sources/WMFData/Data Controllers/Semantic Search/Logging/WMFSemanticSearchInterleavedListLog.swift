@@ -18,8 +18,13 @@ public enum WMFSemanticSearchInterleaveState: String, Sendable, Equatable, CaseI
     case lexicalOnlyEmpty = "lexical_only_empty"
     /// Lexical returned nothing and semantic returned results.
     case semanticOnly = "semantic_only"
+    /// The lexical requests failed and semantic answered, with results or with nothing. The list is what
+    /// semantic gave.
+    case semanticOnlyError = "semantic_only_error"
     /// Both answered with no results: the existing empty state shows.
     case none
+    /// The lexical requests and the semantic request failed. There is no list: the existing error state shows.
+    case error
 }
 
 /// Why the semantic request gave no answer. The state of the list reports it.
@@ -157,8 +162,12 @@ public struct WMFSemanticSearchInterleavedListLog: Sendable, Equatable {
     /// The seed and the coin flips of the merge. Nil when the list is the lexical list alone.
     public let seed: String?
     public let coinFlips: String?
+    /// The version of the merge procedure. Nil when the list is the lexical list alone.
+    public let mergeVersion: Int?
+    /// The version of the remote settings that the search used. 0 means the app defaults.
+    public let generation: Int
 
-    public init(listID: String = UUID().uuidString.lowercased(), searchTerm: String, project: WMFProject, state: WMFSemanticSearchInterleaveState, searchIDs: WMFSemanticSearchInterleavedIDs, rows: [Row], merge: WMFInterleaveResult<WMFSemanticSearchInterleavedList.Item>?) {
+    public init(listID: String = UUID().uuidString.lowercased(), searchTerm: String, project: WMFProject, state: WMFSemanticSearchInterleaveState, searchIDs: WMFSemanticSearchInterleavedIDs, rows: [Row], merge: WMFInterleaveResult<WMFSemanticSearchInterleavedList.Item>?, generation: Int) {
         self.listID = listID
         self.searchTerm = searchTerm
         self.project = project
@@ -167,6 +176,8 @@ public struct WMFSemanticSearchInterleavedListLog: Sendable, Equatable {
         self.rows = rows
         self.seed = merge?.seedLog
         self.coinFlips = merge?.coinFlipsLog
+        self.mergeVersion = merge?.mergeVersion
+        self.generation = generation
     }
 
     /// The list after the page summary of one card answered. The events of the list report a lexical row as

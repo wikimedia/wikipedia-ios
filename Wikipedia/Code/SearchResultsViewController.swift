@@ -414,9 +414,11 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
     private func performInterleavedSearch(for searchTerm: String, siteURL: URL, project: WMFProject) async {
         let searchStart = ContinuousClock.now
         resultsViewModel.showLoading(project: project)
+        // One read for the search, so the requests, the list and the events have the same numbers.
+        let configuration = WMFSemanticSearchInterleavedDataController.shared.configuration
         do {
             let forcedScenario = siteURL.wmf_languageCode.flatMap { WMFSemanticSearchInterleavedDataController.shared.forcedRetrievalScenario(languageCode: $0) }
-            let outcome = try await interleavedLoader.fetchResults(for: searchTerm, siteURL: siteURL, project: project, forcedScenario: forcedScenario)
+            let outcome = try await interleavedLoader.fetchResults(for: searchTerm, siteURL: siteURL, project: project, forcedScenario: forcedScenario, configuration: configuration)
             guard !Task.isCancelled else { return }
             NSUserActivity.wmf_makeActive(NSUserActivity.wmf_searchResultsActivitySearchSiteURL(siteURL, searchTerm: searchTerm))
             displayedSearchResults = nil
@@ -425,6 +427,7 @@ class SearchResultsViewController: ThemeableViewController, WMFNavigationBarConf
             return
         } catch let SearchResultsLoader.Failure.fetch(error, _) {
             guard !Task.isCancelled, !(error as NSError).wmf_isCancelledError() else { return }
+            instrumentation.logInterleavedSearchFailure(searchTerm: searchTerm, project: project, generation: configuration.generation)
             displaySearchError(error)
         } catch {
             assertionFailure("Unexpected search error: \(error)")
