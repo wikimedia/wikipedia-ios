@@ -7,8 +7,25 @@ import Testing
 @Suite
 struct WMFAppOnboardingViewModelTests {
 
+    @MainActor
     private final class CompletionBox {
-        var completed = false
+        var completed = false {
+            didSet {
+                guard completed else { return }
+                completionWaiter?.resume()
+                completionWaiter = nil
+            }
+        }
+
+        private var completionWaiter: CheckedContinuation<Void, Never>?
+
+        nonisolated init() {}
+
+        /// Returns when the view model calls `onCompletion`.
+        func waitForCompletion() async {
+            guard !completed else { return }
+            await withCheckedContinuation { completionWaiter = $0 }
+        }
     }
 
     private final class LogBox {
@@ -114,12 +131,7 @@ struct WMFAppOnboardingViewModelTests {
         let viewModel = makeViewModel(completionBox: box)
         viewModel.completeAfterLoadingFeed(minimumDisplay: 0, maximumWait: 0)
 
-        // Poll rather than a fixed sleep: completion hops through several tasks, which can
-        // exceed a short fixed wait on slow CI runners.
-        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
-        while !box.completed && ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        await box.waitForCompletion()
         #expect(box.completed == true)
     }
 
