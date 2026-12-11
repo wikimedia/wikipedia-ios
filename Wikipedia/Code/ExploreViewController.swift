@@ -110,7 +110,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
             return existingYirCoordinator
     }
     
-    private var isPresentingModals = false
+    private(set) var isPresentingModals = false
 
     /// True when this session was started by a deep link. Set from outside: by `WMFAppViewController`
     /// for the Explore tab, and by the Home tab for the embedded feed. Modals are suppressed in that

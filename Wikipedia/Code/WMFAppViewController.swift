@@ -876,6 +876,8 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
                     self.isMigrationActive = false
                     self.endMigrationBackgroundTask()
                     self.migrateLegacyDefaultTabTypeIfNeeded()
+                    // This must run before onboarding and before Home shows, because both change the values it reads.
+                    WMFHomeDataController.shared.recordUsedHomeBeforeNewForYouModulesIfNeeded()
                     self.applyUITestLaunchOverridesIfNeeded()
                     self.checkRemoteAppConfigIfNecessary()
                     self.setupControllers()

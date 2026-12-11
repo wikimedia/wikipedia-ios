@@ -1000,6 +1000,8 @@
 "nearby-distance-label-miles" = "$1 miles";
 "new-explore-feed-preferences-customize-explore-feed" = "Customize the Community feed";
 "new-explore-feed-preferences-customize-explore-feed-footer-text" = "Hiding a card type will stop this card type from appearing in the Community feed.";
+"new-for-you-modules-tip-message" = "\"Random Article\", \"Games\", and \"Places of Interest\" are available in For You.";
+"new-for-you-modules-tip-title" = "New Home Feed Modules";
 "new-password-instructions" = "You logged in with a temporary password. To finish logging in set a new password here.";
 "new-password-title" = "Set your password";
 "new-tab" = "New tab";

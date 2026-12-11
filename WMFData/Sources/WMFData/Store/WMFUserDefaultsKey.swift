@@ -134,6 +134,9 @@ public enum WMFUserDefaultsKey: String {
     // Onboarding: For You swipe-up hint
     case hasSeenForYouSwipeOnboarding = "has-seen-for-you-swipe-onboarding"
 
+    // Home feed: whether the reader used Home before they got the new For You modules (T444651)
+    case homeFeedUsedHomeBeforeNewForYouModules = "home-feed-used-home-before-new-for-you-modules"
+
     // Visual editor journey
     case defaultEditMode = "default-edit-mode"
     case skipChooseEditorSheet = "skip-choose-editor-sheet"
