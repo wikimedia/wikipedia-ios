@@ -1,4 +1,5 @@
 import UIKit
+import WebKit
 import SwiftUI
 import WMF
 import WMFComponents
@@ -462,6 +463,7 @@ final class SettingsCoordinator: Coordinator, SettingsCoordinatorDelegate {
             title: CommonStrings.account,
             accountGroupTitle: WMFLocalizedString("account-group-title", value: "Your Account", comment: "Title for account group on account settings screen."),
             vanishAccountTitle: CommonStrings.vanishAccount,
+            twoFactorAuthenticationTitle: WMFLocalizedString("account-security", value: "Account security", comment: "Item on the account settings screen. Opens the website page where the user turns on or manages two-factor authentication."),
             autoSignDiscussionsTitle: WMFLocalizedString("account-talk-preferences-auto-sign-discussions", value: "Auto-sign discussions", comment: "Title for talk page preference that configures adding signature to new posts"),
             talkPagePreferencesTitle: WMFLocalizedString("account-talk-preferences-title", value: "Talk page preferences", comment: "Title for talk page preference sections in account settings"),
             talkPagePreferencesFooter: WMFLocalizedString("account-talk-preferences-auto-sign-discussions-setting-explanation", value: "Auto-signing of discussions will use the signature defined in Signature settings", comment: "Text explaining how setting the auto-signing of talk page discussions preference works")
@@ -480,6 +482,11 @@ final class SettingsCoordinator: Coordinator, SettingsCoordinatorDelegate {
                                     .submitInteraction(action: "click", elementId: "vanish")
                     self?.showVanishAccountWarning()
                 },
+                onTwoFactorAuthentication: { [weak self] in
+                    self?.authInstrument
+                                    .submitInteraction(action: "click", elementId: "two_factor_authentication")
+                    self?.showTwoFactorAuthenticationPage()
+                },
                 onToggleAutoSign: { [weak self] newValue in
                     self?.saveAutoSignTalkPageDiscussions(newValue)
                 }
@@ -495,6 +502,31 @@ final class SettingsCoordinator: Coordinator, SettingsCoordinatorDelegate {
     private func saveAutoSignTalkPageDiscussions(_ newValue: Bool) {
         let userDefaultsStore = WMFDataEnvironment.current.userDefaultsStore
         try? userDefaultsStore?.save(key: WMFUserDefaultsKey.autoSignTalkPageDiscussions.rawValue, value: newValue)
+    }
+
+    /// The app has no API to turn on two-factor authentication, so it opens the website page, where the user is already logged in.
+    private func showTwoFactorAuthenticationPage() {
+        guard let settingsNavigationController = settingsNavigationController,
+              let siteURL = dataStore.primarySiteURL else {
+            return
+        }
+
+        let url = siteURL.appendingPathComponent("wiki/Special:OATHManage")
+        let addToAuthenticatorAppTitle = WMFLocalizedString("account-two-factor-authentication-add-to-authenticator-app", value: "Add to authenticator app", comment: "Button over the website page that sets up two-factor authentication. Adds the account to the authenticator app on the device, such as Passwords, so the user does not need to copy the key.")
+        let addToAuthenticatorAppHint = WMFLocalizedString("account-two-factor-authentication-add-to-authenticator-app-hint", value: "When Passwords asks where to add the code, choose your Wikipedia password.", comment: "Text under the button that adds the account to the authenticator app. Passwords can have more than one saved password for the account, and the code is only suggested in the app from the Wikipedia one.")
+        let configuration = SinglePageWebViewController.StandardConfig(url: url, useSimpleNavigationBar: true, pageActionForLoadedPage: { [weak self] webView in
+            // Only when the page shows the setup code. If the page changes and it cannot be read, the user follows the page.
+            guard let setupURL = await TwoFactorAuthenticationSetupCode.authenticatorAppURL(in: webView) else {
+                return nil
+            }
+            return SinglePageWebViewController.StandardConfig.PageAction(title: addToAuthenticatorAppTitle, hint: addToAuthenticatorAppHint) {
+                self?.authInstrument
+                    .submitInteraction(action: "click", elementId: "two_factor_add_to_authenticator_app")
+                UIApplication.shared.open(setupURL)
+            }
+        })
+        let viewController = SinglePageWebViewController(configType: .standard(configuration), theme: theme)
+        settingsNavigationController.pushViewController(viewController, animated: true)
     }
 
     private func showVanishAccountWarning() {
@@ -938,5 +970,64 @@ private final class SettingsLanguagesDelegateBridge: NSObject, WMFPreferredLangu
         MainActor.assumeIsolated {
             coordinator.handleLanguagesDidUpdate()
         }
+    }
+}
+
+// MARK: - Two-factor authentication setup
+
+/// Reads the setup code on the website page that turns on two-factor authentication.
+/// The page shows it as a QR code for another device. On this device, the app opens it as a link, and iOS
+/// adds the account to the authenticator app, such as Passwords.
+enum TwoFactorAuthenticationSetupCode {
+
+    /// Draws the QR code into a canvas with a white border, because the page draws it without one.
+    private static let script = """
+        const image = document.querySelector('img.mw-oath-qrcode');
+        if (!image || !image.src.startsWith('data:image/')) {
+            return null;
+        }
+        await image.decode();
+        const size = 512;
+        const border = 32;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, size, size);
+        context.drawImage(image, border, border, size - 2 * border, size - 2 * border);
+        return canvas.toDataURL('image/png');
+        """
+
+    /// Returns the otpauth link of the setup code, or nil when the page does not show one.
+    @MainActor static func authenticatorAppURL(in webView: WKWebView) async -> URL? {
+        guard let dataURL = try? await webView.callAsyncJavaScript(script, in: nil, contentWorld: .defaultClient) as? String,
+              let commaIndex = dataURL.firstIndex(of: ","),
+              let imageData = Data(base64Encoded: String(dataURL[dataURL.index(after: commaIndex)...])) else {
+            return nil
+        }
+        return authenticatorAppURL(fromQRCodeImageData: imageData)
+    }
+
+    static func authenticatorAppURL(fromQRCodeImageData imageData: Data) -> URL? {
+        guard let image = CIImage(data: imageData),
+              let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) else {
+            return nil
+        }
+        let messages = detector.features(in: image).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+        return messages.lazy.compactMap { authenticatorAppURL(fromQRCodeMessage: $0) }.first
+    }
+
+    /// Accepts only a time based code with a secret, so a different QR code never opens.
+    static func authenticatorAppURL(fromQRCodeMessage message: String) -> URL? {
+        guard let components = URLComponents(string: message),
+              components.scheme?.lowercased() == "otpauth",
+              components.host?.lowercased() == "totp",
+              let secret = components.queryItems?.first(where: { $0.name == "secret" })?.value,
+              !secret.isEmpty,
+              let url = components.url else {
+            return nil
+        }
+        return url
     }
 }

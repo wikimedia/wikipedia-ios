@@ -29,7 +29,7 @@ final class WMFSettingsViewModelsReleaseTests: XCTestCase {
     func testAccountSettingsViewModelIsReleased() async {
         await assertReleased {
             let viewModel = WMFAccountSettingsViewModel(
-                localizedStrings: .init(title: "Account", accountGroupTitle: "Account", vanishAccountTitle: "Vanish", autoSignDiscussionsTitle: "Auto sign", talkPagePreferencesTitle: "Talk", talkPagePreferencesFooter: "Footer"),
+                localizedStrings: .init(title: "Account", accountGroupTitle: "Account", vanishAccountTitle: "Vanish", twoFactorAuthenticationTitle: "Account security", autoSignDiscussionsTitle: "Auto sign", talkPagePreferencesTitle: "Talk", talkPagePreferencesFooter: "Footer"),
                 username: "Reader",
                 autoSignDiscussions: true,
                 userDefaultsStore: WMFMockKeyValueStore()

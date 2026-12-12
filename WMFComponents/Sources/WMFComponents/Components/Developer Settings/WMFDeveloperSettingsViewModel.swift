@@ -267,6 +267,7 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         let forceEmailAuth = WMFFormItemSelectViewModel(title: localizedStrings.forceEmailAuth, isSelected: WMFDeveloperSettingsDataController.shared.forceEmailAuth)
         let forceMaxArticleTabsTo5 = WMFFormItemSelectViewModel(title: "Force Max Article Tabs to 5", isSelected: WMFDeveloperSettingsDataController.shared.forceMaxArticleTabsTo5)
         let forceHcaptchaChallenge = WMFFormItemSelectViewModel(title: "Force hCaptcha Challenge", isSelected: WMFDeveloperSettingsDataController.shared.forceHCaptchaChallenge)
+        let showAccountSecurity = WMFFormItemSelectViewModel(title: "Show Account Security in Settings", isSelected: WMFDeveloperSettingsDataController.shared.showAccountSecurity)
         let allowGestureZoomArticleWebview = WMFFormItemSelectViewModel(title: "Allow pinch to zoom when reading articles", isSelected: WMFDeveloperSettingsDataController.shared.allowGestureZoomArticleWebview)
 
         formViewModel = WMFFormViewModel(sections: [
@@ -276,6 +277,7 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
                 forceEmailAuth,
                 forceMaxArticleTabsTo5,
                 forceHcaptchaChallenge,
+                showAccountSecurity,
                 allowGestureZoomArticleWebview
             ], selectType: .multi)
         ])
@@ -294,6 +296,10 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
 
         forceMaxArticleTabsTo5.$isSelected
             .sink { isSelected in WMFDeveloperSettingsDataController.shared.forceMaxArticleTabsTo5 = isSelected }
+            .store(in: &subscribers)
+
+        showAccountSecurity.$isSelected
+            .sink { isSelected in WMFDeveloperSettingsDataController.shared.showAccountSecurity = isSelected }
             .store(in: &subscribers)
 
         forceHcaptchaChallenge.$isSelected

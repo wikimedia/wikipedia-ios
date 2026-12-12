@@ -103,6 +103,12 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         set { saveFlag(.forceHCaptchaChallenge, newValue) }
     }
 
+    /// Shows the Account security item in Settings › Account, which opens the website page for two-factor authentication. Off until the item ships.
+    public var showAccountSecurity: Bool {
+        get { loadFlag(.showAccountSecurity) }
+        set { saveFlag(.showAccountSecurity, newValue) }
+    }
+
     public var allowGestureZoomArticleWebview: Bool {
         get { loadFlag(.allowGestureZoomArticleWebview) }
         set { saveFlag(.allowGestureZoomArticleWebview, newValue) }
