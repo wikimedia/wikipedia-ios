@@ -150,6 +150,11 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
         else {
             return
         }
+        // AutoFill, such as Passwords, types the code one digit at a time, like the keyboard. Send it when the last digit arrives.
+        if sender === oathTokenFields.last, areRequiredFieldsPopulated() {
+            save()
+            return
+        }
         makeNextTextFieldFirstResponder(currentTextField: sender, direction: .forward)
     }
     
@@ -251,6 +256,12 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
                 field.text = String(char)
             }
             enableProgressiveButton(areRequiredFieldsPopulated())
+            // A pasted code arrives at once. Send it right away.
+            if areRequiredFieldsPopulated() {
+                DispatchQueue.main.async { [weak self] in
+                    self?.save()
+                }
+            }
             return false
         }
         
@@ -302,6 +313,8 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
                 $0.rightViewMode = .never
                 $0.textAlignment = .center
             }
+            // Lets iOS suggest the code from Passwords. It goes into the first field, and the paste handling fills the others.
+            oathTokenFields.first?.textContentType = .oneTimeCode
 
             // Cast fields once here to set 'deleteBackwardDelegate' rather than casting everywhere else UITextField is expected.
             if let fields = oathTokenFields as? [WMFDeleteBackwardReportingTextField] {
