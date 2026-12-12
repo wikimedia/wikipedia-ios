@@ -43,6 +43,9 @@ let WMFYearToSessionSecondsMapping =  "WMFYearToSessionSecondsMapping"
 @objc public extension UserDefaults {
     @objc(WMFUserDefaultsKey) class Key: NSObject {
         static let isUserUnawareOfLogout = "WMFIsUserUnawareOfLogout"
+        static let wasLoggedOutBecausePasswordWasRejected = "WMFWasLoggedOutBecausePasswordWasRejected"
+        static let didDismissBackgroundLoginChallenge = "WMFDidDismissBackgroundLoginChallenge"
+        static let isBackgroundLoginChallengeDeferred = "WMFIsBackgroundLoginChallengeDeferred"
         static let didShowDescriptionPublishedPanel = "WMFDidShowDescriptionPublishedPanel"
         static let didShowEditingOnboarding = "WMFDidShowEditingOnboarding"
         static let didShowInformationEditingMessage = "WMFdDidShowInformationEditingMessage"
@@ -403,6 +406,33 @@ let WMFYearToSessionSecondsMapping =  "WMFYearToSessionSecondsMapping"
         }
         set {
             set(newValue, forKey: UserDefaults.Key.isUserUnawareOfLogout)
+        }
+    }
+
+    var wasLoggedOutBecausePasswordWasRejected: Bool {
+        get {
+            return bool(forKey: UserDefaults.Key.wasLoggedOutBecausePasswordWasRejected)
+        }
+        set {
+            set(newValue, forKey: UserDefaults.Key.wasLoggedOutBecausePasswordWasRejected)
+        }
+    }
+
+    var isBackgroundLoginChallengeDeferred: Bool {
+        get {
+            return bool(forKey: UserDefaults.Key.isBackgroundLoginChallengeDeferred)
+        }
+        set {
+            set(newValue, forKey: UserDefaults.Key.isBackgroundLoginChallengeDeferred)
+        }
+    }
+
+    var didDismissBackgroundLoginChallenge: Bool {
+        get {
+            return bool(forKey: UserDefaults.Key.didDismissBackgroundLoginChallenge)
+        }
+        set {
+            set(newValue, forKey: UserDefaults.Key.didDismissBackgroundLoginChallenge)
         }
     }
 

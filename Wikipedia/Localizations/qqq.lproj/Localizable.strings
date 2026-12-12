@@ -965,8 +965,12 @@
 "learn-more-title" = "Button title text to learn more, used in various contexts. It typically sends users to another view with additional context about the feature.";
 "loading-accessibility-label" = "Accessibility label of a placeholder that stands in for content that is still loading. VoiceOver reads it in place of a loading indicator.";
 "lockscreen-search-widget-description" = "Text for description of lockscreen search widget displayed when adding to lock screen.";
+"log-in-again-not-now-button-title" = "Button that closes the alert asking the user to log in again. The user can log in later from their profile.";
+"log-in-again-subtitle" = "Message of the alert shown when the app could not log the user in automatically, for example because a captcha is needed.";
+"log-in-again-title" = "Title of the alert shown when the app could not log the user in automatically, for example because a captcha is needed.";
 "logged-out-continue-without-logging-in-button-title" = "Title for button allowing user to continue without logging back in to their account";
 "logged-out-log-back-in-button-title" = "Title for button allowing user to log back in to their account";
+"logged-out-password-rejected-subtitle" = "Subtitle for letting user know they were logged out because the saved password no longer works, for example after a password change on another device.";
 "logged-out-subtitle" = "Subtitle for letting user know there was a problem authenticating their account.";
 "logged-out-title" = "Title for education panel letting user know they have been logged out.";
 "login-forgot-password" = "Button text for loading the password reminder interface";
@@ -1592,8 +1596,13 @@
 "top-read-widget-readers-count" = "Text for displaying the number of readers an article has in the top read widget. $1 is replaced with the number of readers.";
 "top-read-widget-title" = "Text for title of Top read widget.";
 "tutorial-title" = "Button title text that triggers a tutorial flow. This can be a series of tooltips informing the user on how a feature works.";
+"two-factor-email-code-expired-new-code-sent" = "Shown on the email verification code screen when the code expired and a new one was sent.";
+"two-factor-email-code-not-received" = "Link on the email verification code screen. Tapping it explains what to do when the email with the code does not arrive.";
+"two-factor-email-code-not-received-help" = "Help shown when the user taps \"Didn't get the code?\" on the email verification code screen.";
 "two-factor-email-login-continue" = "Button text for finishing email two factor login";
 "two-factor-email-login-instructions" = "Instructions for email two factor login interface";
+"two-factor-email-new-code-sent" = "Shown on the email verification code screen after the user asked for a new code.";
+"two-factor-email-send-new-code" = "Button in the help for an email verification code that did not arrive. Sends a new code to the user's email address.";
 "two-factor-login-continue" = "Button text for finishing two factor login";
 "two-factor-login-instructions" = "Instructions for two factor login interface";
 "two-factor-login-title" = "Title for two factor login interface";

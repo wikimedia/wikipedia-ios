@@ -965,8 +965,12 @@
 "learn-more-title" = "Learn more";
 "loading-accessibility-label" = "Loading";
 "lockscreen-search-widget-description" = "Quick access to search Wikipedia from your lock screen.";
+"log-in-again-not-now-button-title" = "Not now";
+"log-in-again-subtitle" = "For your security, we need you to log in again. Your reading lists will sync after you log in.";
+"log-in-again-title" = "Log in again to continue";
 "logged-out-continue-without-logging-in-button-title" = "Continue without logging in";
 "logged-out-log-back-in-button-title" = "Log back in to your account";
+"logged-out-password-rejected-subtitle" = "Your password may have been changed on another device or on the website. To sync your reading lists and edit under your username, log in again with your current password.";
 "logged-out-subtitle" = "There was a problem authenticating your account. In order to sync your reading lists and edit under your user name please log back in.";
 "logged-out-title" = "You have been logged out";
 "login-forgot-password" = "Forgot your password?";
@@ -1592,8 +1596,13 @@
 "top-read-widget-readers-count" = "$1 readers";
 "top-read-widget-title" = "Top read";
 "tutorial-title" = "Tutorial";
+"two-factor-email-code-expired-new-code-sent" = "This code expired. We sent a new code to your email.";
+"two-factor-email-code-not-received" = "Didn't get the code?";
+"two-factor-email-code-not-received-help" = "The code can take a few minutes to arrive. Check your spam folder, or send a new code.";
 "two-factor-email-login-continue" = "Continue log in";
 "two-factor-email-login-instructions" = "Please enter email verification code";
+"two-factor-email-new-code-sent" = "We sent a new code to your email.";
+"two-factor-email-send-new-code" = "Send a new code";
 "two-factor-login-continue" = "Continue log in";
 "two-factor-login-instructions" = "Please enter two factor verification code";
 "two-factor-login-title" = "Log in to your account";
