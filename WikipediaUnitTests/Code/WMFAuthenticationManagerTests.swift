@@ -187,3 +187,69 @@ private final class StubCurrentUserFetcher: WMFCurrentUserFetcher, @unchecked Se
         }
     }
 }
+
+/// What the automatic login does when the server does not log the user in (T448183). Only a rejected password logs out.
+final class WMFAuthenticationManagerBackgroundLoginFailureTests: XCTestCase {
+
+    private typealias MediaWikiMessage = WMFAccountLoginError.MediaWikiMessage
+
+    private func response(for error: Error) -> BackgroundLoginFailureResponse {
+        return WMFAuthenticationManager.backgroundLoginFailureResponse(for: error)
+    }
+
+    func testCodeRequestsAskForTheCode() {
+        XCTAssertEqual(response(for: WMFAccountLoginError.needsEmailAuthToken(nil)), .askForEmailCode)
+        XCTAssertEqual(response(for: WMFAccountLoginError.needsOathTokenFor2FA(nil)), .askForOathToken)
+    }
+
+    func testCaptchaAndPasswordChangeAskToLogIn() {
+        XCTAssertEqual(response(for: WMFAccountLoginError.captchaRequired("123", nil)), .askToLogIn)
+        XCTAssertEqual(response(for: WMFAccountLoginError.hCaptchaRequired("key", nil)), .askToLogIn)
+        XCTAssertEqual(response(for: WMFAccountLoginError.temporaryPasswordNeedsChange(nil)), .askToLogIn)
+    }
+
+    func testRejectedPasswordLogsOut() {
+        // A wrong password comes back with status FAIL, so as `statusNotPass` with the message code.
+        let message = MediaWikiMessage(text: "Incorrect username or password entered.", code: "wrongpassword")
+        XCTAssertEqual(response(for: WMFAccountLoginError.statusNotPass(message)), .logOutPasswordRejected)
+        XCTAssertEqual(response(for: WMFAccountLoginError.wrongPassword(message)), .logOutPasswordRejected)
+    }
+
+    func testAnswersWithoutAReasonAreRetried() {
+        XCTAssertEqual(response(for: WMFAccountLoginError.statusNotPass(nil)), .retryLater)
+        XCTAssertEqual(response(for: WMFAccountLoginError.statusNotPass(MediaWikiMessage(text: "Something", code: nil))), .retryLater)
+        XCTAssertEqual(response(for: WMFAccountLoginError.cannotExtractLoginStatus), .retryLater)
+        XCTAssertEqual(response(for: WMFAccountLoginError.failedToParseAuthManagerInfo(nil)), .retryLater)
+    }
+
+    func testThrottledLoginIsRetried() {
+        let message = MediaWikiMessage(text: "You have made too many recent login attempts.", code: "login-throttled")
+        XCTAssertEqual(response(for: WMFAccountLoginError.statusNotPass(message)), .retryLater)
+    }
+
+    func testLostLoginStartsOver() {
+        // The login that asked for the code is gone, for example after the code expired. Not a reason to log out.
+        let message = MediaWikiMessage(text: "Authentication is not in progress or session data has been lost. Please start again from the beginning.", code: "authmanager-authn-not-in-progress")
+        XCTAssertEqual(response(for: WMFAccountLoginError.statusNotPass(message)), .startOver)
+    }
+
+    func testOtherServerReasonsStillLogOut() {
+        let message = MediaWikiMessage(text: "Blocked", code: "login-userblocked")
+        XCTAssertEqual(response(for: WMFAccountLoginError.statusNotPass(message)), .logOut)
+    }
+
+    func testUnreadableResponseIsRetried() {
+        // An HTML error page read as JSON.
+        let jsonError = NSError(domain: NSCocoaErrorDomain, code: NSPropertyListReadCorruptError)
+        XCTAssertEqual(response(for: jsonError), .retryLater)
+    }
+
+    func testNetworkAndServerErrorsAreRetried() {
+        XCTAssertEqual(response(for: URLError(.notConnectedToInternet)), .retryLater)
+        XCTAssertEqual(response(for: RequestError.http(503)), .retryLater)
+    }
+
+    func testWaitingForTheUserIsTransient() {
+        XCTAssertTrue(WMFAuthenticationManager.isTransientError(BackgroundLoginError.waitingForUser))
+    }
+}

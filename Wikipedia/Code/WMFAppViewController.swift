@@ -294,6 +294,11 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
                                                object: nil)
 
         NotificationCenter.default.addObserver(self,
+                                               selector: #selector(autoLoginNeedsLogIn(_:)),
+                                               name: WMFAuthenticationManager.autoLoginNeedsLogIn,
+                                               object: nil)
+
+        NotificationCenter.default.addObserver(self,
                                                selector: #selector(articleViewControllerDidDisappear(_:)),
                                                name: .articleViewControllerDidDisappear,
                                                object: nil)
@@ -507,6 +512,10 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
         if isResumeComplete {
             performTasksThatShouldOccurAfterBecomeActiveAndResume()
             UserHistoryFunnel.shared.logSnapshot()
+            // The server asked for a code while the app was in the background. Log in again now, so the code is new.
+            if dataStore.authenticationManager.resumeDeferredBackgroundLoginChallenge() {
+                dataStore.authenticationManager.attemptLogin()
+            }
         }
     }
 
@@ -622,33 +631,15 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
     }
 
     @objc private func autoLoginNeedsEmailToken(_ notification: Notification) {
-        
-        guard let userInfo = notification.userInfo else {
-            return
-        }
-        
-        let vc = createTwoFactorViewControllerFromAutoLoginNotification(userInfo: userInfo, needsEmailToken: true)
-        if let vc = vc {
-            let navVC = WMFComponentNavigationController(rootViewController: vc, modalPresentationStyle: .overFullScreen, customBarBackgroundColor: nil)
-            currentTabNavigationController?.present(navVC, animated: true, completion: nil)
-        } else {
-            dataStore.authenticationManager.logout(initiatedBy: .app) {}
-        }
+        presentTwoFactorViewControllerFromAutoLogin(userInfo: notification.userInfo ?? [:], needsEmailToken: true)
     }
 
     @objc private func autoLoginNeedsOathToken(_ notification: Notification) {
-        
-        guard let userInfo = notification.userInfo else {
-            return
-        }
-        
-        let vc = createTwoFactorViewControllerFromAutoLoginNotification(userInfo: userInfo, needsEmailToken: false)
-        if let vc = vc {
-            let navVC = WMFComponentNavigationController(rootViewController: vc, modalPresentationStyle: .overFullScreen, customBarBackgroundColor: nil)
-            currentTabNavigationController?.present(navVC, animated: true, completion: nil)
-        } else {
-            dataStore.authenticationManager.logout(initiatedBy: .app) {}
-        }
+        presentTwoFactorViewControllerFromAutoLogin(userInfo: notification.userInfo ?? [:], needsEmailToken: false)
+    }
+
+    @objc private func autoLoginNeedsLogIn(_ notification: Notification) {
+        presentLogInAgainAlert()
     }
 
     @objc private func articleViewControllerDidDisappear(_ notification: Notification) {
@@ -1146,6 +1137,9 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
     private func finishResumingApp() {
         let resumeAndAnnouncementsCompleteGroup = WMFTaskGroup()
         resumeAndAnnouncementsCompleteGroup.enter()
+        if UIApplication.shared.applicationState != .background {
+            dataStore.authenticationManager.resumeDeferredBackgroundLoginChallenge()
+        }
         dataStore.authenticationManager.attemptLogin { [self] in
             self.checkRemoteAppConfigIfNecessary()
             if self.reachabilityNotifier == nil {
@@ -2751,7 +2745,12 @@ extension WMFAppViewController {
 
     private func presentLoggedOutAlert(_ authenticationManager: WMFAuthenticationManager) {
         let title = WMFLocalizedString("logged-out-title", value: "You have been logged out", comment: "Title for education panel letting user know they have been logged out.")
-        let message = WMFLocalizedString("logged-out-subtitle", value: "There was a problem authenticating your account. In order to sync your reading lists and edit under your user name please log back in.", comment: "Subtitle for letting user know there was a problem authenticating their account.")
+        let message: String
+        if authenticationManager.wasLoggedOutBecausePasswordWasRejected {
+            message = WMFLocalizedString("logged-out-password-rejected-subtitle", value: "Your password may have been changed on another device or on the website. To sync your reading lists and edit under your username, log in again with your current password.", comment: "Subtitle for letting user know they were logged out because the saved password no longer works, for example after a password change on another device.")
+        } else {
+            message = WMFLocalizedString("logged-out-subtitle", value: "There was a problem authenticating your account. In order to sync your reading lists and edit under your user name please log back in.", comment: "Subtitle for letting user know there was a problem authenticating their account.")
+        }
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(logBackInAction(for: authenticationManager))
         alert.addAction(continueWithoutLoggingInAction(for: authenticationManager))
@@ -2787,29 +2786,72 @@ extension WMFAppViewController {
     }
 }
 
-// MARK: - Two-factor login from auto login
+// MARK: - Challenges from auto login
 
 extension WMFAppViewController {
-    @objc func createTwoFactorViewControllerFromAutoLoginNotification(userInfo: [AnyHashable : Any], needsEmailToken: Bool) -> WMFTwoFactorPasswordViewController? {
-        guard let message = userInfo["mediaWikiMessage"] as? String else {
-            return nil
+    /// The code screen for the automatic login. Closing it keeps the saved credentials: the user logs in again
+    /// from the profile, and the server sends a new code then. In the background it waits until the app is opened.
+    private func presentTwoFactorViewControllerFromAutoLogin(userInfo: [AnyHashable: Any], needsEmailToken: Bool) {
+        let authenticationManager = dataStore.authenticationManager
+        // The user is not here to type the code, and an email code could expire before they open the app.
+        guard UIApplication.shared.applicationState != .background else {
+            authenticationManager.backgroundLoginChallengeWasDeferred()
+            return
         }
-        
-        let authInstrument = userInfo["authInstrument"] as? WMFTestKitchen.InstrumentImpl
-        
-        let vc = WMFTwoFactorPasswordViewController.wmf_initialViewControllerFromClassStoryboard()
-        vc?.mediaWikiMessage = message
-        vc?.authInstrument = authInstrument
-        
+        guard let twoFactorViewController = WMFTwoFactorPasswordViewController.wmf_initialViewControllerFromClassStoryboard(),
+              let presenter = topMostViewController else {
+            authenticationManager.backgroundLoginChallengeWasDismissed()
+            return
+        }
+
+        twoFactorViewController.mediaWikiMessage = userInfo["mediaWikiMessage"] as? String
+        twoFactorViewController.authInstrument = userInfo["authInstrument"] as? WMFTestKitchen.InstrumentImpl
         if needsEmailToken {
-            vc?.setDisplayModeToShortAlphanumeric()
+            twoFactorViewController.setDisplayModeToShortAlphanumeric()
         }
-        
-        vc?.cancelAction = { [weak self] in
-            self?.dataStore.authenticationManager.logout(initiatedBy: .app)
+        twoFactorViewController.cancelAction = {
+            authenticationManager.backgroundLoginChallengeWasDismissed()
         }
-        
-        return vc
+
+        let navigationController = WMFComponentNavigationController(rootViewController: twoFactorViewController, modalPresentationStyle: .overFullScreen, customBarBackgroundColor: nil)
+        presenter.present(navigationController, animated: true, completion: nil)
+    }
+
+    /// The automatic login needs a captcha or a new password. The login form handles both, filled in with the saved credentials.
+    private func presentLogInAgainAlert() {
+        let authenticationManager = dataStore.authenticationManager
+        guard let presenter = topMostViewController else {
+            authenticationManager.backgroundLoginChallengeWasDismissed()
+            return
+        }
+
+        let title = WMFLocalizedString("log-in-again-title", value: "Log in again to continue", comment: "Title of the alert shown when the app could not log the user in automatically, for example because a captcha is needed.")
+        let message = WMFLocalizedString("log-in-again-subtitle", value: "For your security, we need you to log in again. Your reading lists will sync after you log in.", comment: "Message of the alert shown when the app could not log the user in automatically, for example because a captcha is needed.")
+        let notNowTitle = WMFLocalizedString("log-in-again-not-now-button-title", value: "Not now", comment: "Button that closes the alert asking the user to log in again. The user can log in later from their profile.")
+
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: notNowTitle, style: .cancel) { _ in
+            authenticationManager.backgroundLoginChallengeWasDismissed()
+        })
+        alert.addAction(UIAlertAction(title: CommonStrings.logIn, style: .default) { [weak self] _ in
+            self?.presentLoginViewControllerFromAutoLogin()
+        })
+        presenter.present(alert, animated: true, completion: nil)
+    }
+
+    private func presentLoginViewControllerFromAutoLogin() {
+        let authenticationManager = dataStore.authenticationManager
+        guard let loginViewController = WMFLoginViewController.wmf_initialViewControllerFromClassStoryboard(),
+              let presenter = topMostViewController else {
+            authenticationManager.backgroundLoginChallengeWasDismissed()
+            return
+        }
+        loginViewController.apply(theme: theme)
+        loginViewController.loginDismissedHandler = {
+            authenticationManager.backgroundLoginChallengeWasDismissed()
+        }
+        let navigationController = WMFComponentNavigationController(rootViewController: loginViewController, modalPresentationStyle: .overFullScreen, customBarBackgroundColor: nil)
+        presenter.present(navigationController, animated: true, completion: nil)
     }
 }
 

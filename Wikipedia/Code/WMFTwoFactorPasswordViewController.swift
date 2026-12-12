@@ -54,6 +54,21 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
         isEmailAuth = true
     }
 
+    @objc func emailCodeHelpTapped(_ recognizer: UITapGestureRecognizer) {
+        let title = WMFLocalizedString("two-factor-email-code-not-received", value: "Didn't get the code?", comment: "Link on the email verification code screen. Tapping it explains what to do when the email with the code does not arrive.")
+        let message = WMFLocalizedString("two-factor-email-code-not-received-help", value: "The code can take a few minutes to arrive. Check your spam folder, or send a new code.", comment: "Help shown when the user taps \"Didn't get the code?\" on the email verification code screen.")
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        // Only the automatic login can start over by itself; the manual login has the typed password and its own screen.
+        if userName == nil || password == nil {
+            let sendNewCodeTitle = WMFLocalizedString("two-factor-email-send-new-code", value: "Send a new code", comment: "Button in the help for an email verification code that did not arrive. Sends a new code to the user's email address.")
+            alert.addAction(UIAlertAction(title: sendNewCodeTitle, style: .default) { [weak self] _ in
+                self?.requestNewEmailCode(becauseCodeExpired: false)
+            })
+        }
+        alert.addAction(UIAlertAction(title: CommonStrings.okTitle, style: .default))
+        present(alert, animated: true)
+    }
+
     @objc func displayModeToggleTapped(_ recognizer: UITapGestureRecognizer) {
         guard recognizer.state == .ended else {
             return
@@ -270,7 +285,11 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
         if isEmailAuth {
             displayMode = .shortAlphanumeric
             backupOathTokenField.textContentType = .oneTimeCode
-            displayModeToggle.isHidden = true
+
+            // Email codes have no backup codes, so the toggle link becomes the help for a code that did not arrive.
+            displayModeToggle.text = WMFLocalizedString("two-factor-email-code-not-received", value: "Didn't get the code?", comment: "Link on the email verification code screen. Tapping it explains what to do when the email with the code does not arrive.")
+            displayModeToggle.accessibilityTraits = .link
+            displayModeToggle.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(emailCodeHelpTapped(_:))))
 
             loginButton.setTitle(WMFLocalizedString("two-factor-email-login-continue", value:"Continue log in", comment:"Button text for finishing email two factor login"), for: .normal)
             
@@ -335,13 +354,14 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
             
             // This case likely happens when we're trying to autologin in the background. Try to log in with saved credentials.
             let token = token()
-            MWKDataStore.shared().authenticationManager.loginWithSavedCredentials(emailToken: token, oathToken: token, backgroundAuthInstrument: authInstrument) { result in
+            MWKDataStore.shared().authenticationManager.loginWithSavedCredentials(emailToken: token, oathToken: token, backgroundAuthInstrument: authInstrument) { [weak self] result in
+                guard let self else { return }
                 switch result {
                 case .success:
                     self.loginSuccessCompletion?()
                     self.dismiss(animated: true)
                 case .failure(let error):
-                    WMFToastManager.sharedInstance.showErrorAlert(error as NSError, sticky: true, dismissPreviousToasts: true, tapCallBack: nil)
+                    self.showSavedCredentialsLoginFailure(error)
                 }
             }
             return
@@ -404,6 +424,71 @@ class WMFTwoFactorPasswordViewController: WMFScrollViewController, UITextFieldDe
         }
     }
     
+    /// A failed answer in the automatic login. The authentication manager has already logged out
+    /// or asked the user to log in again when needed; this screen only shows what happened.
+    private func showSavedCredentialsLoginFailure(_ error: Error) {
+        switch WMFAuthenticationManager.backgroundLoginFailureResponse(for: error) {
+        case .askForEmailCode, .askForOathToken:
+            // The server asks for the code again: the code was wrong or expired.
+            showInvalidCode(message: (error as? WMFAccountLoginError)?.errorDescription)
+        case .retryLater:
+            if case WMFAccountLoginError.wrongToken = error {
+                showInvalidCode(message: nil)
+            } else {
+                enableProgressiveButton(true)
+                WMFToastManager.sharedInstance.showErrorAlert(error as NSError, sticky: true, dismissPreviousToasts: true, tapCallBack: nil)
+            }
+        case .startOver:
+            requestNewEmailCode(becauseCodeExpired: true)
+        case .askToLogIn, .logOutPasswordRejected, .logOut:
+            dismiss(animated: true)
+        }
+    }
+
+    /// Starts the automatic login again. For an email code, the server sends a new code.
+    private func requestNewEmailCode(becauseCodeExpired: Bool) {
+        wmf_hideKeyboard()
+        tokenAlertLabel.isHidden = true
+        enableProgressiveButton(false)
+        MWKDataStore.shared().authenticationManager.loginWithSavedCredentials(isRequestingNewCode: true, backgroundAuthInstrument: authInstrument) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                self.loginSuccessCompletion?()
+                self.dismiss(animated: true)
+            case .failure(WMFAccountLoginError.needsEmailAuthToken(let message)) where message?.code == Self.emailCodeSentMessageCode:
+                self.subTitleLabel.text = message?.text ?? self.subTitleLabel.text
+                self.oathTokenFields.forEach { $0.text = nil }
+                self.backupOathTokenField.text = nil
+                let codeSent = becauseCodeExpired
+                    ? WMFLocalizedString("two-factor-email-code-expired-new-code-sent", value: "This code expired. We sent a new code to your email.", comment: "Shown on the email verification code screen when the code expired and a new one was sent.")
+                    : WMFLocalizedString("two-factor-email-new-code-sent", value: "We sent a new code to your email.", comment: "Shown on the email verification code screen after the user asked for a new code.")
+                WMFToastManager.sharedInstance.showToast(codeSent, sticky: false, dismissPreviousToasts: true, tapCallBack: nil)
+                self.makeAppropriateFieldFirstResponder()
+            case .failure(let error):
+                if WMFAuthenticationManager.backgroundLoginFailureResponse(for: error) == .startOver {
+                    // Starting over failed the same way: do not loop.
+                    self.enableProgressiveButton(true)
+                    WMFToastManager.sharedInstance.showErrorAlert(error as NSError, sticky: true, dismissPreviousToasts: true, tapCallBack: nil)
+                } else {
+                    // For example "Too many emails requested", or the code for a two-factor app.
+                    self.showSavedCredentialsLoginFailure(error)
+                }
+            }
+        }
+    }
+
+    /// The message code of the server's first request for an email code. A different code is an error, such as too many emails.
+    private static let emailCodeSentMessageCode = "emailauth-login-message"
+
+    private func showInvalidCode(message: String?) {
+        tokenAlertLabel.text = message ?? WMFAccountLoginError.wrongToken(nil).localizedDescription
+        tokenAlertLabel.isHidden = false
+        oathTokenFields.forEach { $0.text = nil }
+        backupOathTokenField.text = nil
+        makeAppropriateFieldFirstResponder()
+    }
+
     func showChangeTempPasswordViewController() {
         guard
             let presenter = presentingViewController,

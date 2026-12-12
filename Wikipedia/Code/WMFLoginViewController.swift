@@ -91,6 +91,13 @@ class WMFLoginViewController: WMFScrollViewController, UITextFieldDelegate, WMFC
         usernameField.textContentType = .username
         passwordField.textContentType = .password
 
+        // The automatic login is waiting for the user (a captcha or a password change). Logging in with the
+        // saved credentials brings up that step here.
+        if let savedCredentials = dataStore.authenticationManager.savedCredentialsWaitingForUser {
+            usernameField.text = savedCredentials.username
+            passwordField.text = savedCredentials.password
+        }
+
         titleLabel.text = WMFLocalizedString("login-title", value:"Log in to your account", comment:"Title for log in interface")
         usernameTitleLabel.text = WMFLocalizedString("field-username-title", value:"Username", comment:"Title for username field {{Identical|Username}}")
         passwordTitleLabel.text = WMFLocalizedString("field-password-title", value:"Password", comment:"Title for password field {{Identical|Password}}")

@@ -75,8 +75,12 @@ public enum WMFAccountLoginError: LocalizedError {
     }
     
     public var testKitchenValidationError: String {
-        if let code = mediaWikiMessageCode {
+        if let code = mediaWikiMessageCode, !code.isEmpty {
             return "WMFAccountLoginError.\(code)"
+        }
+        // The request for the authenticator app code comes with an empty message code. Log the case, such as "WMFAccountLoginError.needsOathTokenFor2FA", instead of "WMFAccountLoginError.".
+        if mediaWikiMessageCode != nil, let caseName = Mirror(reflecting: self).children.first?.label {
+            return "WMFAccountLoginError.\(caseName)"
         }
         return logDescription
     }

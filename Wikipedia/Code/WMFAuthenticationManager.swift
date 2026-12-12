@@ -55,6 +55,8 @@ import WMFTestKitchen
     @objc public static let didHandlePrimaryLanguageChange = Notification.Name("WMFAuthenticationManagerDidHandlePrimaryLanguageChange")
     @objc public static let autoLoginNeedsEmailToken = Notification.Name("WMFAuthenticationManagerAutoLoginNeedsEmailToken")
     @objc public static let autoLoginNeedsOathToken = Notification.Name("WMFAuthenticationManagerAutoLoginNeedsOathToken")
+    /// The automatic login needs the login form: a captcha, an hCaptcha or a password change. The credentials stay saved.
+    @objc public static let autoLoginNeedsLogIn = Notification.Name("WMFAuthenticationManagerAutoLoginNeedsLogIn")
     
     @objc weak var delegate: WMFAuthenticationManagerDelegate?
     
@@ -93,6 +95,10 @@ import WMFTestKitchen
     }
     
     private var backgroundAuthInstrument: InstrumentImpl?
+
+    /// A code screen or the log in prompt from the automatic login is open. Until the user answers it, the
+    /// automatic login does not call the server again, so 401 responses do not ask for a new code each time.
+    private var isBackgroundLoginChallengeOnScreen = false
     
     // MARK: Public
     
@@ -344,6 +350,7 @@ import WMFTestKitchen
                     KeychainCredentialsManager.shared.password = password
                     // Logging back in answers the logged-out alert, even when the user never saw it.
                     self.isUserUnawareOfLogout = false
+                    self.clearBackgroundLoginChallenge()
                     self.session.cloneCentralAuthCookies()
                     self.delegate?.authenticationManagerDidLogin()
                     NotificationCenter.default.post(name: WMFAuthenticationManager.didLogInNotification, object: nil)
@@ -367,7 +374,16 @@ import WMFTestKitchen
     /// - Parameters:
     ///   - reattemptOn401Response: Attempts login again if response http is 401.
     ///   - completion: Completion handler with current user object upon success
-    public func loginWithSavedCredentials(reattemptOn401Response: Bool = false, emailToken: String? = nil, oathToken: String? = nil, backgroundAuthInstrument: WMFTestKitchen.InstrumentImpl? = nil, completion: @escaping (Result<WMFCurrentUser, Error>) -> Void) {
+    /// - Parameter isRequestingNewCode: the code screen starts the login again to get a new email code. Like an answer,
+    ///   it goes to the server while the screen is open, and the screen handles the result.
+    public func loginWithSavedCredentials(reattemptOn401Response: Bool = false, emailToken: String? = nil, oathToken: String? = nil, isRequestingNewCode: Bool = false, backgroundAuthInstrument: WMFTestKitchen.InstrumentImpl? = nil, completion: @escaping (Result<WMFCurrentUser, Error>) -> Void) {
+
+        // Only the code screen sends a code or asks for a new one. It answers the challenge, so it always goes to the server.
+        let isAnsweringChallenge = emailToken != nil || oathToken != nil || isRequestingNewCode
+        guard isAnsweringChallenge || !isWaitingForUserToLogIn else {
+            completion(.failure(BackgroundLoginError.waitingForUser))
+            return
+        }
         
         // Instrument a background login attempt
         self.backgroundAuthInstrument = backgroundAuthInstrument ?? TestKitchenAdapter.shared.client.getInstrument(name: "apps-authentication")
@@ -423,37 +439,11 @@ import WMFTestKitchen
                         
                         if let recognizedError = error as? WMFAccountLoginError {
                             self.backgroundAuthInstrument?.submitInteraction(action: "error", actionContext: ["validation_error": recognizedError.testKitchenValidationError])
-                            
-                            switch recognizedError {
-                            case .needsOathTokenFor2FA(let mediaWikiMessage):
-                                
-                                var userInfo: [AnyHashable : Any] = ["mediaWikiMessage": mediaWikiMessage?.text as Any]
-                                if let backgroundAuthInstrument = self.backgroundAuthInstrument {
-                                    userInfo["authInstrument"] = backgroundAuthInstrument
-                                }
-                                
-                                NotificationCenter.default.post(name: WMFAuthenticationManager.autoLoginNeedsOathToken, object: nil, userInfo: userInfo)
-                                completion(.failure(error))
-                            case .needsEmailAuthToken(let mediaWikiMessage):
-                                var userInfo: [AnyHashable : Any] = ["mediaWikiMessage": mediaWikiMessage?.text as Any]
-                                
-                                if let backgroundAuthInstrument = self.backgroundAuthInstrument {
-                                    userInfo["authInstrument"] = backgroundAuthInstrument
-                                }
-                                
-                                NotificationCenter.default.post(name: WMFAuthenticationManager.autoLoginNeedsEmailToken, object: nil, userInfo: userInfo)
-                                completion(.failure(error))
-                            default:
-                                self.logout(initiatedBy: .app)
-                                completion(.failure(error))
-                            }
                         } else {
                             self.backgroundAuthInstrument?.submitInteraction(action: "error", actionContext: ["code": error.logDescription])
-                            if !WMFAuthenticationManager.isTransientError(error) {
-                                self.logout(initiatedBy: .app)
-                            }
-                            completion(.failure(error))
                         }
+                        self.handleBackgroundLoginFailure(error, isAnsweringChallenge: isAnsweringChallenge)
+                        completion(.failure(error))
                     }
                 }
             })
@@ -476,6 +466,7 @@ import WMFTestKitchen
 
                     // The server confirms a permanent account, so an earlier logout no longer applies.
                     self.isUserUnawareOfLogout = false
+                    self.clearBackgroundLoginChallenge()
                     NotificationCenter.default.post(name: WMFAuthenticationManager.didLogInNotification, object: nil)
                     completion(.success(user))
                 }
@@ -527,7 +518,9 @@ import WMFTestKitchen
             switch result {
             case .failure(let error):
                 DDLogError("\n\nloginWithSavedCredentials failed with error \(error).\n\n")
-                guard !WMFAuthenticationManager.isTransientError(error) else {
+                // loginWithSavedCredentials already logs out when the server rejects the credentials, and keeps
+                // the session for transient errors and challenges. Only a missing login is left to clear here.
+                guard error is LoginError else {
                     completion()
                     return
                 }
@@ -543,7 +536,7 @@ import WMFTestKitchen
 
     /// A network or server failure says nothing about the credentials. The session stays and the next attempt retries.
     static func isTransientError(_ error: Error) -> Bool {
-        if error is URLError {
+        if error is URLError || error is BackgroundLoginError {
             return true
         }
         if let requestError = error as? RequestError {
@@ -643,6 +636,13 @@ import WMFTestKitchen
 
     @objc public func userDidAcknowledgeUnintentionalLogout() {
         isUserUnawareOfLogout = false
+        UserDefaults.standard.wasLoggedOutBecausePasswordWasRejected = false
+    }
+
+    /// The last automatic logout happened because the server rejected the saved password, for example after
+    /// a password change on another device. The logged-out alert says so.
+    @objc public var wasLoggedOutBecausePasswordWasRejected: Bool {
+        return UserDefaults.standard.wasLoggedOutBecausePasswordWasRejected
     }
 
     /// The logged-out alert is only true while no permanent account is logged in. A flag left over from an
@@ -716,6 +716,7 @@ import WMFTestKitchen
         resetUserCache()
 
         session.removeAllCookies()
+        clearBackgroundLoginChallenge()
         
         delegate?.authenticationManagerDidReset()
         
@@ -743,5 +744,164 @@ private final class OnceContinuation {
     func resume(returning value: Bool) {
         continuation?.resume(returning: value)
         continuation = nil
+    }
+}
+
+// MARK: - Challenges from the automatic login
+
+/// Errors of the automatic login that are not answers from the server.
+public enum BackgroundLoginError: Error {
+    /// The automatic login asked the user for a code, a captcha or a new password, and is waiting for the answer.
+    case waitingForUser
+}
+
+/// What the automatic login does after the server does not log the user in. Only a rejected password logs out:
+/// in the other cases the password is still correct, and the user answers a challenge or the app tries again later.
+public enum BackgroundLoginFailureResponse: Equatable {
+    /// Keep the session and the saved credentials. The next automatic login tries again.
+    case retryLater
+    case askForEmailCode
+    case askForOathToken
+    /// The login form answers it: a captcha, an hCaptcha or a password change.
+    case askToLogIn
+    case logOutPasswordRejected
+    case logOut
+    /// The server lost the login that asked for the code, for example after the code expired. Start a new login.
+    case startOver
+}
+
+extension WMFAuthenticationManager {
+
+    /// Message codes of a failed login that say nothing about the credentials.
+    private static let transientLoginMessageCodes: Set<String> = ["login-throttled"]
+
+    /// The login that asked for a code is gone from the server session: the session expired (24 hours in production) or the cookie was lost.
+    private static let loginNotInProgressMessageCode = "authmanager-authn-not-in-progress"
+
+    public static func backgroundLoginFailureResponse(for error: Error) -> BackgroundLoginFailureResponse {
+        if let loginError = error as? WMFAccountLoginError {
+            switch loginError {
+            case .needsOathTokenFor2FA:
+                return .askForOathToken
+            case .needsEmailAuthToken:
+                return .askForEmailCode
+            case .captchaRequired, .hCaptchaRequired, .temporaryPasswordNeedsChange:
+                return .askToLogIn
+            case .wrongPassword:
+                return .logOutPasswordRejected
+            case .statusNotPass(let message):
+                // A failed login comes back as `statusNotPass` with the server's message code.
+                guard let code = message?.code else {
+                    // No reason given: an unexpected answer, not a rejected password.
+                    return .retryLater
+                }
+                if code == "wrongpassword" {
+                    return .logOutPasswordRejected
+                }
+                if code == loginNotInProgressMessageCode {
+                    return .startOver
+                }
+                return transientLoginMessageCodes.contains(code) ? .retryLater : .logOut
+            case .cannotExtractLoginStatus, .failedToParseAuthManagerInfo:
+                // The response could not be read.
+                return .retryLater
+            case .wrongToken:
+                // Only the code screen sends a code. It shows the error, and the user tries again there.
+                return .retryLater
+            case .authManagerInfoRequired, .invalidSiteURL:
+                return .logOut
+            }
+        }
+        if isTransientError(error) || isUnreadableResponse(error) {
+            return .retryLater
+        }
+        return .logOut
+    }
+
+    /// A response that is not the JSON the login expects, for example an HTML error page.
+    private static func isUnreadableResponse(_ error: Error) -> Bool {
+        if error is DecodingError {
+            return true
+        }
+        let nsError = error as NSError
+        return nsError.domain == NSCocoaErrorDomain && nsError.code == NSPropertyListReadCorruptError
+    }
+
+    /// The automatic login asked the user for something and is waiting: the prompt is open, or the user closed it.
+    /// The automatic login does not call the server until the user logs in from the login form.
+    public var isWaitingForUserToLogIn: Bool {
+        let defaults = UserDefaults.standard
+        return hasKeychainCredentials && (isBackgroundLoginChallengeOnScreen || defaults.didDismissBackgroundLoginChallenge || defaults.isBackgroundLoginChallengeDeferred)
+    }
+
+    /// The saved username and password, to fill in the login form while the automatic login waits for the user.
+    public var savedCredentialsWaitingForUser: (username: String, password: String)? {
+        guard isWaitingForUserToLogIn,
+              let username = KeychainCredentialsManager.shared.username,
+              let password = KeychainCredentialsManager.shared.password else {
+            return nil
+        }
+        return (username, password)
+    }
+
+    /// The user closed the code screen or the log in prompt. It does not open again by itself: the user logs in
+    /// from the profile, and the credentials stay saved until then.
+    @objc public func backgroundLoginChallengeWasDismissed() {
+        isBackgroundLoginChallengeOnScreen = false
+        UserDefaults.standard.didDismissBackgroundLoginChallenge = true
+    }
+
+    /// The server asked for a code while the app was in the background. A code sent now could expire before the user
+    /// opens the app, so the automatic login stops until the app is opened and then asks for a new code.
+    @objc public func backgroundLoginChallengeWasDeferred() {
+        isBackgroundLoginChallengeOnScreen = false
+        UserDefaults.standard.isBackgroundLoginChallengeDeferred = true
+    }
+
+    /// Call when the app is open. Returns true when a challenge was deferred: the caller then logs in again.
+    @objc @discardableResult public func resumeDeferredBackgroundLoginChallenge() -> Bool {
+        let defaults = UserDefaults.standard
+        guard defaults.isBackgroundLoginChallengeDeferred else {
+            return false
+        }
+        defaults.isBackgroundLoginChallengeDeferred = false
+        return true
+    }
+
+    private func clearBackgroundLoginChallenge() {
+        isBackgroundLoginChallengeOnScreen = false
+        UserDefaults.standard.didDismissBackgroundLoginChallenge = false
+        UserDefaults.standard.isBackgroundLoginChallengeDeferred = false
+    }
+
+    fileprivate func handleBackgroundLoginFailure(_ error: Error, isAnsweringChallenge: Bool) {
+        switch Self.backgroundLoginFailureResponse(for: error) {
+        case .retryLater, .startOver:
+            // A new login starts over by itself. The code screen asks for a new code when it gets this.
+            break
+        case .askForEmailCode, .askForOathToken:
+            // The code screen that sent the code is still open and shows the error itself.
+            guard !isAnsweringChallenge else {
+                return
+            }
+            let name = Self.backgroundLoginFailureResponse(for: error) == .askForEmailCode ? Self.autoLoginNeedsEmailToken : Self.autoLoginNeedsOathToken
+            postChallenge(name: name, error: error)
+        case .askToLogIn:
+            postChallenge(name: Self.autoLoginNeedsLogIn, error: error)
+        case .logOutPasswordRejected:
+            UserDefaults.standard.wasLoggedOutBecausePasswordWasRejected = true
+            logout(initiatedBy: .app)
+        case .logOut:
+            logout(initiatedBy: .app)
+        }
+    }
+
+    private func postChallenge(name: Notification.Name, error: Error) {
+        isBackgroundLoginChallengeOnScreen = true
+        var userInfo: [AnyHashable: Any] = ["mediaWikiMessage": (error as? WMFAccountLoginError)?.errorDescription as Any]
+        if let backgroundAuthInstrument {
+            userInfo["authInstrument"] = backgroundAuthInstrument
+        }
+        NotificationCenter.default.post(name: name, object: nil, userInfo: userInfo)
     }
 }
