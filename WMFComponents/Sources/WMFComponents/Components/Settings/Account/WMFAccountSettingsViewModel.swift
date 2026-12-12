@@ -8,14 +8,16 @@ public final class WMFAccountSettingsViewModel: ObservableObject {
         public let title: String
         public let accountGroupTitle: String
         public let vanishAccountTitle: String
+        public let twoFactorAuthenticationTitle: String
         public let autoSignDiscussionsTitle: String
         public let talkPagePreferencesTitle: String
         public let talkPagePreferencesFooter: String
 
-        public init(title: String, accountGroupTitle: String, vanishAccountTitle: String, autoSignDiscussionsTitle: String, talkPagePreferencesTitle: String, talkPagePreferencesFooter: String) {
+        public init(title: String, accountGroupTitle: String, vanishAccountTitle: String, twoFactorAuthenticationTitle: String, autoSignDiscussionsTitle: String, talkPagePreferencesTitle: String, talkPagePreferencesFooter: String) {
             self.title = title
             self.accountGroupTitle = accountGroupTitle
             self.vanishAccountTitle = vanishAccountTitle
+            self.twoFactorAuthenticationTitle = twoFactorAuthenticationTitle
             self.autoSignDiscussionsTitle = autoSignDiscussionsTitle
             self.talkPagePreferencesTitle = talkPagePreferencesTitle
             self.talkPagePreferencesFooter = talkPagePreferencesFooter
@@ -31,6 +33,7 @@ public final class WMFAccountSettingsViewModel: ObservableObject {
 
     private let userDefaultsStore: WMFKeyValueStore?
     public var onVanishAccount: (@MainActor @Sendable () -> Void)?
+    public var onTwoFactorAuthentication: (@MainActor @Sendable () -> Void)?
     public var onToggleAutoSign: (@MainActor @Sendable (Bool) -> Void)?
 
     public init(
@@ -39,6 +42,7 @@ public final class WMFAccountSettingsViewModel: ObservableObject {
         autoSignDiscussions: Bool,
         userDefaultsStore: WMFKeyValueStore? = WMFDataEnvironment.current.userDefaultsStore,
         onVanishAccount: (@MainActor @Sendable () -> Void)? = nil,
+        onTwoFactorAuthentication: (@MainActor @Sendable () -> Void)? = nil,
         onToggleAutoSign: (@MainActor @Sendable (Bool) -> Void)? = nil
     ) {
         self.localizedStrings = localizedStrings
@@ -46,6 +50,7 @@ public final class WMFAccountSettingsViewModel: ObservableObject {
         self.autoSignDiscussions = autoSignDiscussions
         self.userDefaultsStore = userDefaultsStore
         self.onVanishAccount = onVanishAccount
+        self.onTwoFactorAuthentication = onTwoFactorAuthentication
         self.onToggleAutoSign = onToggleAutoSign
 
         Task { await loadAndBuild() }
@@ -59,14 +64,15 @@ public final class WMFAccountSettingsViewModel: ObservableObject {
     }
 
     private func buildSections() {
+        // Account security stays behind a developer setting while it is tested.
+        let accountItems = WMFDeveloperSettingsDataController.shared.showAccountSecurity
+            ? [usernameItem(), twoFactorAuthenticationItem(), vanishAccountItem()]
+            : [usernameItem(), vanishAccountItem()]
         sections = [
             SettingsSection(
                 header: localizedStrings.accountGroupTitle,
                 footer: nil,
-                items: [
-                    usernameItem(),
-                    vanishAccountItem()
-                ]
+                items: accountItems
             ),
             SettingsSection(
                 header: localizedStrings.talkPagePreferencesTitle,
@@ -84,6 +90,19 @@ public final class WMFAccountSettingsViewModel: ObservableObject {
             subtitle: nil,
             accessory: .none,
             action: nil
+        )
+    }
+
+    private func twoFactorAuthenticationItem() -> SettingsItem {
+        SettingsItem(
+            image: WMFSFSymbolIcon.for(symbol: .lock),
+            color: WMFColor.blue600,
+            title: localizedStrings.twoFactorAuthenticationTitle,
+            subtitle: nil,
+            accessory: .chevron(label: nil),
+            action: { [weak self] in
+                self?.onTwoFactorAuthentication?()
+            }
         )
     }
 

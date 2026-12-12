@@ -34,10 +34,13 @@
 "account-creation-title" = "Create a new account";
 "account-group-title" = "Your Account";
 "account-request-vanishing" = "Vanish account";
+"account-security" = "Account security";
 "account-talk-page-title" = "Talk page";
 "account-talk-preferences-auto-sign-discussions" = "Auto-sign discussions";
 "account-talk-preferences-auto-sign-discussions-setting-explanation" = "Auto-signing of discussions will use the signature defined in Signature settings";
 "account-talk-preferences-title" = "Talk page preferences";
+"account-two-factor-authentication-add-to-authenticator-app" = "Add to authenticator app";
+"account-two-factor-authentication-add-to-authenticator-app-hint" = "When Passwords asks where to add the code, choose your Wikipedia password.";
 "action-add-to" = "Add to…";
 "action-add-to-reading-list" = "Add to reading list";
 "action-add-to-reading-list-short" = "Add to list";

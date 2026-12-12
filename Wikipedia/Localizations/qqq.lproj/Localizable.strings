@@ -34,10 +34,13 @@
 "account-creation-title" = "Title for account creation interface";
 "account-group-title" = "Title for account group on account settings screen.";
 "account-request-vanishing" = "This will initiate the process of requesting your account to be vanished";
+"account-security" = "Item on the account settings screen. Opens the website page where the user turns on or manages two-factor authentication.";
 "account-talk-page-title" = "Link to talk page";
 "account-talk-preferences-auto-sign-discussions" = "Title for talk page preference that configures adding signature to new posts";
 "account-talk-preferences-auto-sign-discussions-setting-explanation" = "Text explaining how setting the auto-signing of talk page discussions preference works";
 "account-talk-preferences-title" = "Title for talk page preference sections in account settings";
+"account-two-factor-authentication-add-to-authenticator-app" = "Button over the website page that sets up two-factor authentication. Adds the account to the authenticator app on the device, such as Passwords, so the user does not need to copy the key.";
+"account-two-factor-authentication-add-to-authenticator-app-hint" = "Text under the button that adds the account to the authenticator app. Passwords can have more than one saved password for the account, and the code is only suggested in the app from the Wikipedia one.";
 "action-add-to" = "Title of the action that adds the selection to something else.";
 "action-add-to-reading-list" = "Title of the action that adds selected articles to a reading list";
 "action-add-to-reading-list-short" = "Shorter title for the action that adds selected articles to a reading list";

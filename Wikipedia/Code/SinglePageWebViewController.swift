@@ -39,16 +39,33 @@ class SinglePageWebViewController: ThemeableViewController, WMFNavigationBarConf
     }
     
     final class StandardConfig {
+        /// A native button shown over the page, for example to finish on the device what the page asks for.
+        struct PageAction {
+            let title: String
+            /// Short text shown under the button.
+            let hint: String?
+            let handler: @MainActor () -> Void
+
+            init(title: String, hint: String? = nil, handler: @escaping @MainActor () -> Void) {
+                self.title = title
+                self.hint = hint
+                self.handler = handler
+            }
+        }
+
         let url: URL
         let useSimpleNavigationBar: Bool
         // The app router dismisses all presented views before it opens a link. Set this when the
         // page is presented on top of another modal flow that must stay open, such as Year in Review.
         let keepsLinksInPresentedStack: Bool
+        /// Called after each page load. Returns the button to show, or nil to show only the page.
+        let pageActionForLoadedPage: (@MainActor (WKWebView) async -> PageAction?)?
 
-        internal init(url: URL, useSimpleNavigationBar: Bool, keepsLinksInPresentedStack: Bool = false) {
+        internal init(url: URL, useSimpleNavigationBar: Bool, keepsLinksInPresentedStack: Bool = false, pageActionForLoadedPage: (@MainActor (WKWebView) async -> PageAction?)? = nil) {
             self.url = url
             self.useSimpleNavigationBar = useSimpleNavigationBar
             self.keepsLinksInPresentedStack = keepsLinksInPresentedStack
+            self.pageActionForLoadedPage = pageActionForLoadedPage
         }
     }
     
@@ -65,6 +82,7 @@ class SinglePageWebViewController: ThemeableViewController, WMFNavigationBarConf
     
     private var loaded = false
     private var didHandleInitialNavigation = false
+    private var pageAction: StandardConfig.PageAction?
     
     var useSimpleNavigationBar: Bool {
         switch configType {
@@ -123,6 +141,18 @@ class SinglePageWebViewController: ThemeableViewController, WMFNavigationBarConf
         return contentView
     }()
     
+    private lazy var overlayHintLabel: UILabel = {
+        let label = UILabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        label.adjustsFontForContentSizeCategory = true
+        return label
+    }()
+
+    private var overlayHeightConstraint: NSLayoutConstraint?
+    private var overlayButtonBottomConstraint: NSLayoutConstraint?
+
     private lazy var overlayButtonSpinner: UIActivityIndicatorView = {
         let activityIndicator = UIActivityIndicatorView(style: .medium)
         activityIndicator.translatesAutoresizingMaskIntoConstraints = false
@@ -347,12 +377,63 @@ class SinglePageWebViewController: ThemeableViewController, WMFNavigationBarConf
             coordinator.start()
             config.donateCoordinator = coordinator
         case .standard:
-            break
+            pageAction?.handler()
         }
     }
     
     // MARK: - Private
+
+    private static let overlayHeight: CGFloat = 90
+
+    private func updatePageAction() {
+        guard case .standard(let config) = configType,
+              let pageActionForLoadedPage = config.pageActionForLoadedPage else {
+            return
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            let pageAction = await pageActionForLoadedPage(self.webView)
+            self.pageAction = pageAction
+            guard let pageAction else {
+                self.overlayButtonContainer.isHidden = true
+                self.webView.scrollView.contentInset.bottom = 0
+                return
+            }
+            if self.overlayButtonContainer.superview == nil {
+                self.setupButtonOverlay()
+            }
+            self.overlayButton.setTitle(pageAction.title, for: .normal)
+            self.overlayButton.titleLabel?.font = WMFFont.for(.boldCallout, compatibleWith: self.traitCollection)
+            if let hint = pageAction.hint {
+                self.showOverlayHint(hint)
+            }
+            self.overlayButtonContainer.isHidden = false
+            // Keep the end of the page, such as the field for the code, above the button.
+            self.overlayButtonContainer.layoutIfNeeded()
+            self.webView.scrollView.contentInset.bottom = max(Self.overlayHeight, self.overlayButtonContainer.frame.height)
+        }
+    }
     
+    /// Shows a short text under the overlay button. The container grows to fit it.
+    private func showOverlayHint(_ hint: String) {
+        overlayHintLabel.text = hint
+        overlayHintLabel.font = WMFFont.for(.footnote, compatibleWith: traitCollection)
+        overlayHintLabel.textColor = theme.colors.secondaryText
+        guard overlayHintLabel.superview == nil else {
+            return
+        }
+        overlayButtonContainer.addSubview(overlayHintLabel)
+        overlayHeightConstraint?.isActive = false
+        overlayButtonBottomConstraint?.isActive = false
+        NSLayoutConstraint.activate([
+            overlayButton.heightAnchor.constraint(equalToConstant: Self.overlayHeight - 12 - 32),
+            overlayHintLabel.topAnchor.constraint(equalTo: overlayButton.bottomAnchor, constant: 8),
+            overlayHintLabel.leadingAnchor.constraint(equalTo: overlayButtonContainer.leadingAnchor, constant: 16),
+            overlayHintLabel.trailingAnchor.constraint(equalTo: overlayButtonContainer.trailingAnchor, constant: -16),
+            overlayHintLabel.bottomAnchor.constraint(equalTo: overlayButtonContainer.bottomAnchor, constant: -32)
+        ])
+    }
+
     private func copyCookiesFromSession() {
         let cookies = Session.sharedCookieStorage.cookies ?? []
         for cookie in cookies {
@@ -373,7 +454,7 @@ class SinglePageWebViewController: ThemeableViewController, WMFNavigationBarConf
         let bottom = overlayButtonContainer.bottomAnchor.constraint(equalTo: webView.bottomAnchor)
         let leading = overlayButtonContainer.leadingAnchor.constraint(equalTo: webView.leadingAnchor)
         let trailing = overlayButtonContainer.trailingAnchor.constraint(equalTo: webView.trailingAnchor)
-        let height = overlayButtonContainer.heightAnchor.constraint(equalToConstant: 90)
+        let height = overlayButtonContainer.heightAnchor.constraint(equalToConstant: Self.overlayHeight)
 
         let buttonTop = overlayButton.topAnchor.constraint(equalTo: overlayButtonContainer.topAnchor, constant: 12)
         let buttonLeading = overlayButton.leadingAnchor.constraint(equalTo: overlayButtonContainer.leadingAnchor, constant: 12)
@@ -382,6 +463,9 @@ class SinglePageWebViewController: ThemeableViewController, WMFNavigationBarConf
         
         let spinnerCenterX = overlayButtonSpinner.centerXAnchor.constraint(equalTo: overlayButton.centerXAnchor)
         let spinnerCenterY = overlayButtonSpinner.centerYAnchor.constraint(equalTo: overlayButton.centerYAnchor)
+
+        overlayHeightConstraint = height
+        overlayButtonBottomConstraint = buttonBottom
 
         webView.addConstraints([bottom, leading, trailing, height, buttonTop, buttonLeading, buttonTrailing, buttonBottom, spinnerCenterX, spinnerCenterY])
     }
@@ -601,7 +685,7 @@ extension SinglePageWebViewController: WKNavigationDelegate {
     }
     
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-
+        updatePageAction()
     }
 }
 
