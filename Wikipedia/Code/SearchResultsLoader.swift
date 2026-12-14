@@ -142,7 +142,6 @@ struct SemanticSearchInterleavedLoader {
         let searchIDs: WMFSemanticSearchInterleavedIDs
         let lexicalResultsByPageID: [Int: MWKSearchResult]
         let semanticResultsByPageID: [Int: WMFSemanticSearchResult]
-        let redirectMappings: [MWKSearchRedirectMapping]
         /// The numbers that this search used.
         let configuration: WMFSemanticSearchInterleavedConfiguration
     }
@@ -239,11 +238,6 @@ struct SemanticSearchInterleavedLoader {
         }
         let semanticResults = semanticAnswered?.results ?? []
 
-        var redirectMappings = rawLexical?.prefix.redirectMappings ?? []
-        for mapping in rawLexical?.fullText?.redirectMappings ?? [] where !redirectMappings.contains(mapping) {
-            redirectMappings.append(mapping)
-        }
-
         return Outcome(
             items: list.items,
             state: list.state,
@@ -256,7 +250,6 @@ struct SemanticSearchInterleavedLoader {
             // A page in both lists keeps the prefix result, as the list does.
             lexicalResultsByPageID: Dictionary(lexicalResults.map { ($0.articleID, $0) }, uniquingKeysWith: { first, _ in first }),
             semanticResultsByPageID: Dictionary(semanticResults.map { ($0.pageID, $0) }, uniquingKeysWith: { first, _ in first }),
-            redirectMappings: redirectMappings,
             configuration: configuration
         )
     }

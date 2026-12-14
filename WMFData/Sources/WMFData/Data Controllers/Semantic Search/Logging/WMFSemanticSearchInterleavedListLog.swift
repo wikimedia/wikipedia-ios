@@ -79,13 +79,11 @@ public enum WMFSemanticSearchInterleavedResultState: String, Sendable, Equatable
         return .semanticSnippetAndSection
     }
 
-    /// - Parameter isRedirect: A redirect with no extract is `lex_none`, also when the article has
-    ///   a description. Android reports a redirect this way.
-    public static func lexical(extract: String?, isRedirect: Bool, description: String?) -> WMFSemanticSearchInterleavedResultState {
+    public static func lexical(extract: String?, description: String?) -> WMFSemanticSearchInterleavedResultState {
         if let extract, !extract.isEmpty {
             return .lexicalExtract
         }
-        if !isRedirect, let description, !description.isEmpty {
+        if let description, !description.isEmpty {
             return .lexicalDescriptionOnly
         }
         return .lexicalNone

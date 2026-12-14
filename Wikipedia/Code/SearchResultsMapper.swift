@@ -12,9 +12,10 @@ struct SearchResultsMapper {
     private static let redirectedFromFormat = WMFLocalizedString("search-result-redirected-from", value: "Redirected from: %1$@", comment: "Text for search result letting user know if a result is a redirect from another article. Parameters: * %1$@ - article title the current search result redirected from")
 
     let siteURL: URL
+    /// Empty for the list that does not show where a result redirected from.
     let redirectMappings: [MWKSearchRedirectMapping]
 
-    init(siteURL: URL, redirectMappings: [MWKSearchRedirectMapping]) {
+    init(siteURL: URL, redirectMappings: [MWKSearchRedirectMapping] = []) {
         self.siteURL = siteURL
         self.redirectMappings = redirectMappings
     }
@@ -70,11 +71,6 @@ struct SearchResultsMapper {
             return redirectMessage
         }
         return String.localizedStringWithFormat("%@\n%@", redirectMessage, capitalizedWikidataDescription)
-    }
-
-    /// True when the row shows the title that the search term matched and that redirects to the result.
-    func isRedirect(_ result: MWKSearchResult) -> Bool {
-        redirectFromTitle(for: result) != nil
     }
 
     private func redirectFromTitle(for result: MWKSearchResult) -> String? {

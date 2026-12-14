@@ -95,18 +95,16 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
         XCTAssertEqual(rows[2]?.resultStateWithNoExtract, .lexicalNone)
     }
 
-    func testRedirectWithNoStartOfTheArticleIsLexNone() throws {
-        let outcome = makeOutcome(
-            lexicalResults: [
-                1: makeLexicalResult(pageID: 1, title: "Chat", description: "mammifère"),
-                2: makeLexicalResult(pageID: 2, title: "Chien", description: "mammifère")
-            ],
-            redirectMappings: [MWKSearchRedirectMapping(fromTitle: "Félin", toTitle: "Chat")])
+    func testRedirectResultShowsItsArticleDescriptionWithNoRedirectedFromLine() throws {
+        let outcome = makeOutcome(lexicalResults: [
+            1: makeLexicalResult(pageID: 1, title: "Chat", description: "mammifère"),
+            2: makeLexicalResult(pageID: 2, title: "Chien", description: "mammifère")
+        ])
 
         viewController.displayInterleavedSearchResults(outcome, searchTerm: "félin", siteURL: frenchSiteURL, searchStart: .now)
 
         let rows = rowsByPageID(of: try XCTUnwrap(viewController.displayedInterleavedList?.log))
-        XCTAssertEqual(rows[1]?.resultStateWithNoExtract, .lexicalNone)
+        XCTAssertEqual(rows[1]?.resultStateWithNoExtract, .lexicalDescriptionOnly)
         XCTAssertEqual(rows[2]?.resultStateWithNoExtract, .lexicalDescriptionOnly)
     }
 
@@ -408,8 +406,7 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
     private func makeOutcome(
         prefix: [Int] = [1, 2],
         semantic: WMFSemanticSearchInterleavedList.SemanticResponse = .results([11, 12]),
-        lexicalResults: [Int: MWKSearchResult]? = nil,
-        redirectMappings: [MWKSearchRedirectMapping] = []
+        lexicalResults: [Int: MWKSearchResult]? = nil
     ) -> SemanticSearchInterleavedLoader.Outcome {
         let list = WMFSemanticSearchInterleavedList.build(prefix: prefix, fullText: nil, semantic: semantic, seed: 7)
         let defaultLexicalResults = [
@@ -427,7 +424,6 @@ final class SearchResultsInterleavedLoggingTests: XCTestCase {
                 11: makeSemanticResult(pageID: 11, title: "Marée", sectionTitle: "Histoire", thumbnailURL: thumbnailURL),
                 12: makeSemanticResult(pageID: 12, title: "Éclipse", sectionTitle: nil)
             ],
-            redirectMappings: redirectMappings,
             configuration: .default)
     }
 }

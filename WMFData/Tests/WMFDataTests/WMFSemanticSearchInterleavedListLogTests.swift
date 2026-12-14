@@ -21,12 +21,11 @@ struct WMFSemanticSearchInterleavedListLogTests {
 
     @Test
     func aLexicalResultSaysWhatItsCardShows() {
-        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: "The start of the article.", isRedirect: true, description: nil) == .lexicalExtract)
-        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: nil, isRedirect: false, description: "A description") == .lexicalDescriptionOnly)
-        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: "", isRedirect: false, description: "A description") == .lexicalDescriptionOnly)
-        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: nil, isRedirect: true, description: "A description") == .lexicalNone, "A redirect does not count its article description, as on Android")
-        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: nil, isRedirect: false, description: nil) == .lexicalNone)
-        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: nil, isRedirect: false, description: "") == .lexicalNone)
+        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: "The start of the article.", description: nil) == .lexicalExtract)
+        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: nil, description: "A description") == .lexicalDescriptionOnly)
+        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: "", description: "A description") == .lexicalDescriptionOnly)
+        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: nil, description: nil) == .lexicalNone)
+        #expect(WMFSemanticSearchInterleavedResultState.lexical(extract: nil, description: "") == .lexicalNone)
     }
 
     @Test
