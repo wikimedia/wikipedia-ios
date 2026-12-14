@@ -349,4 +349,119 @@ struct WMFHomeDataControllerSettingsTests {
         controller.hideCard(key: "card_c")
         #expect(controller.hiddenCardKeys() == ["card_a", "card_b", "card_c"])
     }
+
+    // MARK: - New For You modules tooltip
+
+    @Test
+    func newReaderIsNotEligibleForNewForYouModulesTooltip() {
+        let controller = makeController()
+        controller.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        #expect(controller.usedHomeBeforeNewForYouModules() == false)
+        #expect(controller.isEligibleForNewForYouModulesTooltip() == false)
+    }
+
+    @Test
+    func readerWithoutStoredAnswerIsNotEligibleForNewForYouModulesTooltip() {
+        let controller = makeController()
+        controller.setHasSeenOneTimeOnboarding(true)
+
+        #expect(controller.isEligibleForNewForYouModulesTooltip() == false)
+    }
+
+    @Test
+    func readerWhoSawUpdatedHomeOnboardingIsEligibleForNewForYouModulesTooltip() {
+        let controller = makeController()
+        controller.setHasSeenUpdatedHomeOnboarding(true)
+        controller.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        #expect(controller.isEligibleForNewForYouModulesTooltip() == true)
+    }
+
+    @Test
+    func readerWhoSawOneTimeHomeOnboardingIsEligibleForNewForYouModulesTooltip() {
+        let controller = makeController()
+        controller.setHasSeenOneTimeOnboarding(true)
+        controller.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        #expect(controller.isEligibleForNewForYouModulesTooltip() == true)
+    }
+
+    @Test
+    func readerWhoSawForYouSwipeOnboardingIsEligibleForNewForYouModulesTooltip() {
+        let controller = makeController()
+        controller.setHasSeenForYouSwipeOnboarding(true)
+        controller.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        #expect(controller.isEligibleForNewForYouModulesTooltip() == true)
+    }
+
+    /// A new reader sets all three values in the first session. The stored answer must not change.
+    @Test
+    func newReaderStaysIneligibleAfterUsingHome() {
+        let controller = makeController()
+        controller.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        controller.setHasSeenUpdatedHomeOnboarding(true)
+        controller.setHasSeenOneTimeOnboarding(true)
+        controller.setHasSeenForYouSwipeOnboarding(true)
+        controller.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        #expect(controller.usedHomeBeforeNewForYouModules() == false)
+        #expect(controller.isEligibleForNewForYouModulesTooltip() == false)
+    }
+
+    @Test
+    func storedAnswerIsSharedAcrossControllers() {
+        let store = WMFMockKeyValueStore()
+        let writer = WMFHomeDataController(userDefaultsStore: store, newForYouModulesAreEnabled: { true })
+        writer.setHasSeenOneTimeOnboarding(true)
+        writer.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        let reader = WMFHomeDataController(userDefaultsStore: store, newForYouModulesAreEnabled: { true })
+        #expect(reader.isEligibleForNewForYouModulesTooltip() == true)
+    }
+
+    /// A reader without the new modules, such as one in the control group, has nothing to announce.
+    /// The answer is not stored, because the reader can still use Home before the modules arrive.
+    @Test
+    func readerWithoutNewForYouModulesIsNotEligibleForTooltip() {
+        let controller = makeController(newForYouModulesAreEnabled: false)
+        controller.setHasSeenOneTimeOnboarding(true)
+        controller.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        #expect(controller.usedHomeBeforeNewForYouModules() == false)
+        #expect(controller.isEligibleForNewForYouModulesTooltip() == false)
+    }
+
+    /// A new reader who starts without the modules uses Home, and gets the modules in a later launch.
+    @Test
+    func newReaderWhoUsedHomeBeforeTheModulesArrivedIsEligibleForTooltip() {
+        let store = WMFMockKeyValueStore()
+        let launchWithoutModules = WMFHomeDataController(userDefaultsStore: store, newForYouModulesAreEnabled: { false })
+        launchWithoutModules.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+        launchWithoutModules.setHasSeenUpdatedHomeOnboarding(true)
+
+        let launchWithModules = WMFHomeDataController(userDefaultsStore: store, newForYouModulesAreEnabled: { true })
+        launchWithModules.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        #expect(launchWithModules.isEligibleForNewForYouModulesTooltip() == true)
+    }
+
+    /// A new reader who has the modules from the first launch, and loses and gets them again, stays ineligible.
+    @Test
+    func storedAnswerDoesNotChangeWhenTheModulesGoAndComeBack() {
+        let store = WMFMockKeyValueStore()
+        let firstLaunch = WMFHomeDataController(userDefaultsStore: store, newForYouModulesAreEnabled: { true })
+        firstLaunch.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+        firstLaunch.setHasSeenUpdatedHomeOnboarding(true)
+
+        let launchWithoutModules = WMFHomeDataController(userDefaultsStore: store, newForYouModulesAreEnabled: { false })
+        launchWithoutModules.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        let laterLaunch = WMFHomeDataController(userDefaultsStore: store, newForYouModulesAreEnabled: { true })
+        laterLaunch.recordUsedHomeBeforeNewForYouModulesIfNeeded()
+
+        #expect(laterLaunch.isEligibleForNewForYouModulesTooltip() == false)
+    }
 }

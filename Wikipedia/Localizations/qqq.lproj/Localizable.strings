@@ -1000,6 +1000,8 @@
 "nearby-distance-label-miles" = "Label for showing distance in miles to nearby geotagged articles.\n\nParamaeters:\n* $1 - the number of miles. (The iOS app doesn't support pluralization syntax yet.)\n{{Related|Wikipedia-ios-nearby-distance-label}} {{Identical|Mile}}";
 "new-explore-feed-preferences-customize-explore-feed" = "Title of the Settings section that allows users to customize the Community feed";
 "new-explore-feed-preferences-customize-explore-feed-footer-text" = "Text for explaining the effects of hiding feed cards";
+"new-for-you-modules-tip-message" = "Message of the one-time tooltip that points at the Home tab. \"Random Article\", \"Games\" and \"Places of Interest\" are names of modules in the Home feed. \"For You\" is the name of a tab in the Home feed.";
+"new-for-you-modules-tip-title" = "Title of the one-time tooltip that points at the Home tab. It tells readers who used Home before that the feed has new modules.";
 "new-password-instructions" = "Instructions for password change interface";
 "new-password-title" = "Title for password change interface";
 "new-tab" = "Title for creating a new tab.";

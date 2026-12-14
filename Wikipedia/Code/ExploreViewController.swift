@@ -110,7 +110,7 @@ class ExploreViewController: ColumnarCollectionViewController, ExploreCardViewCo
             return existingYirCoordinator
     }
     
-    private var isPresentingModals = false
+    private(set) var isPresentingModals = false
 
     /// True when this session was started by a deep link. Set from outside: by `WMFAppViewController`
     /// for the Explore tab, and by the Home tab for the embedded feed. Modals are suppressed in that
@@ -1122,7 +1122,8 @@ extension ExploreViewController {
                 updateProfileButton()
                 return
             }
-            presentTooltipsAndGamesAnnouncementIfNeeded()
+            // `isPresentingModals` stays true until the games announcement had its turn.
+            await presentTooltipsAndGamesAnnouncementIfNeeded()
         }
     }
 
@@ -1152,20 +1153,17 @@ extension ExploreViewController {
     /// Called at the tail of the modal chain (after Year in Review has declined).
     /// If something unexpected appears before the async check resolves (e.g. background login/2FA),
     /// the safety-net guard on presentedViewController drops the attempt and defers to next launch.
-    private func presentGamesAnnouncementIfNeeded() {
+    private func presentGamesAnnouncementIfNeeded() async {
         guard !didOpenAppFromExternalLink else {
             return
         }
         let gamesDataController = WMFGamesDataController()
         let todayDateString = todayDateString()
 
-        Task { [weak self] in
-            guard let self else { return }
-            guard await gamesDataController.shouldShowGamesAnnouncement(date: todayDateString) else { return }
-            // Safety net: bail if something unexpected appeared (e.g. background login/2FA).
-            guard self.presentedViewController == nil else { return }
-            self.presentGamesAnnouncementAlert(gamesDataController: gamesDataController)
-        }
+        guard await gamesDataController.shouldShowGamesAnnouncement(date: todayDateString) else { return }
+        // Safety net: bail if something unexpected appeared (e.g. background login/2FA).
+        guard presentedViewController == nil else { return }
+        presentGamesAnnouncementAlert(gamesDataController: gamesDataController)
     }
 
     private func presentGamesAnnouncementAlert(gamesDataController: WMFGamesDataController) {
@@ -1229,9 +1227,9 @@ extension ExploreViewController {
         return formatter.string(from: Date())
     }
 
-    private func presentTooltipsAndGamesAnnouncementIfNeeded() {
+    private func presentTooltipsAndGamesAnnouncementIfNeeded() async {
         perform(#selector(listenForTooltips), with: nil, afterDelay: 2.0)
-        presentGamesAnnouncementIfNeeded()
+        await presentGamesAnnouncementIfNeeded()
     }
 
     @objc func listenForTooltips() {

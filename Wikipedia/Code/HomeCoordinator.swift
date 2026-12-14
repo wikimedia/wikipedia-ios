@@ -584,6 +584,19 @@ final class HomeCoordinator: NSObject, TabRootCoordinator {
         homeFeedInstrument = nil
     }
 
+    // MARK: - New For You modules tip
+
+    private lazy var newForYouModulesTipPresenter = NewForYouModulesTipPresenter(homeTabIndex: tab.rawValue)
+
+    /// Home calls this when it comes on screen and when it leaves. The tip can show to a reader who
+    /// has the new For You modules and used Home before them (T444651).
+    ///
+    /// - Parameter canPresentNow: False while Home can still decide to show a pop-up of its own.
+    func updateNewForYouModulesTip(isHomeOnScreen: Bool, canPresentNow: @escaping @MainActor @Sendable () -> Bool) {
+        let canShow = isHomeOnScreen && WMFHomeDataController.shared.isEligibleForNewForYouModulesTooltip()
+        newForYouModulesTipPresenter.update(canShow: canShow, in: tabNavigationController?.tabBarController, canPresentNow: canPresentNow)
+    }
+
     // MARK: - One-time Home onboarding
 
     /// Set by `WMFAppViewController`, because the customization flow loads the main UI when it closes.

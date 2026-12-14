@@ -876,6 +876,8 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
                     self.isMigrationActive = false
                     self.endMigrationBackgroundTask()
                     self.migrateLegacyDefaultTabTypeIfNeeded()
+                    // This must run before onboarding and before Home shows, because both change the values it reads.
+                    WMFHomeDataController.shared.recordUsedHomeBeforeNewForYouModulesIfNeeded()
                     self.applyUITestLaunchOverridesIfNeeded()
                     self.checkRemoteAppConfigIfNecessary()
                     self.setupControllers()
@@ -1089,6 +1091,7 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
                         } else {
                             let navController = UINavigationController(rootViewController: tempVC)
                             navController.modalPresentationStyle = .fullScreen
+                            self.dismissTipIfActive()
                             self.present(navController, animated: true, completion: nil)
                         }
                     },
@@ -2184,6 +2187,7 @@ extension WMFAppViewController {
                 completion()
             })
         }
+        dismissTipIfActive()
         self.present(alert, animated: true, completion: nil)
     }
 
@@ -2494,6 +2498,14 @@ extension WMFAppViewController {
         showSearchInCurrentNavigationController(animated: true)
     }
 
+    /// A tip is a pop-up of this view controller, and UIKit shows one pop-up at a time. The tip did
+    /// not get an answer from the reader, so it can show again.
+    private func dismissTipIfActive() {
+        if presentedViewController is TipUIPopoverViewController {
+            dismiss(animated: false)
+        }
+    }
+
     private func dismissReadingThemesPopoverIfActive() {
         if presentedViewController is ReadingThemesControlsViewController {
             presentedViewController?.dismiss(animated: true, completion: nil)
@@ -2755,6 +2767,7 @@ extension WMFAppViewController {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(logBackInAction(for: authenticationManager))
         alert.addAction(continueWithoutLoggingInAction(for: authenticationManager))
+        dismissTipIfActive()
         present(alert, animated: true, completion: nil)
     }
 
@@ -2783,6 +2796,7 @@ extension WMFAppViewController {
             self?.wmf_objcShowKeepSavedArticlesOnDevicePanelIfNeeded(triggeredBy: .logout, theme: theme, completion: nil)
         }
         let navVC = WMFComponentNavigationController(rootViewController: loginVC, modalPresentationStyle: .overFullScreen, customBarBackgroundColor: nil)
+        dismissTipIfActive()
         present(navVC, animated: true, completion: nil)
     }
 }

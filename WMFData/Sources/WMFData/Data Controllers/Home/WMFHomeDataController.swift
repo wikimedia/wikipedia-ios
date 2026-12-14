@@ -133,6 +133,39 @@ import Foundation
         try? userDefaultsStore?.save(key: WMFUserDefaultsKey.hasSeenForYouSwipeOnboarding.rawValue, value: newValue)
     }
 
+    // MARK: - Settings: New For You modules tooltip
+
+    /// Stores, one time, whether the reader used Home before they got the new For You modules
+    /// (T444651). Call this on each launch, before onboarding and before Home shows. The first call
+    /// in a launch that has the modules stores the answer. The other calls change nothing.
+    ///
+    /// These three values are the only record that the app keeps of a visit to Home. The app also
+    /// sets them for a new reader, so they prove an earlier visit only when the app reads them
+    /// before it shows anything. A reader who used Home in earlier launches without the modules
+    /// gets the answer true in the first launch that has them.
+    public nonisolated func recordUsedHomeBeforeNewForYouModulesIfNeeded() {
+        guard areNewForYouModulesAvailable() else { return }
+
+        let key = WMFUserDefaultsKey.homeFeedUsedHomeBeforeNewForYouModules.rawValue
+        let storedValue: Bool? = try? userDefaultsStore?.load(key: key)
+        guard storedValue == nil else { return }
+
+        let usedHome = hasSeenUpdatedHomeOnboarding() || hasSeenOneTimeOnboarding() || hasSeenForYouSwipeOnboarding()
+        try? userDefaultsStore?.save(key: key, value: usedHome)
+    }
+
+    /// Whether the reader used Home before they got the new For You modules. False until
+    /// `recordUsedHomeBeforeNewForYouModulesIfNeeded()` stores the answer.
+    public nonisolated func usedHomeBeforeNewForYouModules() -> Bool {
+        return (try? userDefaultsStore?.load(key: WMFUserDefaultsKey.homeFeedUsedHomeBeforeNewForYouModules.rawValue)) ?? false
+    }
+
+    /// Whether the reader can see the tooltip that announces the new For You modules: the reader
+    /// has the modules and used Home before them. The tooltip keeps its own record of its dismissal.
+    public nonisolated func isEligibleForNewForYouModulesTooltip() -> Bool {
+        return areNewForYouModulesAvailable() && usedHomeBeforeNewForYouModules()
+    }
+
     // MARK: - Settings: Selected Language
 
     public nonisolated func selectedLanguage() -> WMFLanguage? {
