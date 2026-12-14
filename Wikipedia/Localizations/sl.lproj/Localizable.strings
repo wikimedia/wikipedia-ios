@@ -513,6 +513,10 @@
 "find-replace-header-close-accessibility" = "Zapri iskanje in zamenjavo";
 "find-textfield-accessibility" = "Poišči";
 "for-you-header-interest" = "Zaradi vašega zanimanja: $1";
+"for-you-header-places-of-interest-distance" = "$1 • Na podlagi vaše lokacije v Krajih";
+"for-you-places-prompt-button" = "Pojdi na Kraji";
+"for-you-places-prompt-subtitle" = "Članki se bodo pojavili glede na vaš zadnji ogledani kraj. Obiščite zavihek Kraji in izberite lokacijo.";
+"for-you-places-prompt-title" = "Zgodbe iz krajev, ki so vam pri srcu";
 "forgot-password-button-title" = "Ponastavi";
 "forgot-password-email-sent" = "Poslano je bilo e-poštno sporočilo z navodili za ponastavitev gesla";
 "forgot-password-instructions" = "Izpolnite eno od spodnjih polj, da po e-pošti prejmete navodila za ponastavitev gesla";
@@ -537,6 +541,8 @@
 "home-community-top-read-past-subtitle" = "Kaj je bilo tisti dan v trendu v Wikipediji";
 "home-feed-for-you-games-subtitle" = "PRedogled današnje igre";
 "home-feed-for-you-games-title" = "Igre";
+"home-feed-for-you-places-of-interest-subtitle" = "Na podlagi vaše lokacije v Krajih";
+"home-feed-for-you-places-of-interest-title" = "Kraji zanimanja";
 "home-feed-for-you-random-subtitle" = "Vsak dan nov naključni članek";
 "home-feed-for-you-settings-header" = "Če modul izklopite, ga skrijete v viru »Za vas«. Tukaj ga lahko kadar koli znova omogočite.";
 "home-feed-interests-deselect-all" = "Odizberi vse";
@@ -544,6 +550,8 @@
 "home-feed-modules-settings-header" = "Če modul izklopite, ga skrijete v viru »Skupnost«. Tukaj ga lahko kadar koli znova omogočite.";
 "home-feed-modules-top-read-subtitle" = "Kaj je danes v trendu v Wikipediji";
 "home-feed-settings-for-you-section-title" = "Za vas";
+"home-feed-whats-driving-your-location-subtitle" = "Posodobite svojo lokacijo v Krajih, da si ogledate kraje v bližini";
+"home-feed-whats-driving-your-location-title" = "Vaša lokacija";
 "home-for-you-random-article" = "Naključni članek";
 "home-for-you-random-shuffle" = "Naključno";
 "home-for-you-tab-title" = "Za vas";
@@ -621,6 +629,7 @@
 "languages-title" = "Spremeni jezik";
 "languages-wikipedia" = "Jeziki Wikipedije";
 "learn-more-title" = "Več o tem";
+"loading-accessibility-label" = "Nalaganje";
 "lockscreen-search-widget-description" = "Hiter dostop do iskanja po WIkipediji z zaklenjenega zaslona";
 "logged-out-continue-without-logging-in-button-title" = "Nadaljujte brez prijave";
 "logged-out-log-back-in-button-title" = "Prijavite se v svoj račun";

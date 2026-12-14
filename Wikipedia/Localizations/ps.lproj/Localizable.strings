@@ -6,6 +6,7 @@
 // Author: Baloch Khan
 // Author: Macofe
 // Author: Nemo bis
+// Author: باران
 // Author: شاه زمان پټان
 
 "about-content-license" = "د منځپانگې منښتليک";
@@ -330,7 +331,7 @@
 "discover-list-title" = "موندل";
 "discover-save-list-default-name" = "$1 موندل";
 "discover-save-list-subtitle" = "نوم لوستنې لړليک او ليکنې د خوندي‌کولو لپاره ټاکل.";
-"discover-save-list-title" = "لوستلو خوندي‌کول";
+"discover-save-list-title" = "لوستلړ خوندي‌کول";
 "discover-settings-article-count-title" = "د هرې هم‌مهالېدنې ليکنې";
 "discover-settings-cadence-daily" = "هره ورځ";
 "discover-settings-cadence-monthly" = "هره مياشت";

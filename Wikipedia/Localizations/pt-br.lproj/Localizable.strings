@@ -809,6 +809,7 @@
 "for-you-header-interest" = "Devido ao seu interesse: $1";
 "for-you-header-saved-article" = "Da sua lista de leitura";
 "for-you-menu-customize-interests" = "Personalizar interesses";
+"for-you-places-prompt-button" = "Ir para Locais";
 "for-you-refreshing-accessibility-label" = "Carregando novo conteúdo";
 "forgot-password-button-title" = "Redefinir";
 "forgot-password-email-sent" = "Foi enviado um e-mail com instruções de redefinição de senha";
@@ -851,6 +852,8 @@
 "home-feed-for-you-because-you-read-subtitle" = "Sugestões com base em um artigo recente do seu histórico";
 "home-feed-for-you-because-you-read-title" = "Porque você leu";
 "home-feed-for-you-continue-reading-subtitle" = "Volte aos artigos que você não terminou de ler";
+"home-feed-for-you-games-title" = "Jogos";
+"home-feed-for-you-places-of-interest-title" = "Lugares de interesse";
 "home-feed-for-you-settings-header" = "Desativar um módulo o oculta do seu feed \"Para você\"”. Você pode reativá-lo aqui a qualquer momento.";
 "home-feed-for-you-settings-title" = "Módulos";
 "home-feed-interests-deselect-all" = "Desmarcar todos";
@@ -888,9 +891,12 @@
 "home-feed-whats-driving-settings-title" = "O que está aparecendo no seu feed";
 "home-feed-whats-driving-your-interests-subtitle" = "Edite seus tópicos de interesse";
 "home-feed-whats-driving-your-interests-title" = "Seus interesses";
+"home-feed-whats-driving-your-location-title" = "Sua localização";
 "home-for-you-card-position-accessibility-value" = "$1 de $2";
 "home-for-you-next-module-accessibility-action" = "Próximo módulo";
 "home-for-you-previous-module-accessibility-action" = "Módulo anterior";
+"home-for-you-random-article" = "Artigo aleatório";
+"home-for-you-random-shuffle" = "Aleatório";
 "home-for-you-tab-title" = "Para você";
 "home-manage-languages-title" = "Gerenciar idiomas";
 "home-menu-hide-module" = "Ocultar módulo";
@@ -1000,6 +1006,7 @@
 "languages-wikipedia" = "Idiomas da Wikipédia";
 "learn-about-editing" = "Saiba mais sobre edição";
 "learn-more-title" = "Saiba mais";
+"loading-accessibility-label" = "Carregando";
 "lockscreen-search-widget-description" = "Acesso rápido para pesquisar na Wikipédia a partir da tela de bloqueio.";
 "logged-out-continue-without-logging-in-button-title" = "Continuar sem entrar";
 "logged-out-log-back-in-button-title" = "Entre novamente na sua conta";

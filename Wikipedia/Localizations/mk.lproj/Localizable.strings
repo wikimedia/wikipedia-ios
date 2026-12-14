@@ -769,8 +769,12 @@
 "for-you-error-title" = "Не сте поврзани со семрежјето";
 "for-you-header-because-you-read" = "Бидајќи читавте: $1";
 "for-you-header-interest" = "Бидејќи ве интересира: $1";
+"for-you-header-places-of-interest-distance" = "$1 • Според вашата местоположба во „Места“";
 "for-you-header-saved-article" = "Од вашиот список на читање";
 "for-you-menu-customize-interests" = "Прилагоди интереси";
+"for-you-places-prompt-button" = "Оди на „Места“";
+"for-you-places-prompt-subtitle" = "Статиите ќе се појавуваат во зависност од последното место што сте го гледале. Појдете на јазичето „Места“ и изберете место.";
+"for-you-places-prompt-title" = "Приказни од места што ги сакате";
 "for-you-refreshing-accessibility-label" = "Вчитување на нова содржина";
 "forgot-password-button-title" = "Задај нова";
 "forgot-password-email-sent" = "На е-пошта ви се испратени напатствија за задавање на нова лозинка";
@@ -815,6 +819,10 @@
 "home-feed-for-you-because-you-read-subtitle" = "Предлози според скорешна статија од вашата историја";
 "home-feed-for-you-because-you-read-title" = "Бидејќи читавте";
 "home-feed-for-you-continue-reading-subtitle" = "Вратете се на статијата што не ја довршивте";
+"home-feed-for-you-games-subtitle" = "Преглед на денешната игра";
+"home-feed-for-you-games-title" = "Игри";
+"home-feed-for-you-places-of-interest-subtitle" = "Според вашата местоположба во „Места“";
+"home-feed-for-you-places-of-interest-title" = "Места од интерес";
 "home-feed-for-you-random-subtitle" = "Нова случајна статија секој ден";
 "home-feed-for-you-settings-header" = "Ако исклучите модул, тој ќе се скрие од вашиот тековник „За вас“. Можете повторно да го вклучите тука во било кое време.";
 "home-feed-for-you-settings-title" = "Модули";
@@ -853,6 +861,8 @@
 "home-feed-whats-driving-settings-title" = "Што го движи вашиот тековник";
 "home-feed-whats-driving-your-interests-subtitle" = "Уредете ваши теми од интерес";
 "home-feed-whats-driving-your-interests-title" = "Ваши интереси";
+"home-feed-whats-driving-your-location-subtitle" = "Подноваете ја местоположбата во „Места“ за да видите статии во близина";
+"home-feed-whats-driving-your-location-title" = "Ваша местоположба";
 "home-for-you-card-position-accessibility-value" = "$1 од $2";
 "home-for-you-next-module-accessibility-action" = "Следен модул";
 "home-for-you-previous-module-accessibility-action" = "Претходен модул";
@@ -967,6 +977,7 @@
 "languages-wikipedia" = "Јазици на Википедија";
 "learn-about-editing" = "Дознајте за уредувањето";
 "learn-more-title" = "Дознајте повеќе";
+"loading-accessibility-label" = "Вчитувам";
 "lockscreen-search-widget-description" = "Брз пристап за пребарување на Википедија од заклучен екран.";
 "logged-out-continue-without-logging-in-button-title" = "Продолжи без најава";
 "logged-out-log-back-in-button-title" = "Назад на најава со сметката";
