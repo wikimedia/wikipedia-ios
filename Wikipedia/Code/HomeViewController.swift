@@ -125,11 +125,10 @@ final class HomeViewController: UIViewController, WMFNavigationBarConfiguring, T
     // MARK: - New For You Modules Tip
 
     /// The tip points at the Home tab and tells a reader who used Home before about the new For You
-    /// modules. It can show only while Home is on screen.
+    /// modules. It can show only while Home is on screen, and after the pop-ups of Home.
     private func updateNewForYouModulesTip(isHomeOnScreen: Bool) {
-        guard let appViewController = tabBarController as? WMFAppViewController else { return }
-        appViewController.tipWrapper.homeIsOnScreenDidChange(isHomeOnScreen, appViewController: appViewController) { [weak self] in
-            self?.isCheckingForPopUps ?? false
+        homeCoordinator?.updateNewForYouModulesTip(isHomeOnScreen: isHomeOnScreen) { [weak self] in
+            self?.isCheckingForPopUps == false
         }
     }
 

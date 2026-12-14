@@ -2604,16 +2604,19 @@
 		FA71B2C500000001000000AB /* ReadingListImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA71B2C500000002000000AB /* ReadingListImporterTests.swift */; };
 		FAC0D3AA00000001000000AA /* CollectionViewUpdaterCrashTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC0D3AA00000002000000AA /* CollectionViewUpdaterCrashTests.swift */; };
 		FACE0000000000000000FE02 /* HomeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACE0000000000000000FE01 /* HomeCoordinator.swift */; };
+		FACE0000000000000000FE22 /* NewForYouModulesTipPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACE0000000000000000FE21 /* NewForYouModulesTipPresenter.swift */; };
 		8D6315BE30166377C41D0DC1 /* SearchTabCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C896BB28A2E25C7C9540CD7 /* SearchTabCoordinator.swift */; };
 		287A6E1295E6562FD81EDD4A /* ActivityTabCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 564911A99F02C5ED516A6C00 /* ActivityTabCoordinator.swift */; };
 		BB9CA220C53270CB3EB68698 /* PlacesCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5804132B6BC5E79EBD461E3 /* PlacesCoordinator.swift */; };
 		09324B6139C18E2B5A9D6AFF /* TabBarCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55244B803D722B4903C88286 /* TabBarCoordinator.swift */; };
 		FACE0000000000000000FE03 /* HomeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACE0000000000000000FE01 /* HomeCoordinator.swift */; };
+		FACE0000000000000000FE23 /* NewForYouModulesTipPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACE0000000000000000FE21 /* NewForYouModulesTipPresenter.swift */; };
 		614B3D4C8C0BAB5306C9AD7C /* SearchTabCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C896BB28A2E25C7C9540CD7 /* SearchTabCoordinator.swift */; };
 		71514AB229352B1680FCA889 /* ActivityTabCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 564911A99F02C5ED516A6C00 /* ActivityTabCoordinator.swift */; };
 		611912C3CDB33374460F0F04 /* PlacesCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5804132B6BC5E79EBD461E3 /* PlacesCoordinator.swift */; };
 		C395C492B170BBFDEB58F498 /* TabBarCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55244B803D722B4903C88286 /* TabBarCoordinator.swift */; };
 		FACE0000000000000000FE04 /* HomeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACE0000000000000000FE01 /* HomeCoordinator.swift */; };
+		FACE0000000000000000FE24 /* NewForYouModulesTipPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACE0000000000000000FE21 /* NewForYouModulesTipPresenter.swift */; };
 		E23BB8E5083394358714D396 /* SearchTabCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C896BB28A2E25C7C9540CD7 /* SearchTabCoordinator.swift */; };
 		51002602C22956B9118783AE /* ActivityTabCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 564911A99F02C5ED516A6C00 /* ActivityTabCoordinator.swift */; };
 		EE1560BA3B719872A33EBD55 /* PlacesCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5804132B6BC5E79EBD461E3 /* PlacesCoordinator.swift */; };
@@ -4300,6 +4303,7 @@
 		FA71B2C500000002000000AB /* ReadingListImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingListImporterTests.swift; sourceTree = "<group>"; };
 		FAC0D3AA00000002000000AA /* CollectionViewUpdaterCrashTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViewUpdaterCrashTests.swift; sourceTree = "<group>"; };
 		FACE0000000000000000FE01 /* HomeCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCoordinator.swift; sourceTree = "<group>"; };
+		FACE0000000000000000FE21 /* NewForYouModulesTipPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewForYouModulesTipPresenter.swift; sourceTree = "<group>"; };
 		7C896BB28A2E25C7C9540CD7 /* SearchTabCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTabCoordinator.swift; sourceTree = "<group>"; };
 		564911A99F02C5ED516A6C00 /* ActivityTabCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityTabCoordinator.swift; sourceTree = "<group>"; };
 		F5804132B6BC5E79EBD461E3 /* PlacesCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacesCoordinator.swift; sourceTree = "<group>"; };
@@ -6225,6 +6229,7 @@
 				675826732D68CEB8002B0EE7 /* ArticleCoordinator.swift */,
 				675826812D69394E002B0EE7 /* RandomArticleCoordinator.swift */,
 				FACE0000000000000000FE01 /* HomeCoordinator.swift */,
+				FACE0000000000000000FE21 /* NewForYouModulesTipPresenter.swift */,
 				7C896BB28A2E25C7C9540CD7 /* SearchTabCoordinator.swift */,
 				564911A99F02C5ED516A6C00 /* ActivityTabCoordinator.swift */,
 				F5804132B6BC5E79EBD461E3 /* PlacesCoordinator.swift */,
@@ -9438,6 +9443,7 @@
 				67C6F7AB27E8D22400B9C864 /* NotificationsCenterDetailViewModel.swift in Sources */,
 				675826842D693953002B0EE7 /* RandomArticleCoordinator.swift in Sources */,
 				FACE0000000000000000FE04 /* HomeCoordinator.swift in Sources */,
+				FACE0000000000000000FE24 /* NewForYouModulesTipPresenter.swift in Sources */,
 				E23BB8E5083394358714D396 /* SearchTabCoordinator.swift in Sources */,
 				51002602C22956B9118783AE /* ActivityTabCoordinator.swift in Sources */,
 				EE1560BA3B719872A33EBD55 /* PlacesCoordinator.swift in Sources */,
@@ -10415,6 +10421,7 @@
 				B0524B66214854E900D8FD8D /* DescriptionWelcomeImageViewController.swift in Sources */,
 				675826822D693953002B0EE7 /* RandomArticleCoordinator.swift in Sources */,
 				FACE0000000000000000FE02 /* HomeCoordinator.swift in Sources */,
+				FACE0000000000000000FE22 /* NewForYouModulesTipPresenter.swift in Sources */,
 				8D6315BE30166377C41D0DC1 /* SearchTabCoordinator.swift in Sources */,
 				287A6E1295E6562FD81EDD4A /* ActivityTabCoordinator.swift in Sources */,
 				BB9CA220C53270CB3EB68698 /* PlacesCoordinator.swift in Sources */,
@@ -10967,6 +10974,7 @@
 				B0016CC521362DB300FA1096 /* SetupGradientView.swift in Sources */,
 				675826832D693953002B0EE7 /* RandomArticleCoordinator.swift in Sources */,
 				FACE0000000000000000FE03 /* HomeCoordinator.swift in Sources */,
+				FACE0000000000000000FE23 /* NewForYouModulesTipPresenter.swift in Sources */,
 				614B3D4C8C0BAB5306C9AD7C /* SearchTabCoordinator.swift in Sources */,
 				71514AB229352B1680FCA889 /* ActivityTabCoordinator.swift in Sources */,
 				611912C3CDB33374460F0F04 /* PlacesCoordinator.swift in Sources */,
