@@ -93,6 +93,6 @@ struct WMFSemanticSearchInfoExample {
             description: "地球の唯一の自然衛星"
         ),
         thumbnail: japaneseMoonThumbnail,
-        attribution: WMFSemanticSearchAttribution(contributorCount: 709, referenceCount: 71, lastUpdated: Date(timeIntervalSince1970: 1_790_592_983))
+        attribution: WMFSemanticSearchAttribution(contributorCount: 709, referenceCount: 71, lastUpdated: nil)
     )
 }

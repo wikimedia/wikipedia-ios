@@ -29,6 +29,8 @@ public final class WMFSemanticSearchInterleavedDataController: Sendable {
         case semanticReturnsNothing
         /// `semantic_only`: lexical returns nothing and semantic has results.
         case lexicalReturnsNothing
+        /// `semantic_only_error`: lexical fails and semantic answers.
+        case lexicalFails
         /// `none`: both return nothing and the existing empty state shows.
         case bothReturnNothing
         /// Both fail and the existing error state shows.

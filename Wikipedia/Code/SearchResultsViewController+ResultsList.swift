@@ -67,7 +67,8 @@ extension SearchResultsViewController {
                 self?.logResultOpen(result, at: index, menuAction: .openInNewTab)
                 self?.openArticle(for: result, needsNewTab: true)
             },
-            openInBackgroundTabAction: { [weak self] result, _ in
+            openInBackgroundTabAction: { [weak self] result, index in
+                self?.logResultOpen(result, at: index, menuAction: .openInBackgroundTab)
                 self?.openInBackgroundTab(result)
             },
             openOnMapAction: { result, _ in
@@ -192,7 +193,8 @@ extension SearchResultsViewController {
     func displayInterleavedSearchResults(_ outcome: SemanticSearchInterleavedLoader.Outcome, searchTerm: String, siteURL: URL, searchStart: ContinuousClock.Instant) {
         displayedSearchTerm = searchTerm
         displayedSiteURL = siteURL
-        let mapper = SearchResultsMapper(siteURL: siteURL, redirectMappings: outcome.redirectMappings)
+        // The interleaved list has no "Redirected from" line. A lexical row shows the article description, as a semantic row does.
+        let mapper = SearchResultsMapper(siteURL: siteURL)
 
         var searchResultsByArticleURL: [String: MWKSearchResult] = [:]
         var semanticResultsByArticleURL: [String: WMFSemanticSearchResult] = [:]
@@ -213,7 +215,7 @@ extension SearchResultsViewController {
                     index: index,
                     merge: outcome.merge,
                     resultState: .lexicalLoading,
-                    resultStateWithNoExtract: .lexical(extract: nil, isRedirect: mapper.isRedirect(mwkResult), description: mwkResult.wikidataDescription),
+                    resultStateWithNoExtract: .lexical(extract: nil, description: mwkResult.wikidataDescription),
                     hasImage: result.thumbnailURL != nil))
             case .semantic:
                 guard let semanticResult = outcome.semanticResultsByPageID[item.pageID], let articleURL = siteURL.wmf_URL(withTitle: semanticResult.title) else {
@@ -261,7 +263,8 @@ extension SearchResultsViewController {
             state: outcome.state,
             searchIDs: outcome.searchIDs,
             rows: logRows,
-            merge: outcome.merge)
+            merge: outcome.merge,
+            generation: outcome.configuration.generation)
         let renderedAt = ContinuousClock.now
         displayedInterleavedList = DisplayedInterleavedList(log: list, renderedAt: renderedAt)
         instrumentation.logInterleavedListImpression(list: list, timeToDisplayMilliseconds: Int(searchStart.duration(to: renderedAt) / .milliseconds(1)))

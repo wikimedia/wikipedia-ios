@@ -79,7 +79,7 @@ struct WMFSearchResultInterleavedCard: View {
                     Text(displayedDescription)
                         .font(Font(WMFFont.for(.subheadline)))
                         .foregroundStyle(Color(theme.secondaryText))
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
 
                 if rowViewModel.hasExtract {

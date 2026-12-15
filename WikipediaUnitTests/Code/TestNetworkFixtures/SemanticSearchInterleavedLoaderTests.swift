@@ -88,16 +88,16 @@ struct SemanticSearchInterleavedLoaderTests {
     }
 
     /// The lexical request fails and the semantic request answers with no results. The list is empty, so the
-    /// reader sees the empty state and not the error state.
+    /// reader sees the empty state and not the error state. The state of the list keeps the lexical failure.
     @Test
-    func aLexicalFailureWithAnEmptySemanticAnswerIsAnEmptyList() async throws {
+    func aLexicalFailureWithAnEmptySemanticAnswerIsAnEmptyListWithTheErrorState() async throws {
         let harness = makeHarness()
         defer { harness.fetcher.cancelAllFetches() }
         harness.service.responseData = Data("not json".utf8)
 
         let outcome = try await harness.loader.fetchResults(for: "foo", siteURL: siteURL, project: project, forcedScenario: .semanticReturnsNothing)
 
-        #expect(outcome.state == WMFSemanticSearchInterleaveState.none)
+        #expect(outcome.state == .semanticOnlyError)
         #expect(outcome.items.isEmpty)
     }
 

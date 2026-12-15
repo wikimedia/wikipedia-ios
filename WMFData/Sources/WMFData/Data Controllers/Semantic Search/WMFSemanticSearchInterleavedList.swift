@@ -31,7 +31,7 @@ public enum WMFSemanticSearchInterleavedList {
 
     public struct Result: Sendable {
         public let items: [Item]
-        /// How the list came out. Both requests failing is no list at all, so it has no state.
+        /// How the list came out.
         public let state: WMFSemanticSearchInterleaveState
         /// Why the semantic request gave no answer. Nil when it answered, also with no results.
         public let semanticFailure: WMFSemanticSearchFailure?
@@ -42,10 +42,11 @@ public enum WMFSemanticSearchInterleavedList {
     /// - Parameters:
     ///   - prefix: The page IDs of the prefix results, in rank order.
     ///   - fullText: The page IDs of the full text results, or nil if the request was not made or failed.
+    ///   - lexicalFailed: True when the lexical requests gave no list because of a failure.
     ///   - semantic: What the semantic request came back with.
     ///   - seed: The seed of the merge.
     ///   - configuration: The numbers of the list.
-    public static func build(prefix: [Int], fullText: [Int]?, semantic: SemanticResponse, seed: UInt64, configuration: WMFSemanticSearchInterleavedConfiguration = .default) -> Result {
+    public static func build(prefix: [Int], fullText: [Int]?, lexicalFailed: Bool = false, semantic: SemanticResponse, seed: UInt64, configuration: WMFSemanticSearchInterleavedConfiguration = .default) -> Result {
         let lexical = WMFLexicalListBuilder.build(
             prefix: prefix.map { Item(pageID: $0, source: .lexicalPrefix) },
             fullText: fullText?.map { Item(pageID: $0, source: .lexicalFullText) },
@@ -58,11 +59,11 @@ public enum WMFSemanticSearchInterleavedList {
         case .results(let pageIDs):
             semanticPageIDs = pageIDs
         case .timedOut:
-            return lexicalOnly(lexical, semanticFailure: .timeout, listLength: configuration.listLength)
+            return lexicalOnly(lexical, lexicalFailed: lexicalFailed, semanticFailure: .timeout, listLength: configuration.listLength)
         case .failed:
-            return lexicalOnly(lexical, semanticFailure: .error, listLength: configuration.listLength)
+            return lexicalOnly(lexical, lexicalFailed: lexicalFailed, semanticFailure: .error, listLength: configuration.listLength)
         case .rateLimited:
-            return lexicalOnly(lexical, semanticFailure: .rateLimited, listLength: configuration.listLength)
+            return lexicalOnly(lexical, lexicalFailed: lexicalFailed, semanticFailure: .rateLimited, listLength: configuration.listLength)
         }
 
         let merge = WMFSearchResultsInterleaver.merge(
@@ -72,11 +73,19 @@ public enum WMFSemanticSearchInterleavedList {
             seed: seed,
             pageID: { $0.pageID }
         )
-        return Result(items: merge.slots.map(\.item), state: state(lexicalIsEmpty: lexical.isEmpty, semanticIsEmpty: semanticPageIDs.isEmpty), semanticFailure: nil, merge: merge)
+        let state = lexicalFailed ? .semanticOnlyError : state(lexicalIsEmpty: lexical.isEmpty, semanticIsEmpty: semanticPageIDs.isEmpty)
+        return Result(items: merge.slots.map(\.item), state: state, semanticFailure: nil, merge: merge)
     }
 
-    private static func lexicalOnly(_ lexical: [Item], semanticFailure: WMFSemanticSearchFailure, listLength: Int) -> Result {
-        let state: WMFSemanticSearchInterleaveState = lexical.isEmpty ? .lexicalOnlyEmpty : semanticFailure.lexicalOnlyState
+    private static func lexicalOnly(_ lexical: [Item], lexicalFailed: Bool, semanticFailure: WMFSemanticSearchFailure, listLength: Int) -> Result {
+        let state: WMFSemanticSearchInterleaveState
+        if lexicalFailed {
+            state = .error
+        } else if lexical.isEmpty {
+            state = .lexicalOnlyEmpty
+        } else {
+            state = semanticFailure.lexicalOnlyState
+        }
         return Result(items: Array(lexical.prefix(listLength)), state: state, semanticFailure: semanticFailure, merge: nil)
     }
 

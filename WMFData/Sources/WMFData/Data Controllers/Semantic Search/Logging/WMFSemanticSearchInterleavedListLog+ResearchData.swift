@@ -1,12 +1,19 @@
 import Foundation
 
 /// The `action_data` of the research events of the interleaved list: a JSON object in a string. The keys and
-/// the types of the values must match Android. `page_id` and `ms_since_render` are numbers.
+/// the types of the values must match Android. `page_id`, `ms_since_render`, `generation` and `merge_version` are numbers.
 extension WMFSemanticSearchInterleavedListLog {
 
-    /// The whole list, with the seed and the coin flips of its merge.
+    /// The whole list, with its state, the version of the remote settings, and the seed, the coin flips and
+    /// the version of its merge. The state is also in each result. An empty list has no result, so the state
+    /// must be here too. The click does not have the two versions. The `list_id` gets them from this event.
     public func resultsActionData() -> String? {
         var actionData = listData
+        actionData["interleave_state"] = state.rawValue
+        actionData["generation"] = generation
+        if let mergeVersion {
+            actionData["merge_version"] = mergeVersion
+        }
         if let seed {
             actionData["seed"] = seed
         }
