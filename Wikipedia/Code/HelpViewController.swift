@@ -344,9 +344,8 @@ private extension HelpViewController {
                     return
                 }
          
-                FileManager.default.delegate = self
-                
-                let fileManager = FileManager.default
+                let fileManager = FileManager()
+                fileManager.delegate = self
                 let containerURL = fileManager.wmf_containerURL()
                 let logFilePath = DDLog.wmf_currentLogFilePath()
                 
