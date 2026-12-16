@@ -385,6 +385,11 @@ final class SettingsCoordinator: Coordinator, SettingsCoordinatorDelegate {
     private func tappedAbout() {
         guard let vc = AboutViewController(theme: self.theme),
               let settingsNav = settingsNavigationController else { return }
+        vc.didTapImageViewerDemo = { [weak settingsNav] in
+            guard let settingsNav else { return }
+            let imageViewerDemoCoordinator = ImageViewerDemoCoordinator(navigationController: settingsNav)
+            imageViewerDemoCoordinator.start()
+        }
         settingsNav.pushViewController(vc, animated: true)
     }
 

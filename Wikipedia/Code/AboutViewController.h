@@ -4,6 +4,8 @@
 
 @interface AboutViewController : UIViewController <WKNavigationDelegate>
 
+@property (nonatomic, copy, nullable) void (^didTapImageViewerDemo)(void);
+
 - (instancetype)initWithTheme:(WMFTheme *)theme;
 
 @end

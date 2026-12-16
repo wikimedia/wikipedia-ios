@@ -257,6 +257,8 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         let upperBound = WMFDonationReminderDataController.wrapUpEndDate.addingTimeInterval(86_400)
         return lowerBound...upperBound
     }
+    
+    @objc public var presentImageViewerDemo: (@MainActor () -> Void)?
 
 
     @objc public init(localizedStrings: WMFDeveloperSettingsLocalizedStrings) {
