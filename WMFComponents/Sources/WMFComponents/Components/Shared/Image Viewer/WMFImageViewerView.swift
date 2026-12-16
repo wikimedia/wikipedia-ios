@@ -12,9 +12,9 @@ public struct WMFImageViewerView: View {
             ForEach(viewModel.images) { image in
                 WMFImageViewerPageView(image: viewModel.loadedImages[image.id], hasFailed: viewModel.failedImageIDs.contains(image.id))
                     .tag(Optional(image.id))
-                    .task { await viewModel.loadImageIfNeeded(for: image.id) }
             }
         }
+        .task(id: viewModel.currentImageID) { await viewModel.loadCurrentAndNextImages() }
         .tabViewStyle(.page(indexDisplayMode: .always))
         .indexViewStyle(.page(backgroundDisplayMode: .always))
         .background(Color.black.ignoresSafeArea())

@@ -44,7 +44,20 @@ public final class WMFImageViewerViewModel: ObservableObject {
             self.loadedImages = [:]
     }
     
-    public func loadImageIfNeeded(for imageID: String) async {
+    /// Loads the current image, and the one after it so the next swipe lands on a loaded image.
+    public func loadCurrentAndNextImages() async {
+        guard let currentIndex else {
+            return
+        }
+        
+        async let current: Void = loadImageIfNeeded(for: images[currentIndex].id)
+        if images.indices.contains(currentIndex + 1) {
+            await loadImageIfNeeded(for: images[currentIndex + 1].id, reportsFailure: false)
+        }
+        await current
+    }
+    
+    func loadImageIfNeeded(for imageID: String, reportsFailure: Bool = true) async {
         guard loadedImages[imageID] == nil else {
             return
         }
@@ -60,12 +73,14 @@ public final class WMFImageViewerViewModel: ObservableObject {
         do {
             let imageData = try await fetchImageData(image.url)
             guard let uiImage = UIImage(data: imageData) else {
-                markFailed(imageID, error: WMFServiceError.unexpectedResponse)
+                if reportsFailure {
+                    markFailed(imageID, error: WMFServiceError.unexpectedResponse)
+                }
                 return
             }
             loadedImages[imageID] = uiImage
         } catch {
-            guard !Task.isCancelled else {
+            guard !Task.isCancelled, reportsFailure else {
                 return
             }
             markFailed(imageID, error: error)
