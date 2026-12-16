@@ -85,6 +85,18 @@ struct WMFRelatedPagesDataControllerTests {
         #expect(software.displayTitle == "軟體")
     }
 
+    /// The app stores zh-Hant-TW, and the API keys the title by zh-tw.
+    @Test
+    func fetchRelatedPagesFindsTheVariantTitleOfABCP47VariantCode() async throws {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        let controller = makeController(jsonResourceName: "related-pages-display-title-get")
+        let pages = try await controller.fetchRelatedPages(title: "软件", project: taiwan)
+
+        let software = try #require(pages.first(where: { $0.pageid == 32106 }))
+        #expect(software.title == "软件")
+        #expect(software.displayTitle == "軟體")
+    }
+
     @Test
     func fetchRelatedPagesFallsBackToTheDisplayTitleWhenTheVariantIsMissing() async throws {
         let unknownVariant = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-sg"))

@@ -1,0 +1,105 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "normalized": [
+      {
+        "fromencoded": false,
+        "from": "iPhone",
+        "to": "IPhone"
+      }
+    ],
+    "pages": [
+      {
+        "ns": 0,
+        "title": "不存在的页面",
+        "missing": true,
+        "contentmodel": "wikitext",
+        "pagelanguage": "zh",
+        "pagelanguagehtmlcode": "zh",
+        "pagelanguagedir": "ltr"
+      },
+      {
+        "pageid": 3644,
+        "ns": 0,
+        "title": "软件",
+        "contentmodel": "wikitext",
+        "pagelanguage": "zh",
+        "pagelanguagehtmlcode": "zh",
+        "pagelanguagedir": "ltr",
+        "touched": "2026-11-29T12:46:10Z",
+        "lastrevid": 95748075,
+        "length": 20600,
+        "varianttitles": {
+          "zh": "软件",
+          "zh-hans": "软件",
+          "zh-hant": "軟件",
+          "zh-cn": "软件",
+          "zh-hk": "軟件",
+          "zh-mo": "軟件",
+          "zh-my": "软件",
+          "zh-sg": "软件",
+          "zh-tw": "軟體"
+        }
+      },
+      {
+        "pageid": 611,
+        "ns": 0,
+        "title": "计算机硬件",
+        "contentmodel": "wikitext",
+        "pagelanguage": "zh",
+        "pagelanguagehtmlcode": "zh",
+        "pagelanguagedir": "ltr",
+        "touched": "2026-12-10T17:38:58Z",
+        "lastrevid": 94669488,
+        "length": 5989,
+        "varianttitles": {
+          "zh": "计算机硬件",
+          "zh-hans": "计算机硬件",
+          "zh-hant": "計算機硬件",
+          "zh-cn": "计算机硬件",
+          "zh-hk": "計算機硬件",
+          "zh-mo": "計算機硬件",
+          "zh-my": "计算机硬件",
+          "zh-sg": "计算机硬件",
+          "zh-tw": "計算機硬體"
+        }
+      },
+      {
+        "pageid": 1100,
+        "ns": 0,
+        "title": "IPhone",
+        "contentmodel": "wikitext",
+        "pagelanguage": "zh",
+        "pagelanguagehtmlcode": "zh",
+        "pagelanguagedir": "ltr",
+        "touched": "2026-12-01T08:00:00Z",
+        "lastrevid": 95000000,
+        "length": 30000,
+        "varianttitles": {
+          "zh": "IPhone",
+          "zh-hans": "IPhone",
+          "zh-hant": "IPhone",
+          "zh-tw": "iPhone 手機"
+        }
+      },
+      {
+        "pageid": 2200,
+        "ns": 0,
+        "title": "Linux 内核",
+        "contentmodel": "wikitext",
+        "pagelanguage": "zh",
+        "pagelanguagehtmlcode": "zh",
+        "pagelanguagedir": "ltr",
+        "touched": "2026-12-01T08:00:00Z",
+        "lastrevid": 95000001,
+        "length": 40000,
+        "varianttitles": {
+          "zh": "Linux 内核",
+          "zh-hans": "Linux 内核",
+          "zh-hant": "Linux 內核",
+          "zh-tw": "Linux 核心"
+        }
+      }
+    ]
+  }
+}
