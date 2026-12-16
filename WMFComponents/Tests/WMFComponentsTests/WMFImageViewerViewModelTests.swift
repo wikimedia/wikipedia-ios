@@ -8,15 +8,28 @@ final class WMFImageViewerViewModelTests {
     
     private actor ImageDataRecorder {
         private(set) var requestedURLs: [URL]
+        private var shouldFail: Bool
         
-        init(requestedURLs: [URL] = []) {
+        init(requestedURLs: [URL] = [], shouldFail: Bool = false) {
             self.requestedURLs = requestedURLs
+            self.shouldFail = shouldFail
+        }
+        
+        func setShouldFail(_ shouldFail: Bool) {
+            self.shouldFail = shouldFail
         }
         
         func imageData(for url: URL) async throws -> Data {
             requestedURLs.append(url)
+            if shouldFail {
+                throw URLError(.notConnectedToInternet)
+            }
             return UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }.pngData()!
         }
+    }
+    
+    @MainActor private final class FailureCounter {
+        var count = 0
     }
     
     private func makeImages(count: Int) -> [WMFImageViewerViewModel.Image] {
@@ -74,5 +87,36 @@ final class WMFImageViewerViewModelTests {
         #expect(await recorder.requestedURLs.count == 1)
         await viewModel.loadImageIfNeeded(for: "0")
         #expect(await recorder.requestedURLs.count == 1)
+    }
+    
+    @Test func marksAnImageFailedWhenItCannotBeLoaded() async throws {
+        let viewModel = makeViewModel(imageCount: 3, recorder: ImageDataRecorder(shouldFail: true))
+        await viewModel.loadImageIfNeeded(for: "0")
+        #expect(viewModel.failedImageIDs == ["0"])
+        #expect(viewModel.loadedImages["0"] == nil)
+    }
+    
+    @Test func reportsAFailureToLoadAnImage() async throws {
+        let viewModel = makeViewModel(imageCount: 3, recorder: ImageDataRecorder(shouldFail: true))
+        let failures = FailureCounter()
+        viewModel.didFailToLoadImage = { failures.count += 1 }
+        await viewModel.loadImageIfNeeded(for: "0")
+        #expect(failures.count == 1)
+    }
+    
+    @Test func loadsAFailedImageOnTheNextAttempt() async throws {
+        let recorder = ImageDataRecorder(shouldFail: true)
+        let viewModel = makeViewModel(imageCount: 3, recorder: recorder)
+        await viewModel.loadImageIfNeeded(for: "0")
+        await recorder.setShouldFail(false)
+        await viewModel.loadImageIfNeeded(for: "0")
+        #expect(viewModel.loadedImages["0"] != nil)
+        #expect(viewModel.failedImageIDs.isEmpty)
+    }
+    
+    @Test func doesNotAffectOtherImagesWhenOneFails() async throws {
+        let viewModel = makeViewModel(imageCount: 3, recorder: ImageDataRecorder(shouldFail: true))
+        await viewModel.loadImageIfNeeded(for: "0")
+        #expect(!viewModel.failedImageIDs.contains("1"))
     }
 }

@@ -21,6 +21,9 @@ public final class WMFImageViewerViewModel: ObservableObject {
     
     @Published public var currentImageID: String?
     @Published public private(set) var loadedImages: [String: UIImage]
+    @Published public private(set) var failedImageIDs: Set<String> = []
+    
+    public var didFailToLoadImage: (@MainActor () -> Void)?
     
     private let fetchImageData: @Sendable (URL) async throws -> Data
     
@@ -49,12 +52,28 @@ public final class WMFImageViewerViewModel: ObservableObject {
             return
         }
         
-        guard let imageData = try? await fetchImageData(image.url) else {
-            return
+        if failedImageIDs.contains(imageID) {
+            failedImageIDs.remove(imageID)
         }
         
-        loadedImages[imageID] = UIImage(data: imageData)
-        
+        do {
+            let imageData = try await fetchImageData(image.url)
+            guard let uiImage = UIImage(data: imageData) else {
+                markFailed(imageID)
+                return
+            }
+            loadedImages[imageID] = uiImage
+        } catch {
+            guard !Task.isCancelled else {
+                return
+            }
+            markFailed(imageID)
+        }
+    }
+    
+    private func markFailed(_ imageID: String) {
+        failedImageIDs.insert(imageID)
+        didFailToLoadImage?()
     }
     
 }
