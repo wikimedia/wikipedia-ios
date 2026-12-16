@@ -10,7 +10,7 @@ public struct WMFImageViewerView: View {
     public var body: some View {
         TabView(selection: $viewModel.currentImageID) {
             ForEach(viewModel.images) { image in
-                WMFImageViewerPageView(image: viewModel.loadedImages[image.id])
+                WMFImageViewerPageView(image: viewModel.loadedImages[image.id], hasFailed: viewModel.failedImageIDs.contains(image.id))
                     .tag(Optional(image.id))
                     .task { await viewModel.loadImageIfNeeded(for: image.id) }
             }
@@ -25,12 +25,19 @@ public struct WMFImageViewerView: View {
 
 private struct WMFImageViewerPageView: View {
     let image: UIImage?
+    let hasFailed: Bool
     
     @State private var zoomResetToken = 0
     
     var body: some View {
-        WMFImageZoomScrollViewRepresentable(image: image, zoomResetToken: zoomResetToken)
-            .onDisappear { zoomResetToken += 1 }
+        ZStack {
+            WMFImageZoomScrollViewRepresentable(image: image, zoomResetToken: zoomResetToken)
+                .onDisappear { zoomResetToken += 1 }
+            
+            if image == nil && !hasFailed {
+                ProgressView()
+            }
+        }
     }
 }
 
