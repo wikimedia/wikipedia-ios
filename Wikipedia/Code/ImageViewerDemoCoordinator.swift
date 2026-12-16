@@ -1,6 +1,7 @@
 import UIKit
 import WMFComponents
 import WMFData
+import WMFNativeLocalizations
 
 /// Presents the image viewer with sample images. Developer Settings uses it until a real feature does.
 final class ImageViewerDemoCoordinator: Coordinator {
@@ -20,6 +21,19 @@ final class ImageViewerDemoCoordinator: Coordinator {
         ]
         let viewModel = WMFImageViewerViewModel(images: images) { url in
             try await WMFImageDataController.shared.fetchImageData(url: url)
+        }
+        viewModel.didFailToLoadImage = { error in
+            // WMFServiceError has no readable description. RequestError shows the HTTP status code.
+            let displayError: Error
+            switch error {
+            case WMFServiceError.invalidHttpResponse(let statusCode?):
+                displayError = RequestError.http(statusCode)
+            case is WMFServiceError:
+                displayError = RequestError.unexpectedResponse
+            default:
+                displayError = error
+            }
+            WMFToastManager.sharedInstance.showErrorAlert(displayError, sticky: false, dismissPreviousToasts: true)
         }
         let hostingController = WMFImageViewerHostingController(viewModel: viewModel)
         let imageViewerNavigationController = WMFComponentNavigationController(rootViewController: hostingController, modalPresentationStyle: .fullScreen)

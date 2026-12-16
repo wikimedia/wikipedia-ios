@@ -30,6 +30,7 @@ final class WMFImageViewerViewModelTests {
     
     @MainActor private final class FailureCounter {
         var count = 0
+        var lastError: Error?
     }
     
     private func makeImages(count: Int) -> [WMFImageViewerViewModel.Image] {
@@ -99,9 +100,13 @@ final class WMFImageViewerViewModelTests {
     @Test func reportsAFailureToLoadAnImage() async throws {
         let viewModel = makeViewModel(imageCount: 3, recorder: ImageDataRecorder(shouldFail: true))
         let failures = FailureCounter()
-        viewModel.didFailToLoadImage = { failures.count += 1 }
+        viewModel.didFailToLoadImage = { error in
+            failures.count += 1
+            failures.lastError = error
+        }
         await viewModel.loadImageIfNeeded(for: "0")
         #expect(failures.count == 1)
+        #expect((failures.lastError as? URLError)?.code == .notConnectedToInternet)
     }
     
     @Test func loadsAFailedImageOnTheNextAttempt() async throws {

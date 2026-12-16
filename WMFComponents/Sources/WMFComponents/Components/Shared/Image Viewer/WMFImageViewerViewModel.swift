@@ -1,4 +1,5 @@
 import UIKit
+import WMFData
 
 @MainActor
 public final class WMFImageViewerViewModel: ObservableObject {
@@ -23,7 +24,7 @@ public final class WMFImageViewerViewModel: ObservableObject {
     @Published public private(set) var loadedImages: [String: UIImage]
     @Published public private(set) var failedImageIDs: Set<String> = []
     
-    public var didFailToLoadImage: (@MainActor () -> Void)?
+    public var didFailToLoadImage: (@MainActor (Error) -> Void)?
     
     private let fetchImageData: @Sendable (URL) async throws -> Data
     
@@ -59,7 +60,7 @@ public final class WMFImageViewerViewModel: ObservableObject {
         do {
             let imageData = try await fetchImageData(image.url)
             guard let uiImage = UIImage(data: imageData) else {
-                markFailed(imageID)
+                markFailed(imageID, error: WMFServiceError.unexpectedResponse)
                 return
             }
             loadedImages[imageID] = uiImage
@@ -67,13 +68,13 @@ public final class WMFImageViewerViewModel: ObservableObject {
             guard !Task.isCancelled else {
                 return
             }
-            markFailed(imageID)
+            markFailed(imageID, error: error)
         }
     }
     
-    private func markFailed(_ imageID: String) {
+    private func markFailed(_ imageID: String, error: Error) {
         failedImageIDs.insert(imageID)
-        didFailToLoadImage?()
+        didFailToLoadImage?(error)
     }
     
 }
