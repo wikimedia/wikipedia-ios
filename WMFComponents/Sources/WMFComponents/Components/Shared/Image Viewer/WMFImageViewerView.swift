@@ -1,0 +1,62 @@
+import SwiftUI
+
+public struct WMFImageViewerView: View {
+    @ObservedObject var viewModel: WMFImageViewerViewModel
+    
+    public init(viewModel: WMFImageViewerViewModel) {
+        self.viewModel = viewModel
+    }
+    
+    public var body: some View {
+        TabView(selection: $viewModel.currentImageID) {
+            ForEach(viewModel.images) { image in
+                WMFImageViewerPageView(image: viewModel.loadedImages[image.id])
+                    .tag(Optional(image.id))
+                    .task { await viewModel.loadImageIfNeeded(for: image.id) }
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .always))
+        .indexViewStyle(.page(backgroundDisplayMode: .always))
+        .background(Color.black.ignoresSafeArea())
+        // The system dots follow the color scheme, and black dots would vanish on the black page.
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+private struct WMFImageViewerPageView: View {
+    let image: UIImage?
+    
+    @State private var zoomResetToken = 0
+    
+    var body: some View {
+        WMFImageZoomScrollViewRepresentable(image: image, zoomResetToken: zoomResetToken)
+            .onDisappear { zoomResetToken += 1 }
+    }
+}
+
+#Preview {
+    WMFImageViewerView(viewModel: WMFImageViewerViewModel(images: [
+        WMFImageViewerViewModel.Image(id: "A", url: URL(string: "https://en.wikipedia.org/wiki/Cat")!),
+        WMFImageViewerViewModel.Image(id: "B", url: URL(string: "https://en.wikipedia.org/wiki/Dog")!),
+        WMFImageViewerViewModel.Image(id: "C", url: URL(string: "https://en.wikipedia.org/wiki/Bird")!)
+    ], initialImageID: "B", fetchImageData: { url in
+        try? await Task.sleep(for: .seconds(1))
+        return previewImageData(for: url)
+    }))
+}
+
+private func previewImageData(for url: URL) -> Data {
+    let size = CGSize(width: 600, height: 900)
+    let number = NSAttributedString(
+        string: url.lastPathComponent,
+        attributes: [.font: UIFont.systemFont(ofSize: 300, weight: .heavy)]
+    )
+    let image = UIGraphicsImageRenderer(size: size).image { context in
+        UIColor.lightGray.setFill()
+        context.fill(CGRect(origin: .zero, size: size))
+        let numberSize = number.size()
+        number.draw(at: CGPoint(x: (size.width - numberSize.width) / 2,
+                                y: (size.height - numberSize.height) / 2))
+    }
+    return image.pngData()!
+}
