@@ -6,6 +6,16 @@ public final class WMFImageViewerViewModel: ObservableObject {
     
     // MARK: - Nested Types
     
+    public struct LocalizedStrings: Sendable {
+        public let title: String
+        public let subtitle: String?
+        
+        public init(title: String, subtitle: String? = nil) {
+            self.title = title
+            self.subtitle = subtitle
+        }
+    }
+    
     public struct Image: Identifiable, Sendable {
         public let id: String
         public let url: URL
@@ -18,6 +28,7 @@ public final class WMFImageViewerViewModel: ObservableObject {
     
     // MARK: - Properties
     
+    public let localizedStrings: LocalizedStrings
     public let images: [Image]
     
     @Published public var currentImageID: String?
@@ -37,8 +48,10 @@ public final class WMFImageViewerViewModel: ObservableObject {
     public init(
         images: [Image],
         initialImageID: String? = nil,
+        localizedStrings: LocalizedStrings,
         fetchImageData: @escaping @Sendable (URL) async throws -> Data) {
             self.images = images
+            self.localizedStrings = localizedStrings
             self.currentImageID = images.contains { $0.id == initialImageID } ? initialImageID : images.first?.id
             self.fetchImageData = fetchImageData
             self.loadedImages = [:]

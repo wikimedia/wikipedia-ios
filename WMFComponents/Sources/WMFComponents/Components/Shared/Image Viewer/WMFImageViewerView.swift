@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct WMFImageViewerView: View {
+    @ObservedObject var appEnvironment = WMFAppEnvironment.current
     @ObservedObject var viewModel: WMFImageViewerViewModel
     
     public init(viewModel: WMFImageViewerViewModel) {
@@ -19,9 +20,7 @@ public struct WMFImageViewerView: View {
         .task(id: viewModel.currentImageID) { await viewModel.loadCurrentAndNextImages() }
         .tabViewStyle(.page(indexDisplayMode: .always))
         .indexViewStyle(.page(backgroundDisplayMode: .always))
-        .background(Color.black.ignoresSafeArea())
-        // The system dots follow the color scheme, and black dots would vanish on the black page.
-        .environment(\.colorScheme, .dark)
+        .background(Color(uiColor: appEnvironment.theme.paperBackground).ignoresSafeArea())
     }
 }
 
@@ -49,7 +48,7 @@ private struct WMFImageViewerPageView: View {
         WMFImageViewerViewModel.Image(id: "A", url: URL(string: "https://en.wikipedia.org/wiki/Cat")!),
         WMFImageViewerViewModel.Image(id: "B", url: URL(string: "https://en.wikipedia.org/wiki/Dog")!),
         WMFImageViewerViewModel.Image(id: "C", url: URL(string: "https://en.wikipedia.org/wiki/Bird")!)
-    ], initialImageID: "B", fetchImageData: { url in
+    ], initialImageID: "B", localizedStrings: .init(title: "Title", subtitle: "Subtitle"), fetchImageData: { url in
         try? await Task.sleep(for: .seconds(1))
         return previewImageData(for: url)
     }))

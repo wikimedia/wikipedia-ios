@@ -46,7 +46,7 @@ final class WMFImageViewerViewModelTests {
         initialImageID: String? = nil,
         recorder: ImageDataRecorder = ImageDataRecorder()
     ) -> WMFImageViewerViewModel {
-        WMFImageViewerViewModel(images: makeImages(count: imageCount), initialImageID: initialImageID) { url in
+        WMFImageViewerViewModel(images: makeImages(count: imageCount), initialImageID: initialImageID, localizedStrings: .init(title: "Title")) { url in
             return try await recorder.imageData(for: url)
         }
     }

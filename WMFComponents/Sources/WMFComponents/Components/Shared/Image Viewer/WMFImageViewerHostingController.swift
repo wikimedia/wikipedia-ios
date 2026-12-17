@@ -4,12 +4,20 @@ public final class WMFImageViewerHostingController: WMFComponentHostingControlle
     
     public var didTapClose: (@MainActor () -> Void)?
     
+    private let viewModel: WMFImageViewerViewModel
+    
     public init(viewModel: WMFImageViewerViewModel) {
+        self.viewModel = viewModel
         super.init(rootView: WMFImageViewerView(viewModel: viewModel))
     }
     
     @MainActor public required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    public override func appEnvironmentDidChange() {
+        super.appEnvironmentDidChange()
+        configureNavigationBar()
     }
     
     public override func viewWillAppear(_ animated: Bool) {
@@ -19,7 +27,9 @@ public final class WMFImageViewerHostingController: WMFComponentHostingControlle
     }
     
     private func configureNavigationBar() {
-        let titleConfig = WMFNavigationBarTitleConfig(title: "", customView: nil, alignment: .hidden)
+        let strings = viewModel.localizedStrings
+        let titleView = WMFImageViewerTitleView(title: strings.title, subtitle: strings.subtitle)
+        let titleConfig = WMFNavigationBarTitleConfig(title: strings.title, customView: titleView, alignment: .centerCompact)
         let closeConfig = WMFLargeCloseButtonConfig(
             imageType: .plainX,
             target: self,
