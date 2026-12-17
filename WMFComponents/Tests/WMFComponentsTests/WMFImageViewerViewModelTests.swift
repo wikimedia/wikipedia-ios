@@ -6,12 +6,12 @@ import UIKit
 @MainActor
 final class WMFImageViewerViewModelTests {
     
-    private actor ImageDataRecorder {
-        private(set) var requestedURLs: [URL]
+    private actor ImageDataRecorder: WMFImageViewerImageProviding {
+        private(set) var requestedIDs: [String]
         private var shouldFail: Bool
         
-        init(requestedURLs: [URL] = [], shouldFail: Bool = false) {
-            self.requestedURLs = requestedURLs
+        init(requestedIDs: [String] = [], shouldFail: Bool = false) {
+            self.requestedIDs = requestedIDs
             self.shouldFail = shouldFail
         }
         
@@ -19,8 +19,8 @@ final class WMFImageViewerViewModelTests {
             self.shouldFail = shouldFail
         }
         
-        func imageData(for url: URL) async throws -> Data {
-            requestedURLs.append(url)
+        func imageData(for imageID: String) async throws -> Data {
+            requestedIDs.append(imageID)
             if shouldFail {
                 throw URLError(.notConnectedToInternet)
             }
@@ -36,7 +36,7 @@ final class WMFImageViewerViewModelTests {
     private func makeImages(count: Int) -> [WMFImageViewerViewModel.Image] {
         var images: [WMFImageViewerViewModel.Image] = []
         for i in 0..<count {
-            images.append(WMFImageViewerViewModel.Image(id: String(i), url: URL(string: "https://en.wikipedia.org/wiki/\(i)")!))
+            images.append(WMFImageViewerViewModel.Image(id: String(i)))
         }
         return images
     }
@@ -46,9 +46,7 @@ final class WMFImageViewerViewModelTests {
         initialImageID: String? = nil,
         recorder: ImageDataRecorder = ImageDataRecorder()
     ) -> WMFImageViewerViewModel {
-        WMFImageViewerViewModel(images: makeImages(count: imageCount), initialImageID: initialImageID, localizedStrings: .init(title: "Title", closeAccessibilityLabel: "Close")) { url in
-            return try await recorder.imageData(for: url)
-        }
+        WMFImageViewerViewModel(images: makeImages(count: imageCount), initialImageID: initialImageID, localizedStrings: .init(title: "Title", closeAccessibilityLabel: "Close"), imageProvider: recorder)
     }
     
     @Test func opensOnTheInitialImage() {
@@ -102,16 +100,16 @@ final class WMFImageViewerViewModelTests {
         let viewModel = makeViewModel(imageCount: 3, recorder: recorder)
         await viewModel.loadImageIfNeeded(for: "0")
         #expect(viewModel.loadedImages["0"] != nil)
-        #expect(await recorder.requestedURLs == [viewModel.images[0].url])
+        #expect(await recorder.requestedIDs == ["0"])
     }
     
     @Test func doesNotLoadAnImageItAlreadyHas() async throws {
         let recorder = ImageDataRecorder()
         let viewModel = makeViewModel(imageCount: 3, recorder: recorder)
         await viewModel.loadImageIfNeeded(for: "0")
-        #expect(await recorder.requestedURLs.count == 1)
+        #expect(await recorder.requestedIDs.count == 1)
         await viewModel.loadImageIfNeeded(for: "0")
-        #expect(await recorder.requestedURLs.count == 1)
+        #expect(await recorder.requestedIDs.count == 1)
     }
     
     @Test func loadsTheCurrentAndNextImages() async throws {
@@ -120,14 +118,14 @@ final class WMFImageViewerViewModelTests {
         await viewModel.loadCurrentAndNextImages()
         #expect(viewModel.loadedImages["1"] != nil)
         #expect(viewModel.loadedImages["2"] != nil)
-        #expect(await recorder.requestedURLs.count == 2)
+        #expect(await recorder.requestedIDs.count == 2)
     }
     
     @Test func doesNotLoadPastTheLastImage() async throws {
         let recorder = ImageDataRecorder()
         let viewModel = makeViewModel(imageCount: 3, initialImageID: "2", recorder: recorder)
         await viewModel.loadCurrentAndNextImages()
-        #expect(await recorder.requestedURLs == [viewModel.images[2].url])
+        #expect(await recorder.requestedIDs == ["2"])
     }
     
     @Test func doesNotReportAFailureToPrefetchTheNextImage() async throws {

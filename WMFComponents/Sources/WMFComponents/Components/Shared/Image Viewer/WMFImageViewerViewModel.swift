@@ -20,12 +20,10 @@ public final class WMFImageViewerViewModel: ObservableObject {
     
     public struct Image: Identifiable, Sendable {
         public let id: String
-        public let url: URL
         public let altText: String?
-        
-        public init(id: String = UUID().uuidString, url: URL, altText: String? = nil) {
+
+        public init(id: String, altText: String? = nil) {
             self.id = id
-            self.url = url
             self.altText = altText
         }
     }
@@ -41,7 +39,7 @@ public final class WMFImageViewerViewModel: ObservableObject {
     
     public var didFailToLoadImage: (@MainActor @Sendable (Error) -> Void)?
     
-    private let fetchImageData: @Sendable (URL) async throws -> Data
+    private let imageProvider: any WMFImageViewerImageProviding
     
     public var currentIndex: Int? {
         images.firstIndex { $0.id == currentImageID }
@@ -53,11 +51,11 @@ public final class WMFImageViewerViewModel: ObservableObject {
         images: [Image],
         initialImageID: String? = nil,
         localizedStrings: LocalizedStrings,
-        fetchImageData: @escaping @Sendable (URL) async throws -> Data) {
+        imageProvider: any WMFImageViewerImageProviding) {
             self.images = images
             self.localizedStrings = localizedStrings
             self.currentImageID = images.contains { $0.id == initialImageID } ? initialImageID : images.first?.id
-            self.fetchImageData = fetchImageData
+            self.imageProvider = imageProvider
             self.loadedImages = [:]
     }
     
@@ -87,16 +85,16 @@ public final class WMFImageViewerViewModel: ObservableObject {
             return
         }
         
-        guard let image = images.first(where: { $0.id == imageID }) else {
+        guard images.contains(where: { $0.id == imageID }) else {
             return
         }
-        
+
         if failedImageIDs.contains(imageID) {
             failedImageIDs.remove(imageID)
         }
         
         do {
-            let imageData = try await fetchImageData(image.url)
+            let imageData = try await imageProvider.imageData(for: imageID)
             guard let uiImage = UIImage(data: imageData) else {
                 if reportsFailure {
                     markFailed(imageID, error: WMFServiceError.unexpectedResponse)

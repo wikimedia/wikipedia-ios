@@ -49,19 +49,23 @@ private struct WMFImageViewerPageView: View {
 
 #Preview {
     WMFImageViewerView(viewModel: WMFImageViewerViewModel(images: [
-        WMFImageViewerViewModel.Image(id: "A", url: URL(string: "https://en.wikipedia.org/wiki/Cat")!, altText: "A cat"),
-        WMFImageViewerViewModel.Image(id: "B", url: URL(string: "https://en.wikipedia.org/wiki/Dog")!),
-        WMFImageViewerViewModel.Image(id: "C", url: URL(string: "https://en.wikipedia.org/wiki/Bird")!)
-    ], initialImageID: "B", localizedStrings: .init(title: "Title", subtitle: "Subtitle", closeAccessibilityLabel: "Close"), fetchImageData: { url in
-        try? await Task.sleep(for: .seconds(1))
-        return previewImageData(for: url)
-    }))
+        WMFImageViewerViewModel.Image(id: "A", altText: "A cat"),
+        WMFImageViewerViewModel.Image(id: "B"),
+        WMFImageViewerViewModel.Image(id: "C")
+    ], initialImageID: "B", localizedStrings: .init(title: "Title", subtitle: "Subtitle", closeAccessibilityLabel: "Close"), imageProvider: PreviewImageProvider()))
 }
 
-private nonisolated func previewImageData(for url: URL) -> Data {
+private nonisolated struct PreviewImageProvider: WMFImageViewerImageProviding {
+    func imageData(for imageID: String) async throws -> Data {
+        try? await Task.sleep(for: .seconds(1))
+        return previewImageData(for: imageID)
+    }
+}
+
+private nonisolated func previewImageData(for imageID: String) -> Data {
     let size = CGSize(width: 600, height: 900)
     let number = NSAttributedString(
-        string: url.lastPathComponent,
+        string: imageID,
         attributes: [.font: UIFont.systemFont(ofSize: 300, weight: .heavy)]
     )
     let image = UIGraphicsImageRenderer(size: size).image { context in
