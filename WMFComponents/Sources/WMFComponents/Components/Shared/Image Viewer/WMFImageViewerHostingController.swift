@@ -44,6 +44,7 @@ public final class WMFImageViewerHostingController: WMFComponentHostingControlle
             searchBarConfig: nil,
             hideNavigationBarOnScroll: false
         )
+        navigationItem.leftBarButtonItem?.accessibilityLabel = strings.closeAccessibilityLabel
     }
     
     @objc private func tappedClose() {

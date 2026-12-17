@@ -9,20 +9,24 @@ public final class WMFImageViewerViewModel: ObservableObject {
     public struct LocalizedStrings: Sendable {
         public let title: String
         public let subtitle: String?
+        public let closeAccessibilityLabel: String
         
-        public init(title: String, subtitle: String? = nil) {
+        public init(title: String, subtitle: String? = nil, closeAccessibilityLabel: String) {
             self.title = title
             self.subtitle = subtitle
+            self.closeAccessibilityLabel = closeAccessibilityLabel
         }
     }
     
     public struct Image: Identifiable, Sendable {
         public let id: String
         public let url: URL
+        public let altText: String?
         
-        public init(id: String = UUID().uuidString, url: URL) {
+        public init(id: String = UUID().uuidString, url: URL, altText: String? = nil) {
             self.id = id
             self.url = url
+            self.altText = altText
         }
     }
     
