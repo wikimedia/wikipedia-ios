@@ -39,6 +39,7 @@ final class ProfileCoordinator: NSObject, Coordinator, ProfileCoordinatorDelegat
     private var donateCoordinator: DonateCoordinator?
     private var settingsCoordinator: SettingsCoordinator?
     private let yirCoordinator: YearInReviewCoordinator
+    private let comicInstrumentation = ComicInstrumentation()
 
     let sourcePage: ProfileCoordinatorSource
 
@@ -87,7 +88,9 @@ final class ProfileCoordinator: NSObject, Coordinator, ProfileCoordinatorDelegat
             joinWikipediaSubtext: WMFLocalizedString("profile-page-join-subtext", value:"Sign up for a Wikipedia account to track your contributions, save articles offline, and sync across devices.", comment: "Information about signing in or up"),
             donateSubtext: WMFLocalizedString("profile-page-donate-subtext", value: "Or support Wikipedia with a donation to keep it free and accessible for everyone around the world.", comment: "Information about supporting Wikipedia through donations"),
             yearInReviewTitle: CommonStrings.yirTitle,
-            yearInReviewLoggedOutSubtext:  WMFLocalizedString("profile-page-logged-out-year-in-review-subtext", value: "Log in or create an account to get an improved year in review next year", comment: "Footer text that appears underneath the Year in Review item in the Profile menu when the user is in a logged out state.")
+            yearInReviewLoggedOutSubtext:  WMFLocalizedString("profile-page-logged-out-year-in-review-subtext", value: "Log in or create an account to get an improved year in review next year", comment: "Footer text that appears underneath the Year in Review item in the Profile menu when the user is in a logged out state."),
+            // Not localized yet: the copy is a placeholder (T445639) and the row only shows behind the developer setting.
+            comicTitle: "Comic"
         )
 
         let inboxCount = try? dataStore.remoteNotificationsController.numberOfUnreadNotifications()
@@ -169,6 +172,14 @@ final class ProfileCoordinator: NSObject, Coordinator, ProfileCoordinatorDelegat
             dismissProfile {
                 self.showUserTalkPageTempAccount()
             }
+        case .showComic:
+            dismissProfile {
+                self.showComic()
+            }
+        case .logComicEntryPointImpression(let showsIndicator):
+            comicInstrumentation.logEntryPointImpression(placement: .profile, showsIndicator: showsIndicator)
+        case .logComicEntryPointTap(let showsIndicator):
+            comicInstrumentation.logEntryPointTap(placement: .profile, showsIndicator: showsIndicator)
         }
     }
 
@@ -226,6 +237,11 @@ final class ProfileCoordinator: NSObject, Coordinator, ProfileCoordinatorDelegat
         let navVC = WMFComponentNavigationController(rootViewController: vc, modalPresentationStyle: .pageSheet)
 
         navigationController.present(navVC, animated: true)
+    }
+
+    private func showComic() {
+        let comicCoordinator = ComicCoordinator(navigationController: navigationController, source: .profile)
+        comicCoordinator.start()
     }
 
     private func showYearInReview() {

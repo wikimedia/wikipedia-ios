@@ -252,6 +252,18 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
+    @Published public var enableComic: Bool = WMFDeveloperSettingsDataController.shared.enableComic {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.enableComic = enableComic
+        }
+    }
+
+    @Published public var forceComicEntryPointIndicator: Bool = WMFDeveloperSettingsDataController.shared.forceComicEntryPointIndicator {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.forceComicEntryPointIndicator = forceComicEntryPointIndicator
+        }
+    }
+
     var fundraisingOverrideDateRange: ClosedRange<Date> {
         let lowerBound = WMFDonationReminderDataController.reminderEndDate.addingTimeInterval(-86_400)
         let upperBound = WMFDonationReminderDataController.wrapUpEndDate.addingTimeInterval(86_400)

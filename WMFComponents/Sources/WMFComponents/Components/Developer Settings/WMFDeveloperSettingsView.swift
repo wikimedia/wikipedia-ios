@@ -29,6 +29,19 @@ struct WMFDeveloperSettingsView: View {
             .listRowBackground(rowBackground)
 
             Section {
+                captionedRow(caption: "Turns on the Revision History Comic, which is not released yet (T445639). For now this adds a Comic row to the profile menu (T448988). The row opens a placeholder alert until the comic reader is ready.") {
+                    Toggle("Enable Comic", isOn: $viewModel.enableComic)
+                }
+                captionedRow(caption: "Shows the dot on the Comic row. The dot has no other trigger until the episode manifest exists (T448982).") {
+                    Toggle("Show Comic Entry Point Indicator", isOn: $viewModel.forceComicEntryPointIndicator)
+                }
+                .disabled(!viewModel.enableComic)
+            } header: {
+                sectionHeader("Comic")
+            }
+            .listRowBackground(rowBackground)
+
+            Section {
                 Button {
                     viewModel.copyAppInstallID()
                 } label: {

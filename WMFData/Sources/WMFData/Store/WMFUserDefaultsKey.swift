@@ -192,4 +192,8 @@ public enum WMFUserDefaultsKey: String {
     // Year in Review end screen cards experiment
     case developerSettingsForceYiREndCardsExperimentAssignment = "dev-settings-force-yir-end-cards-experiment-assignment"
     case yirEndCardsExposureSent = "yir-end-cards-exposure-sent"
+
+    // Comic
+    case developerSettingsEnableComic = "dev-settings-enable-comic"
+    case developerSettingsForceComicEntryPointIndicator = "dev-settings-force-comic-entry-point-indicator"
 }

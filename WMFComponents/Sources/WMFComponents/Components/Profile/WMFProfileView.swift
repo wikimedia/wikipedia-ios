@@ -102,6 +102,9 @@ public struct WMFProfileView: View {
             }
         }
         .accessibilityIdentifier(item.accessibilityIdentifier ?? "")
+        .onAppear {
+            item.onAppear?()
+        }
         .background(content: {
             GeometryReader { geometry in
                 Color.clear
