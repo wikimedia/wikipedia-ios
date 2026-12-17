@@ -39,7 +39,7 @@ public final class WMFImageViewerViewModel: ObservableObject {
     @Published public private(set) var loadedImages: [String: UIImage]
     @Published public private(set) var failedImageIDs: Set<String> = []
     
-    public var didFailToLoadImage: (@MainActor (Error) -> Void)?
+    public var didFailToLoadImage: (@MainActor @Sendable (Error) -> Void)?
     
     private let fetchImageData: @Sendable (URL) async throws -> Data
     

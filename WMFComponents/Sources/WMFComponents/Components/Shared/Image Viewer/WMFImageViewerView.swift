@@ -58,7 +58,7 @@ private struct WMFImageViewerPageView: View {
     }))
 }
 
-private func previewImageData(for url: URL) -> Data {
+private nonisolated func previewImageData(for url: URL) -> Data {
     let size = CGSize(width: 600, height: 900)
     let number = NSAttributedString(
         string: url.lastPathComponent,

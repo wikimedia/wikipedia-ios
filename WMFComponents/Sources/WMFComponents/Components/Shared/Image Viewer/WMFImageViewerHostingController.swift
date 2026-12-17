@@ -2,7 +2,7 @@ import SwiftUI
 
 public final class WMFImageViewerHostingController: WMFComponentHostingController<WMFImageViewerView>, WMFNavigationBarConfiguring {
     
-    public var didTapClose: (@MainActor () -> Void)?
+    public var didTapClose: (@MainActor @Sendable () -> Void)?
     
     private let viewModel: WMFImageViewerViewModel
     
