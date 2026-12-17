@@ -5,6 +5,8 @@ struct WMFImageZoomScrollViewRepresentable: UIViewRepresentable {
     let image: UIImage?
     
     let zoomResetToken: Int
+    
+    let didTapEdge: (Int) -> Void
 
     func makeUIView(context: Context) -> WMFImageZoomScrollView {
         WMFImageZoomScrollView(image: image)
@@ -13,14 +15,33 @@ struct WMFImageZoomScrollViewRepresentable: UIViewRepresentable {
     func updateUIView(_ uiView: WMFImageZoomScrollView, context: Context) {
         uiView.setImage(image)
         uiView.applyZoomResetToken(zoomResetToken)
+        uiView.didTapEdge = didTapEdge
     }
 }
 
-final class WMFImageZoomScrollView: UIScrollView, UIScrollViewDelegate {
+final class WMFImageZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
 
     let imageView: UIImageView
     private var lastBoundsSize: CGSize = .zero
     private var lastZoomResetToken = 0
+
+    private lazy var doubleTapGestureRecognizer: UITapGestureRecognizer = {
+        let gestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(didDoubleTap(_:)))
+        gestureRecognizer.numberOfTapsRequired = 2
+        gestureRecognizer.delegate = self
+        return gestureRecognizer
+    }()
+
+    private lazy var singleTapGestureRecognizer: UITapGestureRecognizer = {
+        let gestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(didSingleTap(_:)))
+        gestureRecognizer.delegate = self
+        // A single tap waits to see whether it becomes a double tap.
+        gestureRecognizer.require(toFail: doubleTapGestureRecognizer)
+        return gestureRecognizer
+    }()
+
+    /// Called with -1 for a tap on the previous-image edge and 1 for the next-image edge. Not called while zoomed in.
+    var didTapEdge: ((Int) -> Void)?
 
     init(image: UIImage?) {
         imageView = UIImageView(image: image)
@@ -39,9 +60,8 @@ final class WMFImageZoomScrollView: UIScrollView, UIScrollViewDelegate {
         showsVerticalScrollIndicator = false
         contentInsetAdjustmentBehavior = .never
 
-        let doubleTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(didDoubleTap(_:)))
-        doubleTapGestureRecognizer.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTapGestureRecognizer)
+        addGestureRecognizer(singleTapGestureRecognizer)
     }
 
     required init?(coder: NSCoder) {
@@ -84,6 +104,34 @@ final class WMFImageZoomScrollView: UIScrollView, UIScrollViewDelegate {
     }
 
     // MARK: - Private
+
+    @objc private func didSingleTap(_ gestureRecognizer: UITapGestureRecognizer) {
+        guard zoomScale == minimumZoomScale else { return }
+
+        guard let direction = edgeDirection(of: gestureRecognizer.location(in: self)) else { return }
+        didTapEdge?(effectiveUserInterfaceLayoutDirection == .rightToLeft ? -direction : direction)
+    }
+
+    /// -1 for the left edge, 1 for the right edge, nil elsewhere.
+    private func edgeDirection(of point: CGPoint) -> Int? {
+        // bounds.minX is the scroll offset, so subtract it to get a position within the page.
+        let x = point.x - bounds.minX
+        let edgeWidth = bounds.width * 0.2
+        if x < edgeWidth {
+            return -1
+        } else if x > bounds.width - edgeWidth {
+            return 1
+        }
+        return nil
+    }
+
+    // MARK: - UIGestureRecognizerDelegate
+
+    /// The double tap ignores touches at the edges, so an edge tap can fire without waiting for a second tap.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === doubleTapGestureRecognizer else { return true }
+        return zoomScale > minimumZoomScale || edgeDirection(of: touch.location(in: self)) == nil
+    }
 
     @objc private func didDoubleTap(_ gestureRecognizer: UITapGestureRecognizer) {
         if zoomScale > minimumZoomScale {

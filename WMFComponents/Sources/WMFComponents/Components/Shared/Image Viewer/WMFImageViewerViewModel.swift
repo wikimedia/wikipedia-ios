@@ -44,6 +44,14 @@ public final class WMFImageViewerViewModel: ObservableObject {
             self.loadedImages = [:]
     }
     
+    /// Moves to the image `offset` away from the current one. Does nothing past either end.
+    public func advance(by offset: Int) {
+        guard let currentIndex, images.indices.contains(currentIndex + offset) else {
+            return
+        }
+        currentImageID = images[currentIndex + offset].id
+    }
+    
     /// Loads the current image, and the one after it so the next swipe lands on a loaded image.
     public func loadCurrentAndNextImages() async {
         guard let currentIndex else {

@@ -73,6 +73,30 @@ final class WMFImageViewerViewModelTests {
         #expect(viewModel.currentImageID == "0")
     }
     
+    @Test func advancesToTheNextAndPreviousImage() {
+        let viewModel = makeViewModel(imageCount: 3, initialImageID: "1")
+        viewModel.advance(by: 1)
+        #expect(viewModel.currentImageID == "2")
+        viewModel.advance(by: -1)
+        viewModel.advance(by: -1)
+        #expect(viewModel.currentImageID == "0")
+    }
+    
+    @Test func doesNotAdvancePastEitherEnd() {
+        let viewModel = makeViewModel(imageCount: 2)
+        viewModel.advance(by: -1)
+        #expect(viewModel.currentImageID == "0")
+        viewModel.advance(by: 1)
+        viewModel.advance(by: 1)
+        #expect(viewModel.currentImageID == "1")
+    }
+    
+    @Test func doesNotAdvanceWithoutImages() {
+        let viewModel = makeViewModel(imageCount: 0)
+        viewModel.advance(by: 1)
+        #expect(viewModel.currentImageID == nil)
+    }
+    
     @Test func loadsAnImage() async throws {
         let recorder = ImageDataRecorder()
         let viewModel = makeViewModel(imageCount: 3, recorder: recorder)
