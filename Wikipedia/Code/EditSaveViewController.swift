@@ -787,17 +787,26 @@ class EditSaveViewController: WMFScrollViewController, Themeable, UITextFieldDel
     }
 
     func learnMoreButtonTapped(sender: UIButton) {
-        navigate(to: URL(string: "https://meta.wikimedia.org/wiki/Help:Edit_summary"))
+        showHelpPage(url: URL(string: "https://meta.wikimedia.org/wiki/Help:Edit_summary"))
     }
 
     @IBAction public func minorEditButtonTapped(sender: UIButton) {
         imageRecLoggingDelegate?.logEditSaveViewControllerDidTapMinorEditsLearnMore()
-        navigate(to: URL(string: "https://www.mediawiki.org/wiki/Special:MyLanguage/Help:Minor_edit"))
+        showHelpPage(url: URL(string: "https://www.mediawiki.org/wiki/Special:MyLanguage/Help:Minor_edit"))
     }
 
     @IBAction public func watchlistButtonTapped(sender: UIButton) {
         imageRecLoggingDelegate?.logEditSaveViewControllerDidTapWatchlistLearnMore()
-        navigate(to: URL(string: "https://www.mediawiki.org/wiki/Help:Watching_pages"))
+        showHelpPage(url: URL(string: "https://www.mediawiki.org/wiki/Help:Watching_pages"))
+    }
+
+    private func showHelpPage(url: URL?) {
+        guard let url else { return }
+
+        let config = SinglePageWebViewController.StandardConfig(url: url, useSimpleNavigationBar: true, keepsLinksInPresentedStack: true)
+        let webViewController = SinglePageWebViewController(configType: .standard(config), theme: theme)
+        let helpNavigationController = WMFComponentNavigationController(rootViewController: webViewController, modalPresentationStyle: .formSheet)
+        present(helpNavigationController, animated: true)
     }
 
     func summaryChanged(newSummary: String) {
