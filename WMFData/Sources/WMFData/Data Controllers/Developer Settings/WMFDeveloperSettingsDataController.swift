@@ -554,12 +554,13 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
             return
         }
         let featureConfigRequest = WMFBasicServiceRequest(url: featureConfigURL, method: .GET, acceptType: .json)
-        service.performDecodableGET(request: featureConfigRequest) { [weak self] (result: Result<WMFFeatureConfigResponse, Error>) in
+        service.performDecodableGETWithResponse(request: featureConfigRequest) { [weak self] (result: Result<WMFServiceResponse<WMFFeatureConfigResponse>, Error>) in
             guard let self else { return }
             switch result {
-            case .success(let response):
-                self.featureConfig = response
+            case .success(let serviceResponse):
+                self.featureConfig = serviceResponse.value
                 self.featureConfig?.cachedDate = Date()
+                self.featureConfig?.serverDate = serviceResponse.header("Date").flatMap { DateFormatter.httpHeaderDateFormatter.date(from: $0) }
                 do {
                     try self.sharedCacheStore?.save(key: Self.cacheDirectoryName, Self.cacheFeatureConfigFileName, value: featureConfig)
                 } catch {

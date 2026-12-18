@@ -285,16 +285,21 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
     public let common: Common
     public let ios: IOS
     var cachedDate: Date?
+    /// The time the server gave in the `Date` header of the response, so that features that open on a
+    /// date do not depend on the device clock. Nil when the response had no usable header.
+    public internal(set) var serverDate: Date?
     
     enum CodingKeys: String, CodingKey {
         case common = "commonv1"
         case ios = "iosv1"
         case cachedDate
+        case serverDate
     }
     
-    public init(common: WMFFeatureConfigResponse.Common, ios: WMFFeatureConfigResponse.IOS, cachedDate: Date? = nil) {
+    public init(common: WMFFeatureConfigResponse.Common, ios: WMFFeatureConfigResponse.IOS, cachedDate: Date? = nil, serverDate: Date? = nil) {
         self.common = common
         self.ios = ios
         self.cachedDate = cachedDate
+        self.serverDate = serverDate
     }
 }
