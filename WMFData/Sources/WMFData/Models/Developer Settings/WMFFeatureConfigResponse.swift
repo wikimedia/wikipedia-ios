@@ -302,4 +302,16 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
         self.cachedDate = cachedDate
         self.serverDate = serverDate
     }
+    
+    /// The server's time at `now`. The server date is from when the config was fetched, so the time
+    /// since then, which the device measures, is added. Nil without a server date.
+    func estimatedServerDate(now: Date) -> Date? {
+        guard let serverDate else {
+            return nil
+        }
+        guard let cachedDate else {
+            return serverDate
+        }
+        return serverDate.addingTimeInterval(max(0, now.timeIntervalSince(cachedDate)))
+    }
 }

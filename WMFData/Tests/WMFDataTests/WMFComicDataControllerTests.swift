@@ -6,10 +6,10 @@ import Testing
 struct WMFComicDataControllerTests {
 
     /// Builds the controllers on mock stores. `comicsConfig` is cached as the remote feature config's `wikiComics`.
-    /// `serverDate` is cached with the config. `deviceDate` is what the device clock says.
-    private func makeControllers(comicsConfig: WMFComicsConfig? = nil, serverDate: Date? = nil, deviceDate: Date = Date()) throws -> (comic: WMFComicDataController, developerSettings: WMFDeveloperSettingsDataController) {
+    /// `serverDate` and `cachedDate` are cached with the config. `deviceDate` is what the device clock says.
+    private func makeControllers(comicsConfig: WMFComicsConfig? = nil, serverDate: Date? = nil, cachedDate: Date? = nil, deviceDate: Date = Date()) throws -> (comic: WMFComicDataController, developerSettings: WMFDeveloperSettingsDataController) {
         let sharedCacheStore = WMFMockKeyValueStore()
-        let featureConfig = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: WMFFeatureConfigResponse.IOS(hCaptcha: nil, wikiComics: comicsConfig), serverDate: serverDate)
+        let featureConfig = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: WMFFeatureConfigResponse.IOS(hCaptcha: nil, wikiComics: comicsConfig), cachedDate: cachedDate, serverDate: serverDate)
         try sharedCacheStore.save(key: WMFDeveloperSettingsDataController.cacheDirectoryName, WMFDeveloperSettingsDataController.cacheFeatureConfigFileName, value: featureConfig)
         let developerSettings = WMFDeveloperSettingsDataController(service: nil, sharedCacheStore: sharedCacheStore, userDefaultsStore: WMFMockKeyValueStore())
         return (WMFComicDataController(developerSettingsDataController: developerSettings, deviceDate: { deviceDate }), developerSettings)
@@ -198,9 +198,9 @@ struct WMFComicDataControllerTests {
         return WMFComicsConfig.Series(id: "s", title: "S", coverImageURL: URL(string: "https://example.org/c.jpg")!, episodes: episodes)
     }
 
-    private func releasedTitles(releaseDates: [String], serverDate: Date?, deviceDate: Date, useBundledContent: Bool = false) throws -> [String] {
+    private func releasedTitles(releaseDates: [String], serverDate: Date?, cachedDate: Date? = nil, deviceDate: Date, useBundledContent: Bool = false) throws -> [String] {
         let series = series(releaseDates: releaseDates)
-        let (comic, developerSettings) = try makeControllers(comicsConfig: WMFComicsConfig(enabled: true, version: 1, series: [series]), serverDate: serverDate, deviceDate: deviceDate)
+        let (comic, developerSettings) = try makeControllers(comicsConfig: WMFComicsConfig(enabled: true, version: 1, series: [series]), serverDate: serverDate, cachedDate: cachedDate, deviceDate: deviceDate)
         developerSettings.enableComic = true
         developerSettings.useLocalComicConfig = useBundledContent
         let comicSeries = useBundledContent ? try #require(comic.comics?.series.first) : series
@@ -229,6 +229,16 @@ struct WMFComicDataControllerTests {
         let titles = try releasedTitles(releaseDates: releaseDates, serverDate: date("2026-12-08T00:00:00Z"), deviceDate: date("2026-12-08T00:00:00Z"))
 
         #expect(titles == ["Episode 1", "Episode 2"])
+    }
+
+    @Test
+    func timeSinceTheConfigWasFetchedCountsTowardTheServerDate() throws {
+        // The config was fetched at server time Dec 14, and a day has passed on the device since.
+        let cachedDate = date("2026-12-14T08:00:00Z")
+        let deviceDate = cachedDate.addingTimeInterval(86_400 + 3_600)
+        let titles = try releasedTitles(releaseDates: releaseDates, serverDate: date("2026-12-14T08:00:00Z"), cachedDate: cachedDate, deviceDate: deviceDate)
+
+        #expect(titles == ["Episode 1", "Episode 2", "Episode 3"])
     }
 
     @Test

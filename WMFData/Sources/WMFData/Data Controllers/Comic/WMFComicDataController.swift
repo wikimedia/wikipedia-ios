@@ -22,12 +22,13 @@ public final class WMFComicDataController: Sendable {
 
     /// The time that release dates are compared against. It is the device date while the bundled
     /// content is in use. Otherwise it is the server's time from the `Date` header of the feature
-    /// config response, and nil when the config has none, which releases nothing.
+    /// config response, plus the time that has passed on the device since the config was fetched. It
+    /// is nil when the config has no server date, which releases nothing.
     private var now: Date? {
         if usesLocalConfig {
             return deviceDate()
         }
-        return developerSettingsDataController.loadFeatureConfig()?.serverDate
+        return developerSettingsDataController.loadFeatureConfig()?.estimatedServerDate(now: deviceDate())
     }
 
     /// The episodes of the series that are released, in their original order. An episode is released
