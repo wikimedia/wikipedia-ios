@@ -6,7 +6,7 @@ public protocol ProfileCoordinatorDelegate: AnyObject {
 }
 
 /// Represents the various actions that can be performed from the Profile view.
-public enum ProfileAction {
+public enum ProfileAction: Equatable {
     case showNotifications
     case showSettings
     case showDevSettings
@@ -21,4 +21,8 @@ public enum ProfileAction {
     case logYearInReviewTap
     case showUserPageTempAccount
     case showUserTalkPageTempAccount
+    case showComic
+    /// The Comic row came on screen. Sent once each time the profile menu opens.
+    case logComicEntryPointImpression(showsIndicator: Bool)
+    case logComicEntryPointTap(showsIndicator: Bool)
 }

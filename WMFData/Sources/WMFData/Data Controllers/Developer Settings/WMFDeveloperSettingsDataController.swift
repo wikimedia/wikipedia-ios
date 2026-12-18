@@ -453,6 +453,24 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         }
     }
 
+    // MARK: - Comic
+
+    /// Turns on the Revision History Comic, which is not released yet (T445639). This developer
+    /// setting is the only thing that turns it on. For now that is the Comic row in the profile
+    /// menu (T448988).
+    public var enableComic: Bool {
+        get { loadFlag(.developerSettingsEnableComic) }
+        set { saveFlag(.developerSettingsEnableComic, newValue) }
+    }
+
+    /// Debugging convenience: shows the dot on the Comic row in the profile menu. The dot has no
+    /// other trigger until the episode manifest exists (T448982). Has no effect while `enableComic`
+    /// is off.
+    public var forceComicEntryPointIndicator: Bool {
+        get { loadFlag(.developerSettingsForceComicEntryPointIndicator) }
+        set { saveFlag(.developerSettingsForceComicEntryPointIndicator, newValue) }
+    }
+
     // MARK: - Year in Review end screen cards
 
     /// Debugging convenience: overrides the persisted Year in Review end screen cards bucket at read

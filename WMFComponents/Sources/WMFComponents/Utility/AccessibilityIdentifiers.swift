@@ -222,6 +222,7 @@ public enum AccessibilityIdentifiers {
         public static let temporaryAccountUserPageRow = "Profile Temporary Account User Page Row"
         public static let joinWikipediaRow = "Profile Join Wikipedia Row"
         public static let settingsRow = "Profile Settings Row"
+        public static let comicRow = "Profile Comic Row"
     }
 
     public enum Settings {

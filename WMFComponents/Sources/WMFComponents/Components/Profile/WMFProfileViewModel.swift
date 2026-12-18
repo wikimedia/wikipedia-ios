@@ -12,6 +12,9 @@ public class WMFProfileViewModel: ObservableObject {
     let isTemporaryAccount: Bool
     let localizedStrings: LocalizedStrings
     let inboxCount: Int
+    /// Nil hides the Comic row.
+    let comicEntryPoint: WMFComicEntryPoint?
+    private var hasLoggedComicEntryPointImpression = false
     private weak var coordinatorDelegate: ProfileCoordinatorDelegate?
     public var isLoadingDonateConfigs: Bool = false {
         didSet {
@@ -19,7 +22,8 @@ public class WMFProfileViewModel: ObservableObject {
         }
     }
 
-    public init(isLoggedIn: Bool, isTemporaryAccount: Bool, localizedStrings: LocalizedStrings, inboxCount: Int, coordinatorDelegate: ProfileCoordinatorDelegate?) {
+    public init(isLoggedIn: Bool, isTemporaryAccount: Bool, localizedStrings: LocalizedStrings, inboxCount: Int, comicEntryPoint: WMFComicEntryPoint? = WMFComicDataController().entryPoint, coordinatorDelegate: ProfileCoordinatorDelegate?) {
+        self.comicEntryPoint = comicEntryPoint
         self.isLoggedIn = isLoggedIn
         self.isTemporaryAccount = isTemporaryAccount
         self.localizedStrings = localizedStrings
@@ -33,7 +37,19 @@ public class WMFProfileViewModel: ObservableObject {
     }
 
     private func loadProfileSections() {
-        profileSections = ProfileState.sections(isLoggedIn: isLoggedIn, isTemporaryAccount: isTemporaryAccount, localizedStrings: localizedStrings, inboxCount: inboxCount, coordinatorDelegate: coordinatorDelegate, isLoadingDonateConfigs: isLoadingDonateConfigs, refreshAction: loadProfileSections)
+        profileSections = ProfileState.sections(isLoggedIn: isLoggedIn, isTemporaryAccount: isTemporaryAccount, localizedStrings: localizedStrings, inboxCount: inboxCount, comicEntryPoint: comicEntryPoint, comicEntryPointDidAppear: { [weak self] in
+            self?.logComicEntryPointImpressionIfNeeded()
+        }, coordinatorDelegate: coordinatorDelegate, isLoadingDonateConfigs: isLoadingDonateConfigs, refreshAction: loadProfileSections)
+    }
+
+    /// The sections are built again when the donate loading state changes, which makes the row
+    /// appear again. The impression is logged only the first time.
+    private func logComicEntryPointImpressionIfNeeded() {
+        guard let comicEntryPoint, !hasLoggedComicEntryPointImpression else {
+            return
+        }
+        hasLoggedComicEntryPointImpression = true
+        coordinatorDelegate?.handleProfileAction(.logComicEntryPointImpression(showsIndicator: comicEntryPoint.showsIndicator))
     }
 
     public struct LocalizedStrings {
@@ -50,8 +66,9 @@ public class WMFProfileViewModel: ObservableObject {
         let donateSubtext: String
         let yearInReviewTitle: String
         let yearInReviewLoggedOutSubtext: String
+        let comicTitle: String
 
-        public init(pageTitle: String, notificationsTitle: String, userPageTitle: String, talkPageTitle: String, watchlistTitle: String, logOutTitle: String, donateTitle: String, settingsTitle: String, joinWikipediaTitle: String, joinWikipediaSubtext: String, donateSubtext: String, yearInReviewTitle: String, yearInReviewLoggedOutSubtext: String) {
+        public init(pageTitle: String, notificationsTitle: String, userPageTitle: String, talkPageTitle: String, watchlistTitle: String, logOutTitle: String, donateTitle: String, settingsTitle: String, joinWikipediaTitle: String, joinWikipediaSubtext: String, donateSubtext: String, yearInReviewTitle: String, yearInReviewLoggedOutSubtext: String, comicTitle: String) {
             self.pageTitle = pageTitle
             self.notificationsTitle = notificationsTitle
             self.userPageTitle = userPageTitle
@@ -65,6 +82,7 @@ public class WMFProfileViewModel: ObservableObject {
             self.donateSubtext = donateSubtext
             self.yearInReviewTitle = yearInReviewTitle
             self.yearInReviewLoggedOutSubtext = yearInReviewLoggedOutSubtext
+            self.comicTitle = comicTitle
         }
     }
 }
@@ -76,10 +94,13 @@ struct ProfileListItem: Identifiable {
     let imageColor: UIColor?
     let hasNotifications: Bool?
     var needsNotificationCount: Bool = false
+    /// Puts the indicator dot directly after the title, not at the trailing edge of the row.
+    var showsIndicatorNextToTitle: Bool = false
     let isDonate: Bool
     let isLoadingDonateConfigs: Bool
     let action: () -> ()?
     var accessibilityIdentifier: String? = nil
+    var onAppear: (() -> Void)? = nil
 }
 
 struct ProfileSection: Identifiable {
@@ -89,7 +110,28 @@ struct ProfileSection: Identifiable {
 }
 
 enum ProfileState {
-    static func sections(isLoggedIn: Bool, isTemporaryAccount: Bool, localizedStrings: WMFProfileViewModel.LocalizedStrings, inboxCount: Int = 0, coordinatorDelegate: ProfileCoordinatorDelegate?, isLoadingDonateConfigs: Bool, refreshAction: @escaping () -> Void) -> [ProfileSection] {
+    static func sections(isLoggedIn: Bool, isTemporaryAccount: Bool, localizedStrings: WMFProfileViewModel.LocalizedStrings, inboxCount: Int = 0, comicEntryPoint: WMFComicEntryPoint? = nil, comicEntryPointDidAppear: @escaping () -> Void = {}, coordinatorDelegate: ProfileCoordinatorDelegate?, isLoadingDonateConfigs: Bool, refreshAction: @escaping () -> Void) -> [ProfileSection] {
+
+        // The same in every log in state: its own section between Donate and Settings.
+        var comicSections: [ProfileSection] = []
+        if let comicEntryPoint {
+            let comicItem = ProfileListItem(
+                text: localizedStrings.comicTitle,
+                image: WMFSFSymbolIcon.for(symbol: .conversationExclamationmark),
+                imageColor: WMFColor.blue600,
+                hasNotifications: comicEntryPoint.showsIndicator,
+                showsIndicatorNextToTitle: true,
+                isDonate: false,
+                isLoadingDonateConfigs: false,
+                action: {
+                    coordinatorDelegate?.handleProfileAction(.logComicEntryPointTap(showsIndicator: comicEntryPoint.showsIndicator))
+                    coordinatorDelegate?.handleProfileAction(.showComic)
+                },
+                accessibilityIdentifier: AccessibilityIdentifiers.Profile.comicRow,
+                onAppear: comicEntryPointDidAppear
+            )
+            comicSections = [ProfileSection(listItems: [comicItem], subtext: nil)]
+        }
 
         if isLoggedIn {
             let notificationsItem = ProfileListItem(
@@ -227,7 +269,8 @@ enum ProfileState {
                 ProfileSection(
                     listItems: section3Items,
                     subtext: nil
-                ),
+                )
+            ] + comicSections + [
                 ProfileSection(
                     listItems: settingsItems,
                     subtext: nil
@@ -357,7 +400,7 @@ enum ProfileState {
             let notificationsSection = ProfileSection(listItems: [notificationsItem], subtext: nil)
             let settingsSection = ProfileSection(listItems: settingsItems, subtext: nil)
 
-            let sections = [notificationsSection, joinSection, donateSection, settingsSection]
+            let sections = [notificationsSection, joinSection, donateSection] + comicSections + [settingsSection]
             return sections
         } else {
             let joinWikipediaItem = ProfileListItem(
@@ -450,7 +493,7 @@ enum ProfileState {
                 subtext: nil
             )
 
-            let sections = [joinSection, donateSection, settingsSection]
+            let sections = [joinSection, donateSection] + comicSections + [settingsSection]
             
             return sections
         }

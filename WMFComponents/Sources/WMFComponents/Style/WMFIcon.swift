@@ -176,6 +176,7 @@ public enum WMFSFSymbolIcon {
     case flameFill
     case trophy
     case bookPagesFill
+    case conversationExclamationmark
     case appGiftFill
     case widgetAdd
     case testTubeFill
@@ -369,6 +370,8 @@ public enum WMFSFSymbolIcon {
             image = UIImage(systemName: "book", withConfiguration: configuration)
         case .bookPages:
             image = UIImage(systemName: "book.pages", withConfiguration: configuration)
+        case .conversationExclamationmark:
+            image = UIImage(systemName: "bubble.left.and.exclamationmark.bubble.right", withConfiguration: configuration)
         case .bookPagesFill:
             image = UIImage(systemName: "book.pages.fill", withConfiguration: configuration)
         case .map:
