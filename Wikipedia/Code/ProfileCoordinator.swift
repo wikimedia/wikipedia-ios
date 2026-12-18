@@ -222,6 +222,15 @@ final class ProfileCoordinator: NSObject, Coordinator, ProfileCoordinatorDelegat
         }
         viewModel.configureLocalNotificationActions(dataStore: dataStore)
         viewModel.showsAnalyticsInspectorToggle = AnalyticsInspectorController.isAvailableInThisBuild
+        
+        viewModel.presentImageViewerDemo = { [weak self] in
+            guard let self else { return }
+            self.navigationController.dismiss(animated: true) {
+                let imageViewerDemoCoordinator = ImageViewerDemoCoordinator(navigationController: self.navigationController)
+                imageViewerDemoCoordinator.start()
+            }
+        }
+        
         let vc = WMFDeveloperSettingsViewController(viewModel: viewModel)
         let navVC = WMFComponentNavigationController(rootViewController: vc, modalPresentationStyle: .pageSheet)
 
