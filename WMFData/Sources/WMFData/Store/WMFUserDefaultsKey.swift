@@ -196,4 +196,5 @@ public enum WMFUserDefaultsKey: String {
     // Comic
     case developerSettingsEnableComic = "dev-settings-enable-comic"
     case developerSettingsForceComicEntryPointIndicator = "dev-settings-force-comic-entry-point-indicator"
+    case developerSettingsUseLocalComicConfig = "dev-settings-use-local-comic-config"
 }

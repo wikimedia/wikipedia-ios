@@ -165,6 +165,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
         public let yirMinAppVersion: Int?
         /// The settings of the semantic search interleaved experiment. Nil keeps the experiment off.
         public let semanticSearchInterleaved: SemanticSearchInterleaved?
+        public let wikiComics: WMFComicsConfig?
 
         /// A key that the config does not have gets the value that keeps the experiment off or the
         /// number that the app used before the remote config.
@@ -236,7 +237,8 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             discoverExperimentControlPercentage: Int? = nil,
             donationReminderExperimentEnabled: Bool? = nil,
             yirMinAppVersion: Int? = nil,
-            semanticSearchInterleaved: SemanticSearchInterleaved? = nil
+            semanticSearchInterleaved: SemanticSearchInterleaved? = nil,
+            wikiComics: WMFComicsConfig? = nil
         ) {
             self.hCaptcha = hCaptcha
             self.visualEditorEnabled = visualEditorEnabled
@@ -247,6 +249,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             self.donationReminderExperimentEnabled = donationReminderExperimentEnabled
             self.yirMinAppVersion = yirMinAppVersion
             self.semanticSearchInterleaved = semanticSearchInterleaved
+            self.wikiComics = wikiComics
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -259,6 +262,7 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             case donationReminderExperimentEnabled
             case yirMinAppVersion
             case semanticSearchInterleaved = "semanticSearchv3"
+            case wikiComics
         }
 
         public init(from decoder: Decoder) throws {
@@ -273,6 +277,8 @@ public struct WMFFeatureConfigResponse: Codable, Sendable {
             yirMinAppVersion = try container.decodeIfPresent(Int.self, forKey: .yirMinAppVersion)
             // A wrong type in this object must not break the other settings. It only keeps the experiment off.
             semanticSearchInterleaved = try? container.decodeIfPresent(SemanticSearchInterleaved.self, forKey: .semanticSearchInterleaved)
+            // Same for the comic: content that does not parse only hides the comic.
+            wikiComics = try? container.decodeIfPresent(WMFComicsConfig.self, forKey: .wikiComics)
         }
     }
     

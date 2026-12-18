@@ -29,9 +29,9 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         get { _featureConfig.value }
         set { _featureConfig.value = newValue }
     }
-    private let cacheDirectoryName = WMFSharedCacheDirectoryNames.developerSettings.rawValue
-
-    private let cacheFeatureConfigFileName = "AppsFeatureConfig"
+    
+    static let cacheDirectoryName = WMFSharedCacheDirectoryNames.developerSettings.rawValue
+    static let cacheFeatureConfigFileName = "AppsFeatureConfig"
 
     /// A nil user defaults store reads the environment's store at call time.
     public init(
@@ -471,6 +471,14 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         set { saveFlag(.developerSettingsForceComicEntryPointIndicator, newValue) }
     }
 
+    /// Temporary (T449533): uses the bundled comic JSON instead of `iosv1.wikiComics` from the remote
+    /// feature config, until the remote config has the final data. Has no effect while `enableComic`
+    /// is off. With `enableComic` on and this off, only the remote config is used.
+    public var useLocalComicConfig: Bool {
+        get { loadFlag(.developerSettingsUseLocalComicConfig) }
+        set { saveFlag(.developerSettingsUseLocalComicConfig, newValue) }
+    }
+
     // MARK: - Year in Review end screen cards
 
     /// Debugging convenience: overrides the persisted Year in Review end screen cards bucket at read
@@ -530,7 +538,7 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         if let featureConfig {
             return featureConfig
         }
-        let cachedFeatureConfig: WMFFeatureConfigResponse? = try? sharedCacheStore?.load(key: cacheDirectoryName, cacheFeatureConfigFileName)
+        let cachedFeatureConfig: WMFFeatureConfigResponse? = try? sharedCacheStore?.load(key: Self.cacheDirectoryName, Self.cacheFeatureConfigFileName)
         self.featureConfig = cachedFeatureConfig
         return cachedFeatureConfig
     }
@@ -553,7 +561,7 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
                 self.featureConfig = response
                 self.featureConfig?.cachedDate = Date()
                 do {
-                    try self.sharedCacheStore?.save(key: self.cacheDirectoryName, self.cacheFeatureConfigFileName, value: featureConfig)
+                    try self.sharedCacheStore?.save(key: Self.cacheDirectoryName, Self.cacheFeatureConfigFileName, value: featureConfig)
                 } catch {
                     print(error)
                 }
