@@ -1,0 +1,316 @@
+{
+  "enabled": true,
+  "version": 1,
+  "series": [
+    {
+      "id": "revision-history",
+      "title": "Revision History",
+      "subtitle": "A love story",
+      "description": "New episodes every Wednesday • test data with placeholder pages",
+      "about": "Revision History follows two Wikipedia editors who meet on a talk page. (Test data with placeholder pages.)",
+      "coverImageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+      "episodes": [
+        {
+          "releaseDate": "2026-11-04T00:00:00Z",
+          "title": "Test episode 1",
+          "description": "Placeholder episode 1, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 1.",
+          "transcript": "Transcript of placeholder episode 1.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 1: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 1: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 1: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 1: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 1: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2026-11-11T00:00:00Z",
+          "title": "Test episode 2",
+          "description": "Placeholder episode 2, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 2.",
+          "transcript": "Transcript of placeholder episode 2.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 2: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 2: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 2: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 2: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 2: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2026-11-18T00:00:00Z",
+          "title": "Test episode 3",
+          "description": "Placeholder episode 3, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 3.",
+          "transcript": "Transcript of placeholder episode 3.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 3: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 3: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 3: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 3: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 3: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2026-11-25T00:00:00Z",
+          "title": "Test episode 4",
+          "description": "Placeholder episode 4, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 4.",
+          "transcript": "Transcript of placeholder episode 4.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 4: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 4: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 4: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 4: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 4: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2026-12-02T00:00:00Z",
+          "title": "Test episode 5",
+          "description": "Placeholder episode 5, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 5.",
+          "transcript": "Transcript of placeholder episode 5.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 5: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 5: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 5: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 5: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 5: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2026-12-09T00:00:00Z",
+          "title": "Test episode 6",
+          "description": "Placeholder episode 6, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 6.",
+          "transcript": "Transcript of placeholder episode 6.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 6: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 6: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 6: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 6: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 6: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2026-12-16T00:00:00Z",
+          "title": "Test episode 7",
+          "description": "Placeholder episode 7, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 7.",
+          "transcript": "Transcript of placeholder episode 7.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 7: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 7: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 7: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 7: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 7: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2026-12-23T00:00:00Z",
+          "title": "Test episode 8",
+          "description": "Placeholder episode 8, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 8.",
+          "transcript": "Transcript of placeholder episode 8.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 8: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 8: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 8: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 8: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 8: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2026-12-30T00:00:00Z",
+          "title": "Test episode 9",
+          "description": "Placeholder episode 9, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 9.",
+          "transcript": "Transcript of placeholder episode 9.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 9: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 9: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 9: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 9: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 9: a crab-eating mongoose."
+            }
+          ]
+        },
+        {
+          "releaseDate": "2027-01-06T00:00:00Z",
+          "title": "Test episode 10",
+          "description": "Placeholder episode 10, where every page is the same test photo.",
+          "overview": "Overview of placeholder episode 10.",
+          "transcript": "Transcript of placeholder episode 10.",
+          "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+          "pages": [
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 1 of test episode 10: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 2 of test episode 10: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 3 of test episode 10: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 4 of test episode 10: a crab-eating mongoose."
+            },
+            {
+              "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Crab-eating_Mongoose%2C_Herpestes_urva_in_Khao_Yai_National_Park_%2815327838144%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+              "altText": "Placeholder page 5 of test episode 10: a crab-eating mongoose."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

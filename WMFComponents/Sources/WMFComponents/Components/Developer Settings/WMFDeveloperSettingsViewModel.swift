@@ -264,13 +264,17 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         }
     }
 
+    @Published public var useLocalComicConfig: Bool = WMFDeveloperSettingsDataController.shared.useLocalComicConfig {
+        didSet {
+            WMFDeveloperSettingsDataController.shared.useLocalComicConfig = useLocalComicConfig
+        }
+    }
+
     var fundraisingOverrideDateRange: ClosedRange<Date> {
         let lowerBound = WMFDonationReminderDataController.reminderEndDate.addingTimeInterval(-86_400)
         let upperBound = WMFDonationReminderDataController.wrapUpEndDate.addingTimeInterval(86_400)
         return lowerBound...upperBound
     }
-    
-    @objc public var presentImageViewerDemo: (@MainActor () -> Void)?
 
 
     @objc public init(localizedStrings: WMFDeveloperSettingsLocalizedStrings) {

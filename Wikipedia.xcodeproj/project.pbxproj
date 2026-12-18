@@ -529,9 +529,6 @@
 		6773B1FE240F02E40022A70E /* PermanentlyPersistableURLCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6773B1FD240F02E40022A70E /* PermanentlyPersistableURLCache.swift */; };
 		6773B2022411D8600022A70E /* ArticleCacheDBWriter+SyncResources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6773B2012411D8600022A70E /* ArticleCacheDBWriter+SyncResources.swift */; };
 		6773B2042411DCF50022A70E /* ArticleCacheResourceDBWriting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6773B2032411DCF50022A70E /* ArticleCacheResourceDBWriting.swift */; };
-		6774312030D2F98F004A9452 /* ImageViewerDemoCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6774311F30D2F98D004A9452 /* ImageViewerDemoCoordinator.swift */; };
-		6774312130D2F98F004A9452 /* ImageViewerDemoCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6774311F30D2F98D004A9452 /* ImageViewerDemoCoordinator.swift */; };
-		6774312230D2F98F004A9452 /* ImageViewerDemoCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6774311F30D2F98D004A9452 /* ImageViewerDemoCoordinator.swift */; };
 		677799B92BEED047007272C1 /* ColumnarCollectionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677799B82BEED047007272C1 /* ColumnarCollectionViewController.swift */; };
 		677799BA2BEED047007272C1 /* ColumnarCollectionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677799B82BEED047007272C1 /* ColumnarCollectionViewController.swift */; };
 		677799BB2BEED047007272C1 /* ColumnarCollectionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677799B82BEED047007272C1 /* ColumnarCollectionViewController.swift */; };
@@ -3203,7 +3200,6 @@
 		6773B1FD240F02E40022A70E /* PermanentlyPersistableURLCache.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PermanentlyPersistableURLCache.swift; sourceTree = "<group>"; };
 		6773B2012411D8600022A70E /* ArticleCacheDBWriter+SyncResources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArticleCacheDBWriter+SyncResources.swift"; sourceTree = "<group>"; };
 		6773B2032411DCF50022A70E /* ArticleCacheResourceDBWriting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleCacheResourceDBWriting.swift; sourceTree = "<group>"; };
-		6774311F30D2F98D004A9452 /* ImageViewerDemoCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageViewerDemoCoordinator.swift; sourceTree = "<group>"; };
 		677799B82BEED047007272C1 /* ColumnarCollectionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColumnarCollectionViewController.swift; sourceTree = "<group>"; };
 		6779618C29245BF300C2A65F /* PageIDToURLFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageIDToURLFetcher.swift; sourceTree = "<group>"; };
 		6779618E29246BC900C2A65F /* NSUserActivity+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSUserActivity+Extensions.swift"; sourceTree = "<group>"; };
@@ -6222,7 +6218,6 @@
 		83796B012C9C6F6000E55C69 /* Coordinators */ = {
 			isa = PBXGroup;
 			children = (
-				6774311F30D2F98D004A9452 /* ImageViewerDemoCoordinator.swift */,
 				3752FBC03070239E000C9CCB /* YearInReviewAnnouncementViewModelFactory.swift */,
 				524A86D3301801AE006FA07A /* ChooseEditorSheetCoordinator.swift */,
 				960130C531A2414C9A6DCDF8 /* EvergreenAccountCreationCoordinator.swift */,
@@ -9424,7 +9419,6 @@
 				B027FD281E678F5C005644A9 /* WMFAuthButton.swift in Sources */,
 				8356115D28D4FCEC00E95E6E /* NSMutableAttributedString+RemoveNewLine.swift in Sources */,
 				67C9FBFF28C77F350065A530 /* TalkPageTopicComposeViewController.swift in Sources */,
-				6774312130D2F98F004A9452 /* ImageViewerDemoCoordinator.swift in Sources */,
 				B01490A51DB96EA7007F5391 /* WMFReferencePanelViewController.swift in Sources */,
 				D84DAA161EEEF527008E4B18 /* SWStepSlider.swift in Sources */,
 				B0ACB13321265B930078C136 /* WMFImageGalleryDescriptionTextView.swift in Sources */,
@@ -10584,7 +10578,6 @@
 				6782DBC22343FDCA003FA21B /* DiffListChangeCell.swift in Sources */,
 				D8CE25751E698E2400DAE2E0 /* UIView+Animations.swift in Sources */,
 				67861A18223C13940044F69D /* FocusNavigationView.swift in Sources */,
-				6774312230D2F98F004A9452 /* ImageViewerDemoCoordinator.swift in Sources */,
 				832093332A61CA2200A43BAB /* DiffHeaderView.swift in Sources */,
 				00FCB2C526D839A500F5A47A /* NotificationsCenterCellViewModel.swift in Sources */,
 				00B0B3D22978745400DD7893 /* EditNoticesFetcher.swift in Sources */,
@@ -11141,7 +11134,6 @@
 				0042813625E6E841004945B3 /* NYTPhotoDismissalInteractionController.m in Sources */,
 				67861A19223C13940044F69D /* FocusNavigationView.swift in Sources */,
 				D8EC3E641E9BDA35006712EB /* WMFAccountCreator.swift in Sources */,
-				6774312030D2F98F004A9452 /* ImageViewerDemoCoordinator.swift in Sources */,
 				D8EC3E651E9BDA35006712EB /* UIViewController+WMFHideKeyboard.swift in Sources */,
 				832093322A61CA2200A43BAB /* DiffHeaderView.swift in Sources */,
 				00FCB2C426D839A500F5A47A /* NotificationsCenterCellViewModel.swift in Sources */,

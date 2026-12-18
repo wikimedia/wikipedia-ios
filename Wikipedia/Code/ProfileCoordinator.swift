@@ -38,6 +38,7 @@ final class ProfileCoordinator: NSObject, Coordinator, ProfileCoordinatorDelegat
     private let targetRects = WMFProfileViewTargetRects()
     private var donateCoordinator: DonateCoordinator?
     private var settingsCoordinator: SettingsCoordinator?
+    private var comicCoordinator: ComicCoordinator?
     private let yirCoordinator: YearInReviewCoordinator
     private let comicInstrumentation = ComicInstrumentation()
 
@@ -234,14 +235,6 @@ final class ProfileCoordinator: NSObject, Coordinator, ProfileCoordinatorDelegat
         viewModel.configureLocalNotificationActions(dataStore: dataStore)
         viewModel.showsAnalyticsInspectorToggle = AnalyticsInspectorController.isAvailableInThisBuild
         
-        viewModel.presentImageViewerDemo = { [weak self] in
-            guard let self else { return }
-            self.navigationController.dismiss(animated: true) {
-                let imageViewerDemoCoordinator = ImageViewerDemoCoordinator(navigationController: self.navigationController)
-                imageViewerDemoCoordinator.start()
-            }
-        }
-        
         let vc = WMFDeveloperSettingsViewController(viewModel: viewModel)
         let navVC = WMFComponentNavigationController(rootViewController: vc, modalPresentationStyle: .pageSheet)
 
@@ -250,6 +243,7 @@ final class ProfileCoordinator: NSObject, Coordinator, ProfileCoordinatorDelegat
 
     private func showComic() {
         let comicCoordinator = ComicCoordinator(navigationController: navigationController, source: .profile)
+        self.comicCoordinator = comicCoordinator
         comicCoordinator.start()
     }
 

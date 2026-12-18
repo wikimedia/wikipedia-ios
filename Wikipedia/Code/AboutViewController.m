@@ -206,15 +206,6 @@ static NSString *const kWMFContributorsKey = @"contributors";
     WMFDeveloperSettingsViewModel *viewModel = [[WMFDeveloperSettingsViewModel alloc] initWithLocalizedStrings:localizedStrings];
     [viewModel configureLocalNotificationActionsWithDataStore:[MWKDataStore shared]];
 
-    __weak typeof(self) weakSelf = self;
-    viewModel.presentImageViewerDemo = ^{
-        [weakSelf dismissViewControllerAnimated:YES completion:^{
-            if (weakSelf.didTapImageViewerDemo) {
-                weakSelf.didTapImageViewerDemo();
-            }
-        }];
-    };
-
     WMFDeveloperSettingsViewController *viewController = [[WMFDeveloperSettingsViewController alloc] initWithViewModel:viewModel];
     WMFComponentNavigationController *navVC = [[WMFComponentNavigationController alloc] initWithRootViewController:viewController modalPresentationStyle:UIModalPresentationOverFullScreen customBarBackgroundColor:nil];
     [self presentViewController:navVC animated:YES completion:nil];
