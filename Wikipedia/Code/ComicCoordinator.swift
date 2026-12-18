@@ -1,10 +1,8 @@
 import UIKit
-import WMFNativeLocalizations
+import WMFComponents
+import WMFData
 
 /// Opens the Revision History Comic (T445639).
-///
-/// The comic reader is not ready yet (T448987), so for now `start()` shows a placeholder alert.
-/// When the reader is ready, only the body of `start()` changes.
 @MainActor
 final class ComicCoordinator: Coordinator {
 
@@ -33,10 +31,12 @@ final class ComicCoordinator: Coordinator {
 
     @discardableResult
     func start() -> Bool {
-        // Not localized: the alert is a placeholder that only shows behind the developer setting.
-        let alertController = UIAlertController(title: "Comic", message: "The comic reader is not ready yet (T448987). Opened from: \(source).", preferredStyle: .alert)
-        alertController.addAction(UIAlertAction(title: CommonStrings.okTitle, style: .default))
-        navigationController.present(alertController, animated: true)
+        let series = WMFComicDataController().comics?.series.first
+        let episodes = (series?.episodes ?? []).enumerated().map { WMFComicListViewModel.Episode(id: $0.offset, title: $0.element.title) }
+        // TODO: Not localized, will be finished when list view is complete (T448989)
+        let viewModel = WMFComicListViewModel(title: series?.title ?? "Comic", episodes: episodes)
+        let hostingController = WMFComicListHostingController(viewModel: viewModel)
+        navigationController.pushViewController(hostingController, animated: true)
         return true
     }
 }
