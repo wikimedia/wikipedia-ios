@@ -50,6 +50,21 @@ final class PageContentServiceHeadersTests: XCTestCase {
         }
     }
 
+    func testPageContentServiceURLUsesCurrentHostForLegacyLanguageCode() throws {
+        let currentLanguageCodesByLegacyLanguageCode = ["yue": "zh-yue", "be-x-old": "be-tarask", "mo": "ro", "en": "en"]
+        for (languageCode, currentLanguageCode) in currentLanguageCodesByLegacyLanguageCode {
+            let articleURL = try XCTUnwrap(URL(string: "https://\(languageCode).wikipedia.org/wiki/Test"))
+            let url = try XCTUnwrap(configuration.pageContentServiceAPIURLForURL(articleURL, appending: ["page", "mobile-html", "Test"]))
+            XCTAssertEqual(url.absoluteString, "https://\(currentLanguageCode).wikipedia.org/api/rest_v1/page/mobile-html/Test", languageCode)
+        }
+    }
+
+    func testMediaWikiAPIURLKeepsLegacyHost() throws {
+        let articleURL = try XCTUnwrap(URL(string: "https://yue.wikipedia.org/wiki/Test"))
+        let url = try XCTUnwrap(configuration.mediaWikiAPIURLForURL(articleURL, with: nil))
+        XCTAssertEqual(url.host, "yue.wikipedia.org")
+    }
+
     func testLegacyLanguageVariantCode() {
         var url = URL(string: "https://zh.wikipedia.org/wiki/Test")!
         url.wmf_languageVariantCode = "zh-Hant-HK"

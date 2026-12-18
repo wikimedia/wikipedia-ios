@@ -1,5 +1,6 @@
 import Foundation
 import CocoaLumberjackSwift
+import WMFData
 
 /* Whenever a language that previously did not have variants becomes a language with variants, a migration must happen.
  *
@@ -257,5 +258,16 @@ extension MWKDataStore {
         languageLinkController.migratePreferredLanguages(toLanguageVariants: ["ak": "tw"], in: moc)
         feedContentController.migrateExploreFeedSettings(toLanguageVariants: ["ak": "tw"], in: moc)
         migrateLanguageCodeSearchLanguage(toLanguageVariants: ["ak": "tw"])
+    }
+
+    /// The language list contains only the current code of a Wikipedia, and the app ignores a saved language code that is not in the list.
+    @objc(migrateLegacyLanguageCodesInManagedObjectContext:)
+    public func migrateLegacyLanguageCodes(in moc: NSManagedObjectContext) {
+        let languageMapping = WMFLanguage.currentLanguageCodesByLegacyLanguageCode
+        languageLinkController.migratePreferredLanguages(toLanguageVariants: languageMapping, in: moc)
+        // The user can have the old code and the current code. The first one stays.
+        languageLinkController.migrateToUniquedPreferredLanguages(in: moc)
+        feedContentController.migrateExploreFeedSettings(toLanguageVariants: languageMapping, in: moc)
+        migrateLanguageCodeSearchLanguage(toLanguageVariants: languageMapping)
     }
 }

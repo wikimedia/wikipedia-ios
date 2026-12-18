@@ -5,6 +5,16 @@ struct Wikipedia: Codable {
     let languageName: String
     let localName: String
     let altISOCode: String?
+    /// A closed Wikipedia is read-only. The user cannot add its language, but a user who has the language keeps it.
+    let isClosed: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case languageCode
+        case languageName
+        case localName
+        case altISOCode
+        case isClosed = "closed"
+    }
 }
 
 struct WikipediaLanguageVariant: Codable {

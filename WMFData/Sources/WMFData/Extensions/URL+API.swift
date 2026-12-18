@@ -31,8 +31,11 @@ extension URL {
             return nil
         }
         
+        if let host = components.host {
+            components.host = WMFLanguage.currentWikipediaHost(for: host)
+        }
         components.path = baseWikimediaRestAPIPathComponents + additionalPathComponents.joined(separator: "/")
-        
+
         return components.url
     }
     
