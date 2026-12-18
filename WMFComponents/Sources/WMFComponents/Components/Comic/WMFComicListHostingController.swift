@@ -7,6 +7,7 @@ public final class WMFComicListHostingController: WMFComponentHostingController<
     public init(viewModel: WMFComicListViewModel) {
         self.viewModel = viewModel
         super.init(rootView: WMFComicListView(viewModel: viewModel))
+        configureHidesBottomBarWhenPushed()
     }
 
     @MainActor public required init?(coder aDecoder: NSCoder) {
