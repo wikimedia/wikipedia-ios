@@ -408,17 +408,6 @@ struct WMFDeveloperSettingsView: View {
                         .listRowBackground(rowBackground)
                 }
             }
-            
-            Section {
-                Button {
-                    viewModel.presentImageViewerDemo?()
-                } label: {
-                    Text("Present image viewer demo")
-                        .font(Font(WMFFont.for(.callout)))
-                        .foregroundStyle(Color(theme.link))
-                }
-            }
-            .listRowBackground(rowBackground)
         }
         .listStyle(InsetGroupedListStyle())
         .alert(
