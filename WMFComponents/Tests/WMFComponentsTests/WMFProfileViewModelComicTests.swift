@@ -69,6 +69,7 @@ final class WMFProfileViewModelComicTests: XCTestCase {
 
         XCTAssertEqual(withIndicator.hasNotifications, true)
         XCTAssertFalse(withIndicator.needsNotificationCount)
+        XCTAssertTrue(withIndicator.showsIndicatorNextToTitle)
         XCTAssertEqual(withoutIndicator.hasNotifications, false)
     }
 

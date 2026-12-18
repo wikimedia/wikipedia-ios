@@ -94,6 +94,8 @@ struct ProfileListItem: Identifiable {
     let imageColor: UIColor?
     let hasNotifications: Bool?
     var needsNotificationCount: Bool = false
+    /// Puts the indicator dot directly after the title, not at the trailing edge of the row.
+    var showsIndicatorNextToTitle: Bool = false
     let isDonate: Bool
     let isLoadingDonateConfigs: Bool
     let action: () -> ()?
@@ -115,9 +117,10 @@ enum ProfileState {
         if let comicEntryPoint {
             let comicItem = ProfileListItem(
                 text: localizedStrings.comicTitle,
-                image: WMFSFSymbolIcon.for(symbol: .bookPagesFill),
-                imageColor: UIColor(Color.indigo),
+                image: WMFSFSymbolIcon.for(symbol: .conversationExclamationmark),
+                imageColor: WMFColor.blue600,
                 hasNotifications: comicEntryPoint.showsIndicator,
+                showsIndicatorNextToTitle: true,
                 isDonate: false,
                 isLoadingDonateConfigs: false,
                 action: {

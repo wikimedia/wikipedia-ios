@@ -54,6 +54,15 @@ public struct WMFProfileView: View {
         .listRowSeparator(.hidden)
     }
 
+    @ViewBuilder
+    private var indicatorDot: some View {
+        if let image = WMFSFSymbolIcon.for(symbol: .circleFill, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)) {
+            Image(uiImage: image)
+                .foregroundStyle(Color(uiColor: theme.destructive))
+                .frame(width: 10, height: 10)
+        }
+    }
+
     private func profileBarItem(item: ProfileListItem) -> some View {
         Button(action: {
             Task { @MainActor in
@@ -76,22 +85,24 @@ public struct WMFProfileView: View {
                 }
                 
                 Text(item.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: item.showsIndicatorNextToTitle ? nil : .infinity, alignment: .leading)
                     .font(Font(WMFFont.for(.headline)))
                     .foregroundStyle(Color(uiColor: theme.text))
 
-                if let hasNotifications = item.hasNotifications, hasNotifications {
+                if item.showsIndicatorNextToTitle {
+                    if item.hasNotifications == true {
+                        indicatorDot
+                            .padding(.leading, 8)
+                    }
+                    Spacer(minLength: 0)
+                } else if let hasNotifications = item.hasNotifications, hasNotifications {
                     HStack(spacing: 10) {
                         if item.needsNotificationCount {
                             Text("\(viewModel.inboxCount)")
                                 .foregroundStyle(Color(uiColor: theme.secondaryText))
                                 .font(Font(WMFFont.for(.headline)))
                         }
-                        if let image = WMFSFSymbolIcon.for(symbol: .circleFill, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)) {
-                            Image(uiImage: image)
-                                .foregroundStyle(Color(uiColor: theme.destructive))
-                                .frame(width: 10, height: 10)
-                        }
+                        indicatorDot
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
