@@ -6,12 +6,13 @@ import Testing
 struct WMFComicDataControllerTests {
 
     /// Builds the controllers on mock stores. `comicsConfig` is cached as the remote feature config's `wikiComics`.
-    private func makeControllers(comicsConfig: WMFComicsConfig? = nil) throws -> (comic: WMFComicDataController, developerSettings: WMFDeveloperSettingsDataController) {
+    /// `serverDate` is cached with the config. `deviceDate` is what the device clock says.
+    private func makeControllers(comicsConfig: WMFComicsConfig? = nil, serverDate: Date? = nil, deviceDate: Date = Date()) throws -> (comic: WMFComicDataController, developerSettings: WMFDeveloperSettingsDataController) {
         let sharedCacheStore = WMFMockKeyValueStore()
-        let featureConfig = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: WMFFeatureConfigResponse.IOS(hCaptcha: nil, wikiComics: comicsConfig))
+        let featureConfig = WMFFeatureConfigResponse(common: WMFFeatureConfigResponse.Common(yir: []), ios: WMFFeatureConfigResponse.IOS(hCaptcha: nil, wikiComics: comicsConfig), serverDate: serverDate)
         try sharedCacheStore.save(key: WMFDeveloperSettingsDataController.cacheDirectoryName, WMFDeveloperSettingsDataController.cacheFeatureConfigFileName, value: featureConfig)
         let developerSettings = WMFDeveloperSettingsDataController(service: nil, sharedCacheStore: sharedCacheStore, userDefaultsStore: WMFMockKeyValueStore())
-        return (WMFComicDataController(developerSettingsDataController: developerSettings), developerSettings)
+        return (WMFComicDataController(developerSettingsDataController: developerSettings, deviceDate: { deviceDate }), developerSettings)
     }
 
     @Test
@@ -182,5 +183,66 @@ struct WMFComicDataControllerTests {
 
         #expect(response.ios.wikiComics == nil)
         #expect(response.ios.visualEditorEnabled == true)
+    }
+
+    // MARK: - Released episodes
+
+    private func date(_ string: String) -> Date {
+        DateFormatter.mediaWikiAPIDateFormatter.date(from: string)!
+    }
+
+    private func series(releaseDates: [String]) -> WMFComicsConfig.Series {
+        let episodes = releaseDates.enumerated().map { index, releaseDate in
+            WMFComicsConfig.Episode(releaseDate: date(releaseDate), title: "Episode \(index + 1)", description: "D", pages: [WMFComicsConfig.Page(imageURL: URL(string: "https://example.org/p.jpg")!)])
+        }
+        return WMFComicsConfig.Series(id: "s", title: "S", coverImageURL: URL(string: "https://example.org/c.jpg")!, episodes: episodes)
+    }
+
+    private func releasedTitles(releaseDates: [String], serverDate: Date?, deviceDate: Date, useBundledContent: Bool = false) throws -> [String] {
+        let series = series(releaseDates: releaseDates)
+        let (comic, developerSettings) = try makeControllers(comicsConfig: WMFComicsConfig(enabled: true, version: 1, series: [series]), serverDate: serverDate, deviceDate: deviceDate)
+        developerSettings.enableComic = true
+        developerSettings.useLocalComicConfig = useBundledContent
+        let comicSeries = useBundledContent ? try #require(comic.comics?.series.first) : series
+        return comic.releasedEpisodes(in: comicSeries).map(\.title)
+    }
+
+    private let releaseDates: [String] = ["2026-12-01T00:00:00Z", "2026-12-08T00:00:00Z", "2026-12-15T00:00:00Z"]
+
+    @Test
+    func episodesAfterTheServerDateAreHidden() throws {
+        // The device clock is far ahead, so only the server date can hide the last episode.
+        let titles = try releasedTitles(releaseDates: releaseDates, serverDate: date("2026-12-10T00:00:00Z"), deviceDate: date("2027-06-01T00:00:00Z"))
+
+        #expect(titles == ["Episode 1", "Episode 2"])
+    }
+
+    @Test
+    func episodesBeforeTheServerDateShowEvenWhenTheDeviceClockIsBehind() throws {
+        let titles = try releasedTitles(releaseDates: releaseDates, serverDate: date("2026-12-20T00:00:00Z"), deviceDate: date("2026-01-01T00:00:00Z"))
+
+        #expect(titles == ["Episode 1", "Episode 2", "Episode 3"])
+    }
+
+    @Test
+    func anEpisodeIsReleasedAtItsExactReleaseDate() throws {
+        let titles = try releasedTitles(releaseDates: releaseDates, serverDate: date("2026-12-08T00:00:00Z"), deviceDate: date("2026-12-08T00:00:00Z"))
+
+        #expect(titles == ["Episode 1", "Episode 2"])
+    }
+
+    @Test
+    func noEpisodesAreReleasedWhenTheConfigHasNoServerDate() throws {
+        let titles = try releasedTitles(releaseDates: releaseDates, serverDate: nil, deviceDate: date("2026-12-09T00:00:00Z"))
+
+        #expect(titles.isEmpty)
+    }
+
+    @Test
+    func theDeviceDateIsUsedWithTheBundledContent() throws {
+        // The server date says everything is released, but it is ignored for the bundled content.
+        let titles = try releasedTitles(releaseDates: [], serverDate: date("2030-01-01T00:00:00Z"), deviceDate: date("2026-11-12T00:00:00Z"), useBundledContent: true)
+
+        #expect(titles == ["Test episode 1", "Test episode 2"])
     }
 }

@@ -13,9 +13,30 @@ public struct WMFComicEntryPoint: Equatable, Sendable {
 public final class WMFComicDataController: Sendable {
 
     private let developerSettingsDataController: WMFDeveloperSettingsDataController
+    private let deviceDate: @Sendable () -> Date
 
-    public init(developerSettingsDataController: WMFDeveloperSettingsDataController = .shared) {
+    public init(developerSettingsDataController: WMFDeveloperSettingsDataController = .shared, deviceDate: @escaping @Sendable () -> Date = { Date() }) {
         self.developerSettingsDataController = developerSettingsDataController
+        self.deviceDate = deviceDate
+    }
+
+    /// The time that release dates are compared against. It is the device date while the bundled
+    /// content is in use. Otherwise it is the server's time from the `Date` header of the feature
+    /// config response, and nil when the config has none, which releases nothing.
+    private var now: Date? {
+        if usesLocalConfig {
+            return deviceDate()
+        }
+        return developerSettingsDataController.loadFeatureConfig()?.serverDate
+    }
+
+    /// The episodes of the series that are released, in their original order. An episode is released
+    /// once its release date is not after the current time. Without a current time nothing is released.
+    public func releasedEpisodes(in series: WMFComicsConfig.Series) -> [WMFComicsConfig.Episode] {
+        guard let now else {
+            return []
+        }
+        return series.episodes.filter { $0.releaseDate <= now }
     }
 
     /// Temporary - will be removed when remote config returns data (T449533)

@@ -32,15 +32,17 @@ final class ComicCoordinator: Coordinator {
 
     @discardableResult
     func start() -> Bool {
-        let series = WMFComicDataController().comics?.series.first
-        let episodes = (series?.episodes ?? []).enumerated().map { WMFComicListViewModel.Episode(id: $0.offset, title: $0.element.title) }
+        let comicDataController = WMFComicDataController()
+        let series = comicDataController.comics?.series.first
+        let releasedEpisodes = series.map { comicDataController.releasedEpisodes(in: $0) } ?? []
+        let episodes = releasedEpisodes.enumerated().map { WMFComicListViewModel.Episode(id: $0.offset, title: $0.element.title) }
         // TODO: Not localized, will be finished when list view is complete (T448989)
         let viewModel = WMFComicListViewModel(title: series?.title ?? "Comic", episodes: episodes)
         viewModel.didTapEpisode = { [weak self] episode in
-            guard let self, let episodes = series?.episodes, episodes.indices.contains(episode.id) else {
+            guard let self, releasedEpisodes.indices.contains(episode.id) else {
                 return
             }
-            showImageViewer(for: episodes[episode.id], seriesTitle: series?.title)
+            showImageViewer(for: releasedEpisodes[episode.id], seriesTitle: series?.title)
         }
         let hostingController = WMFComicListHostingController(viewModel: viewModel)
         navigationController.pushViewController(hostingController, animated: true)
