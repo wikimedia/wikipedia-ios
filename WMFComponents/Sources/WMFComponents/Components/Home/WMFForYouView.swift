@@ -784,10 +784,11 @@ private struct WMFForYouPageView: View {
         return WMFHomeLocalizedStrings.cardPosition(position, of: articleViewModels.count)
     }
 
-    /// The Random article module holds one card, so it shows no page dots: its Shuffle button sits
-    /// where they would be.
+    /// A module with one card has nothing to page through, so it shows no page dots and its card
+    /// reads no position. The Random article module always holds one card, and a module such as
+    /// Places of interest can end up with one.
     private var showsPageDots: Bool {
-        articleViewModels.first?.module != .random
+        articleViewModels.count > 1
     }
 
     private func card(for article: WMFForYouArticleCardViewModel) -> some View {
@@ -816,8 +817,8 @@ private struct WMFForYouPageView: View {
             card(for: article)
                 .containerRelativeFrame(.horizontal)
                 .accessibilityFocused($focusedCardKey, equals: article.cardUniqueKey)
-                // The Random article module has one card, so "1 of 1" tells the reader nothing.
-                .accessibilityValue(Text(article.module == .random ? "" : positionValue(for: article)))
+                // In a module with one card, "1 of 1" tells the reader nothing.
+                .accessibilityValue(Text(showsPageDots ? positionValue(for: article) : ""))
                 .accessibilityActions {
                     Button(WMFHomeLocalizedStrings.nextModule) { onGoToNextModule() }
                     if canGoToPreviousModule {
