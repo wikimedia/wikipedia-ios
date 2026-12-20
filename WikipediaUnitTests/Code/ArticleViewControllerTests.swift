@@ -3,6 +3,9 @@ import Testing
 import UIKit
 @testable import Wikipedia
 
+/// The tests run one at a time. Each test makes a temporary data store. When the tests ran in
+/// parallel, the save of the article scroll position sometimes caused a crash of the test host.
+@Suite(.serialized)
 struct ArticleViewControllerTests {
 
     @Test
@@ -38,12 +41,6 @@ struct ArticleViewControllerTests {
         let url = try #require(URL(string: "https://en.wikipedia.org/wiki/Dog"))
         let schemeHandler = MockSchemeHandler(scheme: "app", session: dataStore.session)
         let articleVC = try #require(ArticleViewController(articleURL: url, dataStore: dataStore, theme: theme, source: .undefined, schemeHandler: schemeHandler))
-        defer {
-            UIApplication.shared.workaroundKeyWindow?.rootViewController = nil
-            dataStore.clearTemporaryCache()
-            dataStore.session.teardown()
-        }
-
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             articleVC.initialSetupCompletion = {
                 continuation.resume()
@@ -53,6 +50,14 @@ struct ArticleViewControllerTests {
         }
 
         #expect(schemeHandler.accessed, "SchemeHandler was not accessed during article load.")
+
+        UIApplication.shared.workaroundKeyWindow?.rootViewController = nil
+        // `viewWillDisappear` saves the scroll position in the completion of a JavaScript call.
+        // The web view completes its JavaScript calls in order. Wait for a second call, so that
+        // the save completes before the data store goes away.
+        _ = try? await articleVC.webView.evaluateJavaScript("0")
+        dataStore.clearTemporaryCache()
+        dataStore.session.teardown()
     }
 
     /// An article view controller whose view is not loaded, so nothing loads from the network.

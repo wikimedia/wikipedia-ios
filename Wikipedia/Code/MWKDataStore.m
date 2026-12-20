@@ -198,12 +198,24 @@ NSString *const WMFCacheContextCrossProcessNotificiationChannelNamePrefix = @"or
     return [NSKeyedUnarchiver unarchivedObjectOfClasses:allowedClasses fromData:data error:error];
 }
 
+/// All data stores use the same model object. The unit tests make many data stores in one process.
+/// If each data store loads its own copy of the model, Core Data finds more than one entity for
+/// each class. Then a new object can get the entity of a different data store, and its save fails.
++ (NSManagedObjectModel *)managedObjectModel {
+    static NSManagedObjectModel *model;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSURL *modelURL = [[NSBundle wmf] URLForResource:@"Wikipedia" withExtension:@"momd"];
+        model = [[NSManagedObjectModel alloc] initWithContentsOfURL:modelURL];
+    });
+    return model;
+}
+
 - (void)setupCoreDataStackWithContainerURL:(NSURL *)containerURL completion:(nullable dispatch_block_t)completion {
     // Move heavy model loading and migration to background queue
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSString *modelName = @"Wikipedia";
-        NSURL *modelURL = [[NSBundle wmf] URLForResource:modelName withExtension:@"momd"];
-        NSManagedObjectModel *model = [[NSManagedObjectModel alloc] initWithContentsOfURL:modelURL];
+        NSManagedObjectModel *model = [MWKDataStore managedObjectModel];
         NSString *coreDataDBName = @"Wikipedia.sqlite";
 
         NSPersistentContainer *container = [[NSPersistentContainer alloc] initWithName:modelName managedObjectModel:model];
