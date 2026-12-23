@@ -16,7 +16,7 @@ on:
 
 env:
   XCODE_VERSION: "27.1"
-  IOS_VERSION: "27.0"
+  IOS_VERSION: "27.2"
   SIMULATOR_NAME: "iPhone 17"
   # Xcode's compilation cache (Xcode 26+). It stores compiler outputs keyed by the
   # content of their inputs, so unlike a DerivedData cache it still hits after
@@ -38,7 +38,7 @@ env:
   COMPILATION_CACHE_PATH: "~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex"
 
 concurrency:
-  group: "unit-tests-${{ github.ref }}"  # One group per branch
+  group: "unit-tests-trial-${{ github.run_id }}"  # Trial only: parallel runs on one branch
   cancel-in-progress: true                # Cancel older runs in the same group
 
 # One macOS job for all three schemes. macOS runners are the scarce resource: PR
@@ -52,6 +52,7 @@ concurrency:
 jobs:
   test:
     runs-on: xcode-27
+    timeout-minutes: 75
     permissions:
       actions: read
       contents: read
