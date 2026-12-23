@@ -86,24 +86,17 @@ public enum WMFForYouCardMetrics {
         return max(insets?.left ?? 0, insets?.right ?? 0)
     }
 
-    // The inset and edge helpers are `nonisolated`: the page reads them in `visualEffect`
-    // closures, which run off the main actor.
-
-    nonisolated static func contentTopInset(headerBottom: CGFloat, cardTop: CGFloat) -> CGFloat {
-        max(contentTopGap, headerBottom - cardTop + contentTopGap)
-    }
-
     /// The top inset of a settled page. Pages fill the screen, so a settled page's top is the top
-    /// of the screen. Cards that lay out to fit the space between the header and the tab bar size
-    /// themselves from this rather than from the live inset, which grows as the page scrolls away
-    /// and would squeeze their content mid-scroll.
-    nonisolated static func restingContentTopInset(headerBottom: CGFloat) -> CGFloat {
-        contentTopInset(headerBottom: headerBottom, cardTop: 0)
+    /// of the screen, and its content starts this far down to clear the header bar. The inset is
+    /// the same while the page scrolls: the content moves with its page.
+    static func restingContentTopInset(headerBottom: CGFloat) -> CGFloat {
+        max(contentTopGap, headerBottom + contentTopGap)
     }
 
     /// How far a page moves from its resting place before its top edge is fully drawn.
     nonisolated static let pageEdgeFadeDistance: CGFloat = 60
 
+    /// `nonisolated`: the page edge reads it in a `visualEffect` closure, which runs off the main actor.
     nonisolated static func pageEdgeOpacity(cardTop: CGFloat) -> Double {
         Double(min(1, abs(cardTop) / pageEdgeFadeDistance))
     }
@@ -111,47 +104,30 @@ public enum WMFForYouCardMetrics {
 
 // MARK: - Content Below Header
 
-/// Keeps a card's content clear of the floating header while its page scrolls, without squeezing it.
+/// Lays a card's content out between the header bar of a settled page and the content's own
+/// bottom inset, and fills the page with it.
 ///
-/// The content is laid out once, between the resting top inset and its own bottom inset, and fills
-/// the page. While the page scrolls, it is drawn moved by however far the live inset has grown past
-/// the resting one, so it stays below the header as the page slides under it. `visualEffect`
-/// changes only the drawing, so the layout, and the background put after this, stay with the page.
-/// It also reads the page's position itself, so the card's `body` does not run on every scroll frame.
-///
-/// The moved content can draw past the page's edges, so the page must be clipped after this.
+/// The content moves with its page while the feed scrolls, so every page leaves the screen the
+/// same way: it slides up and away as the next page comes in below it.
 private struct WMFForYouContentBelowHeaderModifier: ViewModifier {
     let headerBottom: CGFloat
     let alignment: Alignment
-    let isActive: Bool
 
     func body(content: Content) -> some View {
-        let headerBottom = headerBottom
-        let isActive = isActive
-        let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
         content
-            .padding(.top, restingTopInset)
+            .padding(.top, WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom))
             // The zero minimums keep the frame at the page's size when the content is taller, as a
             // fixed frame does: the content overflows around `alignment` and the parent never
             // sees a frame taller than the page.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: alignment)
-            .visualEffect { content, proxy in
-                guard isActive else { return content.offset(y: 0) }
-                let liveTopInset = WMFForYouCardMetrics.contentTopInset(
-                    headerBottom: headerBottom,
-                    cardTop: proxy.frame(in: .global).minY
-                )
-                return content.offset(y: liveTopInset - restingTopInset)
-            }
     }
 }
 
 // MARK: - Page Edge
 
 /// A dark line and a short shadow along the top of a page, so two pages of the same flat color
-/// read as two pages while one slides over the other. It is drawn inside the page, so it shows
-/// whichever of the two pages is on top, and it fades out as the page settles, where its top is
-/// the top of the screen.
+/// read as two pages while one follows the other up the screen. It fades out as the page
+/// settles, where its top is the top of the screen.
 private struct WMFForYouPageEdgeModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
@@ -177,12 +153,11 @@ private struct WMFForYouPageEdgeModifier: ViewModifier {
 }
 
 extension View {
-    /// Lays the content out below the header of a settled page, fills the page with it, and keeps
-    /// it below the header while the page scrolls. `alignment` places the content in the page.
-    /// Clip the page after this. With `isActive` false the content keeps the same layout and
-    /// moves with the page, so a view can switch without changing identity.
-    func forYouContentBelowHeader(headerBottom: CGFloat, alignment: Alignment, isActive: Bool = true) -> some View {
-        modifier(WMFForYouContentBelowHeaderModifier(headerBottom: headerBottom, alignment: alignment, isActive: isActive))
+    /// Lays the content out below the header of a settled page and fills the page with it.
+    /// `alignment` places the content in the page. Content taller than the page overflows, so
+    /// clip the page after this.
+    func forYouContentBelowHeader(headerBottom: CGFloat, alignment: Alignment) -> some View {
+        modifier(WMFForYouContentBelowHeaderModifier(headerBottom: headerBottom, alignment: alignment))
     }
 
     /// Marks the top edge of a flat-colored For You page while it scrolls.
@@ -930,17 +905,12 @@ private struct WMFForYouPageView: View {
         .onAppear {
             reportCardOnScreen()
         }
-        .overlay {
-            if showsPageDots, let currentArticle {
-                WMFForYouPageDotsPlacement(article: currentArticle) {
-                    pageDots
-                }
+        .overlay(alignment: .bottom) {
+            if showsPageDots {
+                pageDots
+                    .allowsHitTesting(false)
             }
         }
-    }
-
-    private var currentArticle: WMFForYouArticleCardViewModel? {
-        articleViewModels.first { $0.cardUniqueKey == currentPageKey }
     }
 
     private var pageDots: some View {
@@ -959,37 +929,6 @@ private struct WMFForYouPageView: View {
         .padding(.vertical, WMFForYouCardMetrics.dotsVerticalPadding)
         .padding(.bottom, WMFForYouCardMetrics.dotsBottomInset(safeAreaBottom: WMFForYouCardMetrics.windowSafeAreaBottom))
         .accessibilityHidden(true)
-    }
-}
-
-// MARK: - Page Dots Placement
-
-/// Puts the page dots at the bottom of the page, and moves them with the content of the card on
-/// screen while the page scrolls.
-///
-/// The content of a text-focused card stays below the header bar while its page scrolls away (see
-/// `forYouContentBelowHeader`). The dots sit just under that content, so on such a card they stay
-/// with it; otherwise the page would carry them up across the text. On the image-backed cards the
-/// content moves with the page, and so do the dots.
-///
-/// It observes the card, because a card turns text-focused when its image turns out to be missing.
-private struct WMFForYouPageDotsPlacement<Dots: View>: View {
-    @ObservedObject var article: WMFForYouArticleCardViewModel
-    @ViewBuilder let dots: () -> Dots
-
-    @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
-
-    private var showsTextFocusedCard: Bool {
-        let variant = WMFForYouCardVariant.variant(for: article.cardIndex)
-        return WMFForYouCardVariant.effective(variant, imageAvailability: article.imageAvailability) == .textFocused
-    }
-
-    var body: some View {
-        dots()
-            .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .bottom, isActive: showsTextFocusedCard)
-            // Moved dots would otherwise draw over the neighbouring page.
-            .clipped()
-            .allowsHitTesting(false)
     }
 }
 

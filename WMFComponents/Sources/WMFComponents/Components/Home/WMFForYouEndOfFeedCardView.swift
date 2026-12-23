@@ -20,7 +20,7 @@ struct WMFForYouEndOfFeedCardView: View {
     /// The For You palette, which stays dark whatever theme the app uses (`WMFTheme.forYou`).
     let theme: WMFTheme
 
-    /// Where the header bar ends, so the content never slides under the chrome.
+    /// Where the header bar ends, so the content of the settled page starts below the chrome.
     @Environment(\.forYouHeaderBottom) private var headerBottom: CGFloat
     @Environment(\.dynamicTypeSize) private var systemDynamicTypeSize
 
@@ -135,8 +135,7 @@ struct WMFForYouEndOfFeedCardView: View {
         .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .leading)
         .background(Color(uiColor: WMFColor.green800))
         .forYouPageEdge()
-        // The content moves to stay below the header and would otherwise draw over the
-        // neighbouring page.
+        // Content taller than the page would otherwise draw over the neighbouring page.
         .clipped()
         .ignoresSafeArea()
     }
