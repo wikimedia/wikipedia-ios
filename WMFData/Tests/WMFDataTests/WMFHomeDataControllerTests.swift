@@ -34,7 +34,7 @@ final class WMFHomeDataControllerTests: XCTestCase {
 
     // MARK: - fetchForYou
 
-    private func makeForYouController(topics: [WMFArticleTopic], relatedPagesDataController: WMFRelatedPagesDataController = WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-get"))) -> WMFHomeDataController {
+    private func makeForYouController(topics: [WMFArticleTopic], relatedPagesDataController: WMFRelatedPagesDataController = WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-get")), variantTitlesDataController: WMFVariantTitlesDataController = WMFVariantTitlesDataController(basicService: WMFMockServiceNoInternetConnection())) -> WMFHomeDataController {
         let store = WMFMockKeyValueStore()
         let service = WMFMockBasicService(jsonResourceName: "random-articles-get")
         let controller = WMFHomeDataController(
@@ -42,7 +42,8 @@ final class WMFHomeDataControllerTests: XCTestCase {
             basicService: service,
             userDefaultsStore: store,
             relatedPagesDataController: relatedPagesDataController,
-            savedArticlesDataController: WMFSavedArticlesDataController()
+            savedArticlesDataController: WMFSavedArticlesDataController(),
+            variantTitlesDataController: variantTitlesDataController
         )
         controller.setInterestTopics(topics)
         return controller
@@ -76,6 +77,67 @@ final class WMFHomeDataControllerTests: XCTestCase {
         XCTAssertFalse(articles.isEmpty)
         XCTAssertTrue(articles.contains { $0.description != nil }, "The description from the search response must survive the mapping")
         XCTAssertTrue(articles.contains { $0.thumbnailURL != nil }, "The thumbnail from the search response must survive the mapping")
+    }
+
+    func testFetchForYouKeepsTheVariantTitleOnPageInterestArticles() async throws {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        try await seedPageInterests(["软件"], project: taiwan)
+        let related = WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-display-title-get"))
+        let controller = makeForYouController(topics: [], relatedPagesDataController: related)
+        let response = try await controller.fetchForYou(project: taiwan)
+
+        let articles = response.interestPageRelatedArticles.first?.articles ?? []
+        let software = try XCTUnwrap(articles.first { $0.title == "软件" })
+        XCTAssertEqual(software.displayTitle, "軟體")
+    }
+
+    func testFetchForYouGivesThePageInterestItsVariantTitle() async throws {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        try await seedPageInterests(["软件"], project: taiwan)
+        let controller = makeForYouController(
+            topics: [],
+            relatedPagesDataController: WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-display-title-get")),
+            variantTitlesDataController: WMFVariantTitlesDataController(basicService: WMFMockBasicService(jsonResourceName: "variant-titles-get"))
+        )
+        let response = try await controller.fetchForYou(project: taiwan)
+
+        let group = try XCTUnwrap(response.interestPageRelatedArticles.first)
+        XCTAssertEqual(group.pageInterest.title, "软件", "The canonical title stays, to open the article")
+        XCTAssertEqual(group.pageInterest.displayTitle, "軟體")
+    }
+
+    func testFetchForYouShowsTheFeedWhenTheVariantTitlesFail() async throws {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        try await seedPageInterests(["软件"], project: taiwan)
+        let controller = makeForYouController(
+            topics: [],
+            relatedPagesDataController: WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-display-title-get"))
+        )
+        let response = try await controller.fetchForYou(project: taiwan)
+
+        let group = try XCTUnwrap(response.interestPageRelatedArticles.first)
+        XCTAssertNil(group.pageInterest.displayTitle)
+        XCTAssertFalse(group.articles.isEmpty)
+    }
+
+    func testTheVariantTitlesKeepTheDisplayTitlesFromTheSearch() {
+        let taiwan = WMFProject.wikipedia(WMFLanguage(languageCode: "zh", languageVariantCode: "zh-Hant-TW"))
+        let fromSearch = WMFForYouArticle(title: "软件", project: taiwan, displayTitle: "軟體 (search)")
+        let seed = WMFForYouArticle(title: "计算机_硬件", project: taiwan)
+        let response = WMFForYouResponse(
+            interestTopicRandomArticles: [],
+            interestPageRelatedArticles: [WMFForYouInterestPageRelatedArticles(pageInterest: seed, articles: [fromSearch])],
+            becauseYouReadArticles: nil,
+            continueReadingArticles: WMFForYouContinueReading(continueReadingArticle: seed, fromReadingListArticles: [seed])
+        )
+
+        let updated = response.withVariantTitles(["软件": "軟體", "计算机 硬件": "計算機 硬體"])
+
+        XCTAssertEqual(updated.interestPageRelatedArticles[0].articles[0].displayTitle, "軟體 (search)")
+        XCTAssertEqual(updated.interestPageRelatedArticles[0].pageInterest.displayTitle, "計算機 硬體")
+        XCTAssertEqual(updated.continueReadingArticles?.continueReadingArticle?.displayTitle, "計算機 硬體")
+        XCTAssertEqual(updated.continueReadingArticles?.fromReadingListArticles.first?.displayTitle, "計算機 硬體")
+        XCTAssertEqual(updated.continueReadingArticles?.continueReadingArticle?.title, "计算机_硬件")
     }
 
     func testFetchForYouReturnsEmptyPageInterestArticlesWhenNoPageInterestsSaved() async throws {
