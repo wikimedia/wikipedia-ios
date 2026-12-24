@@ -745,6 +745,7 @@
 "home-feed-for-you-because-you-read-subtitle" = "Tarixçənizdəki son məqaləyə əsaslanan təkliflər";
 "home-feed-for-you-because-you-read-title" = "Oxuduğunuz üçün";
 "home-feed-for-you-continue-reading-subtitle" = "Bitirmədiyiniz məqalələrə qayıdın";
+"home-feed-for-you-games-title" = "Oyunlar";
 "home-feed-for-you-settings-header" = "Modulu söndürmək onu \"Sizin üçün\" lentinizdən gizlədir. Onu istənilən vaxt burada yenidən aktivləşdirə bilərsiniz.";
 "home-feed-for-you-settings-title" = "Modullar";
 "home-feed-interests-deselect-all" = "Bütün seçimləri ləğv et";
@@ -892,6 +893,7 @@
 "languages-wikipedia" = "Vikipediya dilləri";
 "learn-about-editing" = "Redaktə etmək barədə məlumat əldə et";
 "learn-more-title" = "Daha ətraflı";
+"loading-accessibility-label" = "Yüklənir";
 "lockscreen-search-widget-description" = "Kilid ekranınızdan Vikipediyada axtarışa cəld giriş.";
 "logged-out-continue-without-logging-in-button-title" = "Daxil olmadan davam et";
 "logged-out-log-back-in-button-title" = "Hesabınıza yenidən daxil olun";
@@ -926,6 +928,8 @@
 "nearby-distance-label-miles" = "$1 metr";
 "new-explore-feed-preferences-customize-explore-feed" = "İcma lentini fərdiləşdirin";
 "new-explore-feed-preferences-customize-explore-feed-footer-text" = "Kart növünün gizlədilməsi bu kart növünün İcma lentində görünməsini dayandıracaq.";
+"new-for-you-modules-tip-message" = "\"Təsadüfi məqalə\", \"Oyunlar\" və \"Maraqlı yerlər\" Sizin üçün bölməsində mövcuddur.";
+"new-for-you-modules-tip-title" = "Yeni Ana Səhifə Lenti Modulları";
 "new-password-instructions" = "Siz müvəqqəti parol ilə daxil olmusunuz. Daxil olmağı başa çatdırmaq üçün burada yeni parol təyin edin.";
 "new-password-title" = "Parol təyin et";
 "new-tab" = "Yeni vərəqə";
