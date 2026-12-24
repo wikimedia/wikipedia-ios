@@ -220,6 +220,7 @@
 "choose-editor-visual-title" = "Visuell änneren";
 "clear-title-accessibility-label" = "Eidel maachen";
 "clearing-cache-error" = "Feeler beim eidel Maache vum Cache.";
+"clearing-cache-in-progress" = "De Cache gëtt eidel gemaach.";
 "close-all-tabs" = "All Tabs zoumaachen";
 "close-all-tabs-confirmation-subtitle-with-value" = "Wëllt Dir {{PLURAL:$1|$1 Tab|$1 Tabs}} zoumaachen? Dës Aktioun kann net réckgängeg gemaach ginn.";
 "close-all-tabs-confirmation-title-with-value" = "{{PLURAL:$1|$1 Tab|$1 Tabs}} zoumaachen?";
@@ -436,7 +437,7 @@
 "editor-edit-source" = "Quelltext änneren";
 "editor-exit-confirmation-body" = "Sidd Dir sécher, datt Dir den Ännerungsmodus verloosse wëllt, ouni virdrun ze verëffentlechen?";
 "editor-exit-confirmation-message" = "Sidd Dir sécher, datt Dir dës Ännerung verwerfe wëllt?";
-"editor-find-clear-button-accessibility" = "Sichen eidelmaachen";
+"editor-find-clear-button-accessibility" = "Sich eidel maachen";
 "editor-find-close-button-accessibility" = "Sichen zoumaachen";
 "editor-find-current-match-info-zero-results-accessibility" = "Et goufe keng Iwwereneestëmmunge fonnt";
 "editor-find-next-button-accessibility" = "Nächst Sichresultat";
@@ -471,6 +472,7 @@
 "editor-replace-type-single-accessibility" = "Eenzel Instanz ersetzen";
 "editor-title" = "Editeur";
 "editor-toolbar-find-accessibility" = "Op der Säit sichen";
+"editor-toolbar-show-more-accessibility" = "Méi Formatéierungsoptioune weisen";
 "editor-wikitext-textview-accessibility" = "Wikitext-Editeur";
 "edits-last-month" = "Ännerungen de leschte Mount";
 "edits-this-month" = "Ännerungen dëse Mount";
@@ -616,7 +618,7 @@
 "field-username-placeholder" = "Benotzernumm aginn";
 "field-username-title" = "Benotzernumm";
 "filter-options-all" = "All";
-"find-clear-button-accessibility" = "Sichen eidelmaachen";
+"find-clear-button-accessibility" = "Sich eidel maachen";
 "find-infolabel-number-matches" = "$1 / $2";
 "find-next-button-accessibility" = "Nächst Sichresultat";
 "find-previous-button-accessibility" = "Viregt Sichresultat";
@@ -763,7 +765,7 @@
 "image-rec-tooltip-1-body" = "Liest Iech den Artikel duerch fir d'Theema ze verstoen.";
 "image-rec-tooltip-2-body" = "Inspizéiert d'Bild an déi dozougehéiereg Informatiounen.";
 "image-rec-tooltip-2-title" = "Inspizéieren";
-"image-rec-tooltip-3-body" = "Entscheet, ob d'Bild dem Lieser dobäi hëlleft d'Theema besser ze verstoen.";
+"image-rec-tooltip-3-body" = "Entscheet, ob d'Bild dem Lieser derbäi hëlleft d'Theema besser ze verstoen.";
 "image-rec-tooltip-3-title" = "Entscheeden";
 "image-rec-view-article" = "Artikel weisen";
 "image-recs-no-title" = "Nee";
@@ -1181,7 +1183,7 @@
 "settings-clear-cache" = "Tëschegespäichert Date läschen";
 "settings-clear-cache-are-you-sure-message" = "D'Läsche vun tëschegespäicherten Donnéeën mécht ongeféier $1 Plaz fräi. Är gespäichert Säite ginn net geläscht.";
 "settings-clear-cache-are-you-sure-title" = "Tëschegespäichert Date läschen?";
-"settings-clear-cache-ok" = "Tëschespäicher eidelmaachen";
+"settings-clear-cache-ok" = "Cache eidel maachen";
 "settings-clear-donation-history" = "Donhistorique läschen";
 "settings-community-feed-title" = "Communautéit";
 "settings-donate" = "Spenden";

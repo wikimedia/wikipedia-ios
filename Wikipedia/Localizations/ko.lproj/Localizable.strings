@@ -63,6 +63,7 @@
 "about-translators-details" = "$1의 자원봉사자가 번역했습니다";
 "about-wikimedia-foundation" = "위키미디어 재단";
 "about-wikipedia" = "위키백과";
+"about-year-in-review-illustrations-attribution" = "Sharon Park가 위키미디어 재단을 위해 제작한 연말 결산 일러스트";
 "account-creation-captcha-cannot-see-image" = "사진이 보이지 않습니까? $1";
 "account-creation-captcha-obtaining" = "새로운 캡차를 얻는 중입니다...";
 "account-creation-captcha-request-account" = "계정 요청.";
@@ -177,6 +178,11 @@
 "activity-tab-very-satisfied" = "매우 만족";
 "activity-tab-very-unsatisfied" = "매우 불만족";
 "activity-tab-week-graph-label" = "주";
+"activity-tab-year-in-review-cta" = "시작하기";
+"activity-tab-year-in-review-data-rich-subtitle" = "위키백과에서 나의 한 해를 다시 돌아보세요.";
+"activity-tab-year-in-review-data-rich-title" = "연말 결산이 도착했습니다";
+"activity-tab-year-in-review-low-data-subtitle" = "위키백과에서 올해를 다시 만나보세요.";
+"activity-tab-year-in-review-low-data-title" = "올해의 결산이 도착했어요";
 "activity-tab-your-impact" = "당신의 영향력";
 "add-articles-to-reading-list" = "{{PLURAL:$1|문서 $1개}}를 읽기 목록에 추가";
 "advanced-settings-title" = "고급 설정";
@@ -248,6 +254,7 @@
 "article-view-controller-editing-temp-account-created-title" = "임시 계정이 생성되었습니다";
 "back-button-accessibility-label" = "뒤로 가기";
 "back-button-popover-title" = "뒤로 돌아가려면 탭하세요";
+"beta-badge-label" = "베타";
 "button-go-back" = "돌아가기";
 "button-next" = "다음";
 "button-ok" = "확인";
@@ -262,6 +269,13 @@
 "cc-zero" = "크리에이티브 커먼즈 CC0";
 "chinese-variants-alert-body" = "이제 위키백과 앱에서 아래에 표기한 여러 종류의 중국어를 주 언어나 보조 언어로 설정할 수 있으며, 이를 통해 선호하는 중국어로 문서의 열람, 검색, 편집 작업을 쉽게 할 수 있습니다.\n\n简体 중국어 간체 (zh-hans)\n香港繁體 홍콩 번체 (zh-hk)\n澳門繁體 마카오 번체 (zh-mo)\n大马简体 말레이시아 간체 (zh-my)\n新加坡简体 싱가포르 간체 (zh-sg)\n臺灣正體 대만 정체 (zh-tw)";
 "chinese-variants-alert-title" = "중국어 변이형 지원 업데이트";
+"choose-editor-dont-show-again" = "다시 표시하지 않기. 이 기본 설정은 나중에 설정에서 변경할 수 있습니다.";
+"choose-editor-dont-show-hint" = "두 번 탭하여 이 선택을 기억하고 다음 편집부터 이 화면을 건너뜁니다.";
+"choose-editor-source-subtitle" = "마크업을 사용하여 변경하세요. 앱 내에서 유지됩니다.";
+"choose-editor-source-title" = "소스 편집";
+"choose-editor-title" = "편집 방법 선택";
+"choose-editor-visual-subtitle" = "현재 보고 있는 페이지에서 직접 변경하세요. 브라우저에서 열립니다.";
+"choose-editor-visual-title" = "시각 편집";
 "clear-title-accessibility-label" = "지우기";
 "clearing-cache-complete" = "캐시 지우기가 완료되었습니다.";
 "clearing-cache-error" = "캐시를 지우는 동안 오류가 발생했습니다.";
@@ -272,6 +286,8 @@
 "close-button-accessibility-label" = "닫기";
 "close-tabs" = "탭 닫기";
 "closed-all-tabs-confirmation-with-value" = "{{PLURAL:$1|탭 $1개}}가 닫혔습니다.";
+"community-detail-back-button-title" = "커뮤니티 피드로 돌아가기";
+"community-feed-preferences-global-card-footer-text" = "이 카드는 특정 언어에 한정되지 않습니다. 이 카드를 끄면 커뮤니티 피드에서 삭제됩니다.";
 "compass-direction" = "$1시에";
 "confirm-donation-history-deletion-subtitle" = "이 장치를 통해 이루어진 기부에만 적용됩니다.";
 "confirm-donation-history-deletion-title" = "삭제 확인";
@@ -1430,7 +1446,7 @@
 "watchlist-added-toast-six-months" = "6개월간 주시문서 목록에 추가되었습니다.";
 "watchlist-added-toast-three-months" = "3개월간 주시문서 목록에 추가되었습니다.";
 "watchlist-added-toast-view-watchlist" = "주시문서 목록 보기";
-"watchlist-byte-change" = "({{PLURAL:$1|$1 바이트}})";
+"watchlist-byte-change" = "{{PLURAL:$1|$1 바이트}}";
 "watchlist-change-expiry-option-one-month" = "1개월";
 "watchlist-change-expiry-option-one-week" = "1주";
 "watchlist-change-expiry-option-one-year" = "1년";
