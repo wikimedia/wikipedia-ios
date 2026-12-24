@@ -60,8 +60,7 @@ struct WMFForYouPlacesPromptView: View {
         .forYouContentBelowHeader(headerBottom: headerBottom, alignment: .leading)
         .background(Color(uiColor: WMFColor.green800))
         .forYouPageEdge()
-        // The content moves to stay below the header and would otherwise draw over the
-        // neighbouring page.
+        // Content taller than the page would otherwise draw over the neighbouring page.
         .clipped()
         .ignoresSafeArea()
         .onAppear {

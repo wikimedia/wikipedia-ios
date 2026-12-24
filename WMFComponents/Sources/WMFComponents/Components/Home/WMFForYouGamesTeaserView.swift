@@ -47,8 +47,8 @@ struct WMFForYouGamesTeaserView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            // The content is laid out for a settled page, and `forYouContentBelowHeader` keeps it
-            // clear of the header bar while the page scrolls, so the event cards keep their size.
+            // The content is laid out for a settled page and moves with it, so the event cards
+            // keep their size while the page scrolls.
             let restingTopInset = WMFForYouCardMetrics.restingContentTopInset(headerBottom: headerBottom)
             // On an iPad in landscape the cards leave space below them, down to the bottom of the
             // screen (the iPad tab bar is at the top): the button sits in the middle of that space.
@@ -78,8 +78,7 @@ struct WMFForYouGamesTeaserView: View {
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .forYouPageEdge()
-            // The content moves to stay below the header and would otherwise draw over the
-            // neighbouring page.
+            // Content taller than the page would otherwise draw over the neighbouring page.
             .clipped()
             .ignoresSafeArea()
             .environment(\.layoutDirection, viewModel.project.isRTL ? .rightToLeft : .leftToRight)
