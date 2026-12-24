@@ -68,47 +68,51 @@ struct WMFCommunityFeedView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    // The anchor sits above the top padding, so a scroll to the top lands where the
-                    // feed first opens.
-                    Color.clear
-                        .frame(height: 0)
-                        .id(Self.topAnchorID)
-                    LazyVStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.moduleSpacing) {
-                        if let todayErrorTitle {
-                            todayErrorNote(todayErrorTitle)
-                        }
-                        disclaimer
-                        ForEach(pages) { page in
-                            // A day whose modules are all off, hidden or missing would be a bare date.
-                            let modules = page.visibleModules(visibility: moduleVisibility, hiddenCardKeys: hiddenCardKeys)
-                            if !modules.isEmpty {
-                                daySection(page, modules: modules, isLastDay: page.id == lastVisiblePage?.id)
+            // The feed takes its width from this reader. It follows a rotation and a Split View
+            // resize at once, where `containerRelativeFrame` kept the width from before the change.
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        // The anchor sits above the top padding, so a scroll to the top lands where the
+                        // feed first opens.
+                        Color.clear
+                            .frame(height: 0)
+                            .id(Self.topAnchorID)
+                        LazyVStack(alignment: .leading, spacing: WMFCommunityFeedMetrics.moduleSpacing) {
+                            if let todayErrorTitle {
+                                todayErrorNote(todayErrorTitle)
+                            }
+                            disclaimer
+                            ForEach(pages) { page in
+                                // A day whose modules are all off, hidden or missing would be a bare date.
+                                let modules = page.visibleModules(visibility: moduleVisibility, hiddenCardKeys: hiddenCardKeys)
+                                if !modules.isEmpty {
+                                    daySection(page, modules: modules, isLastDay: page.id == lastVisiblePage?.id)
+                                }
+                            }
+                            // The last day draws the footer right under its last module. It is drawn
+                            // here only when no day shows anything.
+                            if lastVisiblePage == nil {
+                                footer
                             }
                         }
-                        // The last day draws the footer right under its last module. It is drawn
-                        // here only when no day shows anything.
-                        if lastVisiblePage == nil {
-                            footer
-                        }
+                        .padding(.top, 8)
+                        .padding(.bottom, 24)
                     }
-                    .padding(.top, 8)
-                    .padding(.bottom, 24)
+                    // Without a fixed width, a child that reports a wider ideal size widens the whole
+                    // stack, and every module runs past the trailing edge of the screen.
+                    .frame(width: geometry.size.width)
                 }
-                // Without a fixed width, a child that reports a wider ideal size widens the whole
-                // stack, and every module runs past the trailing edge of the screen.
-                .containerRelativeFrame(.horizontal)
-            }
-            .accessibilityIdentifier(AccessibilityIdentifiers.Community.feed)
-            .contentMargins(.top, topContentInset, for: .scrollContent)
-            .contentMargins(.top, topContentInset, for: .scrollIndicators)
-            .refreshable {
-                await onRefresh()
-            }
-            .onChange(of: scrollToTopRequestID) { _, _ in
-                withAnimation {
-                    proxy.scrollTo(Self.topAnchorID, anchor: .top)
+                .accessibilityIdentifier(AccessibilityIdentifiers.Community.feed)
+                .contentMargins(.top, topContentInset, for: .scrollContent)
+                .contentMargins(.top, topContentInset, for: .scrollIndicators)
+                .refreshable {
+                    await onRefresh()
+                }
+                .onChange(of: scrollToTopRequestID) { _, _ in
+                    withAnimation {
+                        proxy.scrollTo(Self.topAnchorID, anchor: .top)
+                    }
                 }
             }
         }
