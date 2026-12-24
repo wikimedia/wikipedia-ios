@@ -270,6 +270,8 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
         let forceMaxArticleTabsTo5 = WMFFormItemSelectViewModel(title: "Force Max Article Tabs to 5", isSelected: WMFDeveloperSettingsDataController.shared.forceMaxArticleTabsTo5)
         let forceHcaptchaChallenge = WMFFormItemSelectViewModel(title: "Force hCaptcha Challenge", isSelected: WMFDeveloperSettingsDataController.shared.forceHCaptchaChallenge)
         let allowGestureZoomArticleWebview = WMFFormItemSelectViewModel(title: "Allow pinch to zoom when reading articles", isSelected: WMFDeveloperSettingsDataController.shared.allowGestureZoomArticleWebview)
+        let alsoZoomLeadImageWithArticleWebview = WMFFormItemSelectViewModel(title: "Zoom lead image along with article when pinching", isSelected: WMFDeveloperSettingsDataController.shared.alsoZoomLeadImageWithArticleWebview)
+
 
         formViewModel = WMFFormViewModel(sections: [
             WMFFormSectionSelectViewModel(items: [
@@ -278,7 +280,8 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
                 forceEmailAuth,
                 forceMaxArticleTabsTo5,
                 forceHcaptchaChallenge,
-                allowGestureZoomArticleWebview
+                allowGestureZoomArticleWebview,
+                alsoZoomLeadImageWithArticleWebview
             ], selectType: .multi)
         ])
 
@@ -304,6 +307,10 @@ struct WMFDeveloperSettingsExportFile: Identifiable {
 
         allowGestureZoomArticleWebview.$isSelected
             .sink { isSelected in WMFDeveloperSettingsDataController.shared.allowGestureZoomArticleWebview = isSelected }
+            .store(in: &subscribers)
+
+        alsoZoomLeadImageWithArticleWebview.$isSelected
+            .sink { isSelected in WMFDeveloperSettingsDataController.shared.alsoZoomLeadImageWithArticleWebview = isSelected }
             .store(in: &subscribers)
     }
 
