@@ -63,6 +63,11 @@ final class WMFBarButtonHostingViewTests: XCTestCase {
 
     func testHostingItemPrefersTheVerticalBarOnIPhoneDuo() throws {
         guard #available(iOS 27.1, *) else { throw XCTSkip("axisBehavior needs iOS 27.1") }
+        // Other iPhones ignore the value, even through the typed property, and always return 0.
+        let probe = UIBarButtonItem()
+        probe.setValue(2, forKey: "axisBehavior")
+        try XCTSkipUnless(probe.value(forKey: "axisBehavior") as? Int == 2, "Only iPhone Duo keeps axisBehavior")
+
         let item = UIBarButtonItem.hostingBarButtonItem(rootView: Text("Beta"))
         let optOut = UIBarButtonItem.hostingBarButtonItem(rootView: Text("Beta"), fitsVerticalBar: false)
 
