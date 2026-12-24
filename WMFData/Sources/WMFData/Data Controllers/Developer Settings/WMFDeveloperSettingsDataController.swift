@@ -29,9 +29,9 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         get { _featureConfig.value }
         set { _featureConfig.value = newValue }
     }
-    private let cacheDirectoryName = WMFSharedCacheDirectoryNames.developerSettings.rawValue
-
-    private let cacheFeatureConfigFileName = "AppsFeatureConfig"
+    
+    static let cacheDirectoryName = WMFSharedCacheDirectoryNames.developerSettings.rawValue
+    static let cacheFeatureConfigFileName = "AppsFeatureConfig"
 
     /// A nil user defaults store reads the environment's store at call time.
     public init(
@@ -471,6 +471,14 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         set { saveFlag(.developerSettingsForceComicEntryPointIndicator, newValue) }
     }
 
+    /// Temporary (T449533): uses the bundled comic JSON instead of `iosv1.wikiComics` from the remote
+    /// feature config, until the remote config has the final data. Has no effect while `enableComic`
+    /// is off. With `enableComic` on and this off, only the remote config is used.
+    public var useLocalComicConfig: Bool {
+        get { loadFlag(.developerSettingsUseLocalComicConfig) }
+        set { saveFlag(.developerSettingsUseLocalComicConfig, newValue) }
+    }
+
     // MARK: - Year in Review end screen cards
 
     /// Debugging convenience: overrides the persisted Year in Review end screen cards bucket at read
@@ -530,7 +538,7 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
         if let featureConfig {
             return featureConfig
         }
-        let cachedFeatureConfig: WMFFeatureConfigResponse? = try? sharedCacheStore?.load(key: cacheDirectoryName, cacheFeatureConfigFileName)
+        let cachedFeatureConfig: WMFFeatureConfigResponse? = try? sharedCacheStore?.load(key: Self.cacheDirectoryName, Self.cacheFeatureConfigFileName)
         self.featureConfig = cachedFeatureConfig
         return cachedFeatureConfig
     }
@@ -546,14 +554,15 @@ public protocol WMFDeveloperSettingsDataControlling: AnyObject {
             return
         }
         let featureConfigRequest = WMFBasicServiceRequest(url: featureConfigURL, method: .GET, acceptType: .json)
-        service.performDecodableGET(request: featureConfigRequest) { [weak self] (result: Result<WMFFeatureConfigResponse, Error>) in
+        service.performDecodableGETWithResponse(request: featureConfigRequest) { [weak self] (result: Result<WMFServiceResponse<WMFFeatureConfigResponse>, Error>) in
             guard let self else { return }
             switch result {
-            case .success(let response):
-                self.featureConfig = response
+            case .success(let serviceResponse):
+                self.featureConfig = serviceResponse.value
                 self.featureConfig?.cachedDate = Date()
+                self.featureConfig?.serverDate = serviceResponse.header("Date").flatMap { DateFormatter.httpHeaderDateFormatter.date(from: $0) }
                 do {
-                    try self.sharedCacheStore?.save(key: self.cacheDirectoryName, self.cacheFeatureConfigFileName, value: featureConfig)
+                    try self.sharedCacheStore?.save(key: Self.cacheDirectoryName, Self.cacheFeatureConfigFileName, value: featureConfig)
                 } catch {
                     print(error)
                 }

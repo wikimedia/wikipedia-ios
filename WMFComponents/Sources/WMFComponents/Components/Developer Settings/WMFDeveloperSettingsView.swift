@@ -35,6 +35,9 @@ struct WMFDeveloperSettingsView: View {
                 captionedRow(caption: "Shows the dot on the Comic row. The dot has no other trigger until the episode manifest exists (T448982).") {
                     Toggle("Show Comic Entry Point Indicator", isOn: $viewModel.forceComicEntryPointIndicator)
                 }
+                captionedRow(caption: "Uses the bundled comic JSON instead of the remote config, until the remote config has the final comic data (T449533). With this off, Enable Comic only uses the remote config.") {
+                    Toggle("Use Local Comic Config", isOn: $viewModel.useLocalComicConfig)
+                }
                 .disabled(!viewModel.enableComic)
             } header: {
                 sectionHeader("Comic")
@@ -405,17 +408,6 @@ struct WMFDeveloperSettingsView: View {
                         .listRowBackground(rowBackground)
                 }
             }
-            
-            Section {
-                Button {
-                    viewModel.presentImageViewerDemo?()
-                } label: {
-                    Text("Present image viewer demo")
-                        .font(Font(WMFFont.for(.callout)))
-                        .foregroundStyle(Color(theme.link))
-                }
-            }
-            .listRowBackground(rowBackground)
         }
         .listStyle(InsetGroupedListStyle())
         .alert(

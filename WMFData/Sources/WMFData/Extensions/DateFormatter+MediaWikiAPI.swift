@@ -9,6 +9,15 @@ extension DateFormatter {
         return formatter
     }()
     
+    /// The format of the HTTP `Date` response header, for example `Wed, 21 Oct 2026 07:28:00 GMT`.
+    static let httpHeaderDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+        return formatter
+    }()
+    
     static let metricsAPIDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
