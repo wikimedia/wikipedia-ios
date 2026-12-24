@@ -16,6 +16,10 @@ public actor WMFActivityTabDataController {
         return try WMFPageViewsDataController(coreDataStore: injectedCoreDataStore ?? WMFDataEnvironment.current.coreDataStore)
     }
 
+    private func categoriesDataController() throws -> WMFCategoriesDataController {
+        return try WMFCategoriesDataController(coreDataStore: injectedCoreDataStore ?? WMFDataEnvironment.current.coreDataStore)
+    }
+
     public func setHistoryDataController(_ controller: WMFHistoryDataController) {
         self.historyDataController = controller
     }
@@ -238,7 +242,6 @@ public actor WMFActivityTabDataController {
         let categories = try await fetchTopCategories(startDate: startOfMonth, endDate: endDate)
 
         let topThreeCategories = categories
-            .sorted { $0.count > $1.count }
             .prefix(3)
             .map { $0.replacingOccurrences(of: "_", with: " ") }
 
@@ -246,11 +249,14 @@ public actor WMFActivityTabDataController {
     }
 
     public func fetchTopCategories(startDate: Date, endDate: Date) async throws -> [String] {
-        let categoryCounts = try await WMFCategoriesDataController()
+        let categoryCounts = try await categoriesDataController()
             .fetchCategoryCounts(startDate: startDate, endDate: endDate)
 
         return categoryCounts
-            .sorted { $0.value > $1.value }
+            .sorted {
+                if $0.value != $1.value { return $0.value > $1.value }
+                return $0.key.categoryName < $1.key.categoryName
+            }
             .map { $0.key.categoryName }
     }
 
