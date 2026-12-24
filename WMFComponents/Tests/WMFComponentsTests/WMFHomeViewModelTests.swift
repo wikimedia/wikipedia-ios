@@ -1336,7 +1336,9 @@ final class WMFHomeViewModelTests: XCTestCase {
             feedDataController: WMFMockFeedDataController(response: emptyFeed),
             basicService: WMFMockBasicService(jsonResourceName: "random-articles-get"),
             userDefaultsStore: WMFMockKeyValueStore(),
-            relatedPagesDataController: WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-get"))
+            relatedPagesDataController: WMFRelatedPagesDataController(basicService: WMFMockBasicService(jsonResourceName: "related-pages-get")),
+            // The shared controller keeps the store of the first test that uses it, which is deleted after that test.
+            savedArticlesDataController: WMFSavedArticlesDataController()
         )
         controller.setInterestTopics([.biology])
         return controller
@@ -1432,6 +1434,9 @@ final class WMFHomeViewModelTests: XCTestCase {
         vm.logForYouLatency = logged
         vm.selectedTab = .forYou
         vm.isOnScreen = true
+        // A view model can outlive its test for a moment. On screen, it would answer the interests
+        // change of the next test and store a feed in the cache of that test.
+        addTeardownBlock { @MainActor in vm.isOnScreen = false }
         vm.loadForYouFeedIfNeeded()
         let loaded = await waitUntil { vm.forYouViewModel != nil }
         XCTAssertTrue(loaded)
