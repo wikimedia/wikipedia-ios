@@ -986,6 +986,12 @@
 		7A4401940000000000000015 /* SavedInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4401940000000000000014 /* SavedInstrumentation.swift */; };
 		7A4401940000000000000016 /* SavedInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4401940000000000000014 /* SavedInstrumentation.swift */; };
 		7A4401940000000000000017 /* SavedInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4401940000000000000014 /* SavedInstrumentation.swift */; };
+		7C0A1C448988000000000A1 /* ComicCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0A1C448988000000000A0 /* ComicCoordinator.swift */; };
+		7C0A1C448988000000000B1 /* ComicInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0A1C448988000000000B0 /* ComicInstrumentation.swift */; };
+		7C0A1C448988000000000A2 /* ComicCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0A1C448988000000000A0 /* ComicCoordinator.swift */; };
+		7C0A1C448988000000000B2 /* ComicInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0A1C448988000000000B0 /* ComicInstrumentation.swift */; };
+		7C0A1C448988000000000A3 /* ComicCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0A1C448988000000000A0 /* ComicCoordinator.swift */; };
+		7C0A1C448988000000000B3 /* ComicInstrumentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C0A1C448988000000000B0 /* ComicInstrumentation.swift */; };
 		7A4401940000000000000019 /* DiscoverInstrumentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4401940000000000000018 /* DiscoverInstrumentationTests.swift */; };
 		7A440194000000000000001B /* SavedInstrumentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A440194000000000000001A /* SavedInstrumentationTests.swift */; };
 		7A44019526090000005CE022 /* AnalyticsInspectorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A44019526090000005CE021 /* AnalyticsInspectorController.swift */; };
@@ -3412,6 +3418,8 @@
 		7A440194000000000000000E /* DiscoverSettingsCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverSettingsCoordinatorTests.swift; sourceTree = "<group>"; };
 		7A4401940000000000000010 /* DiscoverInstrumentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverInstrumentation.swift; sourceTree = "<group>"; };
 		7A4401940000000000000014 /* SavedInstrumentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedInstrumentation.swift; sourceTree = "<group>"; };
+		7C0A1C448988000000000A0 /* ComicCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComicCoordinator.swift; sourceTree = "<group>"; };
+		7C0A1C448988000000000B0 /* ComicInstrumentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComicInstrumentation.swift; sourceTree = "<group>"; };
 		7A4401940000000000000018 /* DiscoverInstrumentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverInstrumentationTests.swift; sourceTree = "<group>"; };
 		7A440194000000000000001A /* SavedInstrumentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedInstrumentationTests.swift; sourceTree = "<group>"; };
 		7A44019526090000005CE021 /* AnalyticsInspectorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsInspectorController.swift; sourceTree = "<group>"; };
@@ -6265,6 +6273,8 @@
 				E81A4F2126083000005CE031 /* SearchInstrumentation+Interleaved.swift */,
 				7A44019526090000005CE021 /* AnalyticsInspectorController.swift */,
 				7A4401940000000000000010 /* DiscoverInstrumentation.swift */,
+				7C0A1C448988000000000A0 /* ComicCoordinator.swift */,
+				7C0A1C448988000000000B0 /* ComicInstrumentation.swift */,
 				7A4401940000000000000014 /* SavedInstrumentation.swift */,
 				E81A4D1126081900005CE011 /* SearchSettingsCoordinator.swift */,
 				E81A4E0126081900005CF001 /* SemanticSearchInfoCoordinator.swift */,
@@ -9679,6 +9689,8 @@
 				E81A4F2426083000005CE034 /* SearchInstrumentation+Interleaved.swift in Sources */,
 				7A44019526090000005CE024 /* AnalyticsInspectorController.swift in Sources */,
 				7A4401940000000000000011 /* DiscoverInstrumentation.swift in Sources */,
+				7C0A1C448988000000000A1 /* ComicCoordinator.swift in Sources */,
+				7C0A1C448988000000000B1 /* ComicInstrumentation.swift in Sources */,
 				7A4401940000000000000015 /* SavedInstrumentation.swift in Sources */,
 				E81A4D1426081900005CE014 /* SearchSettingsCoordinator.swift in Sources */,
 				E81A4E0426081900005CF004 /* SemanticSearchInfoCoordinator.swift in Sources */,
@@ -10480,6 +10492,8 @@
 				E81A4F2326083000005CE033 /* SearchInstrumentation+Interleaved.swift in Sources */,
 				7A44019526090000005CE023 /* AnalyticsInspectorController.swift in Sources */,
 				7A4401940000000000000012 /* DiscoverInstrumentation.swift in Sources */,
+				7C0A1C448988000000000A2 /* ComicCoordinator.swift in Sources */,
+				7C0A1C448988000000000B2 /* ComicInstrumentation.swift in Sources */,
 				7A4401940000000000000016 /* SavedInstrumentation.swift in Sources */,
 				E81A4D1326081900005CE013 /* SearchSettingsCoordinator.swift in Sources */,
 				E81A4E0326081900005CF003 /* SemanticSearchInfoCoordinator.swift in Sources */,
@@ -11036,6 +11050,8 @@
 				E81A4F2226083000005CE032 /* SearchInstrumentation+Interleaved.swift in Sources */,
 				7A44019526090000005CE022 /* AnalyticsInspectorController.swift in Sources */,
 				7A4401940000000000000013 /* DiscoverInstrumentation.swift in Sources */,
+				7C0A1C448988000000000A3 /* ComicCoordinator.swift in Sources */,
+				7C0A1C448988000000000B3 /* ComicInstrumentation.swift in Sources */,
 				7A4401940000000000000017 /* SavedInstrumentation.swift in Sources */,
 				E81A4D1226081900005CE012 /* SearchSettingsCoordinator.swift in Sources */,
 				E81A4E0226081900005CF002 /* SemanticSearchInfoCoordinator.swift in Sources */,
