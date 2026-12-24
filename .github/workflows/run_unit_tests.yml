@@ -16,7 +16,7 @@ on:
 
 env:
   XCODE_VERSION: "27.1"
-  IOS_VERSION: "27.0"
+  IOS_VERSION: "27.2"
   SIMULATOR_NAME: "iPhone 17"
   # Xcode's compilation cache (Xcode 26+). It stores compiler outputs keyed by the
   # content of their inputs, so unlike a DerivedData cache it still hits after
@@ -123,6 +123,8 @@ jobs:
 
       - name: Test Wikipedia
         id: wikipedia-tests
+        # A stalled simulator can otherwise hold the runner until the 6-hour job limit.
+        timeout-minutes: 45
         if: ${{ !cancelled() && steps.wikipedia-build.outcome == 'success' }}
         uses: ./.github/actions/unit-test-scheme
         with:
@@ -134,6 +136,7 @@ jobs:
 
       - name: Test WMFComponents
         id: wmfcomponents-tests
+        timeout-minutes: 20
         if: ${{ !cancelled() && steps.wmfcomponents-build.outcome == 'success' }}
         uses: ./.github/actions/unit-test-scheme
         with:
@@ -150,6 +153,7 @@ jobs:
 
       - name: Test WMFData
         id: wmfdata-tests
+        timeout-minutes: 20
         if: ${{ !cancelled() && steps.wmfdata-lint.outcome == 'success' && steps.wmfdata-build.outcome == 'success' }}
         uses: ./.github/actions/unit-test-scheme
         with:
