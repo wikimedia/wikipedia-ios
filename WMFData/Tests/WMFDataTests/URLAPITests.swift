@@ -37,4 +37,25 @@ struct URLAPITests {
         let url = try #require(URL.mediaWikiRestAPIURL(project: project, additionalPathComponents: ["growthexperiments", "v0", "user-impact", "#123"]))
         #expect(url.absoluteString == "https://en.wikipedia.org/w/rest.php/growthexperiments/v0/user-impact/%23123")
     }
+
+    // MARK: - URL.wikimediaRestAPIURL
+
+    @Test(arguments: [("yue", "zh-yue"), ("be-x-old", "be-tarask"), ("mo", "ro"), ("zh-yue", "zh-yue"), ("en", "en")])
+    func wikimediaRestAPIURLUsesCurrentHostForLegacyLanguageCode(languageCode: String, expectedLanguageCode: String) throws {
+        let project = WMFProject.wikipedia(WMFLanguage(languageCode: languageCode, languageVariantCode: nil))
+        let url = try #require(URL.wikimediaRestAPIURL(project: project, additionalPathComponents: ["page", "summary", "Test"]))
+        #expect(url.absoluteString == "https://\(expectedLanguageCode).wikipedia.org/api/rest_v1/page/summary/Test")
+    }
+
+    @Test func wikimediaRestAPIURLKeepsHostOfOtherProjects() throws {
+        let url = try #require(URL.wikimediaRestAPIURL(project: .commons, additionalPathComponents: ["page", "summary", "Test"]))
+        #expect(url.absoluteString == "https://commons.wikimedia.org/api/rest_v1/page/summary/Test")
+    }
+
+    // MARK: - WMFLanguage.currentWikipediaHost
+
+    @Test func currentWikipediaHostKeepsHostOutsideWikipedia() {
+        #expect(WMFLanguage.currentWikipediaHost(for: "yue.wiktionary.org") == "yue.wiktionary.org")
+        #expect(WMFLanguage.currentWikipediaHost(for: "wikimedia.org") == "wikimedia.org")
+    }
 }

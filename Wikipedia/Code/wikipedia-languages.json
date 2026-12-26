@@ -176,11 +176,6 @@
     "localName" : "Belarusian (Taraškievica orthography)"
   },
   {
-    "languageCode" : "be-x-old",
-    "languageName" : "беларуская (тарашкевіца)",
-    "localName" : "Belarusian (Taraškievica orthography)"
-  },
-  {
     "languageCode" : "bew",
     "languageName" : "Betawi",
     "localName" : "Betawi"
@@ -1036,11 +1031,6 @@
     "localName" : "Mon"
   },
   {
-    "languageCode" : "mo",
-    "languageName" : "молдовеняскэ",
-    "localName" : "Moldovan"
-  },
-  {
     "languageCode" : "mos",
     "languageName" : "moore",
     "localName" : "Mossi"
@@ -1747,11 +1737,6 @@
     "localName" : "Yoruba"
   },
   {
-    "languageCode" : "yue",
-    "languageName" : "粵語",
-    "localName" : "Cantonese"
-  },
-  {
     "languageCode" : "za",
     "languageName" : "Vahcuengh",
     "localName" : "Zhuang"
@@ -1782,6 +1767,7 @@
     "localName" : "Minnan"
   },
   {
+    "altISOCode" : "yue",
     "languageCode" : "zh-yue",
     "languageName" : "粵語",
     "localName" : "Cantonese"

@@ -73,6 +73,10 @@ static NSString *const WMFPreviousLanguagesKey = @"WMFPreviousSelectedLanguagesK
     return [MWKLanguageLinkController allLanguages];
 }
 
+- (NSArray<MWKLanguageLink *> *)closedLanguages {
+    return WikipediaLookup.closedLanguageLinks;
+}
+
 - (nullable NSString *)preferredLanguageVariantCodeForLanguageCode:(nullable NSString *)languageCode {
     if (!languageCode) {
         return nil;
@@ -122,9 +126,12 @@ static NSString *const WMFPreviousLanguagesKey = @"WMFPreviousSelectedLanguagesK
     // even though the array contents change only when user updates preferred language settings
     if (!self.cachedPreferredLanguages) {
         NSArray *preferredLanguageCodes = [self readPreferredLanguageCodes];
+        // A user who saved the language of a closed Wikipedia keeps it. The languages of the device do not add a closed Wikipedia.
+        BOOL hasSavedLanguageCodes = [self readSavedPreferredLanguageCodes].count > 0;
+        NSArray<MWKLanguageLink *> *availableLanguages = hasSavedLanguageCodes ? [self.allLanguages arrayByAddingObjectsFromArray:self.closedLanguages] : self.allLanguages;
         self.cachedPreferredLanguages = [preferredLanguageCodes wmf_mapAndRejectNil:^id(NSString *isoLanguageCode) {
             NSString *contentLanguageCode = [MWKLanguageLinkController languageCodeForISOLanguageCode:isoLanguageCode];
-            return [self.allLanguages wmf_match:^BOOL(MWKLanguageLink *languageLink) {
+            return [availableLanguages wmf_match:^BOOL(MWKLanguageLink *languageLink) {
                 return [languageLink.contentLanguageCode isEqualToString:contentLanguageCode];
             }];
         }];
