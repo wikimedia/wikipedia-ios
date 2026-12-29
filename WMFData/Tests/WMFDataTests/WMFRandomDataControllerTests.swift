@@ -83,4 +83,19 @@ struct WMFRandomDataControllerTests {
             _ = try await controller.fetchRandomArticles(project: .commons)
         }
     }
+
+    // MARK: - Variant titles
+
+    /// Topic articles come from this model. Its `varianttitles` must keep every variant, not only "en".
+    @Test
+    func aRandomArticleShowsTheTitleOfTheAppVariant() throws {
+        let json = #"{"pageid":611,"title":"计算机硬件","displaytitle":"计算机硬件","varianttitles":{"zh":"计算机硬件","zh-hans":"计算机硬件","zh-hant":"計算機硬件","zh-tw":"計算機硬體"}}"#
+        let article = try JSONDecoder().decode(WMFRandomArticle.self, from: Data(json.utf8))
+
+        #expect(article.title == "计算机硬件")
+        #expect(article.variantDisplayTitle(languageVariantCode: "zh-Hant-TW") == "計算機硬體")
+        #expect(article.variantDisplayTitle(languageVariantCode: "zh-Hant") == "計算機硬件")
+        #expect(article.variantDisplayTitle(languageVariantCode: "zh-Hant-HK") == "计算机硬件", "Without a title for the variant, the display title is shown")
+        #expect(article.variantDisplayTitle(languageVariantCode: nil) == "计算机硬件")
+    }
 }

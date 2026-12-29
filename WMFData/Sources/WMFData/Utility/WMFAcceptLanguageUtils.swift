@@ -12,6 +12,26 @@ public struct WMFAcceptLanguageUtils {
         "zh-Hant-TW": "zh-tw"
     ]
 
+    /// Legacy MediaWiki codes for the Serbian variants, as in the app's wikipedia-language-variants.json
+    private static let legacySerbianVariantCodes: [String: String] = [
+        "sr-Cyrl": "sr-ec",
+        "sr-Latn": "sr-el"
+    ]
+
+    /// For example "zh-tw" for "zh-Hant-TW". The API keys `varianttitles` by these codes.
+    public static func mediaWikiLanguageVariantCode(forLanguageVariantCode languageVariantCode: String) -> String {
+        legacyChineseRegionalVariantCodes[languageVariantCode]
+            ?? legacySerbianVariantCodes[languageVariantCode]
+            ?? languageVariantCode.lowercased()
+    }
+
+    public static func variantTitle(in variantTitles: [String: String]?, languageVariantCode: String?) -> String? {
+        guard let variantTitles, let languageVariantCode else { return nil }
+        let title = variantTitles[languageVariantCode]
+            ?? variantTitles[mediaWikiLanguageVariantCode(forLanguageVariantCode: languageVariantCode)]
+        return title?.isEmpty == false ? title : nil
+    }
+
     /// mobile-html, feed/featured and the page summary drop the region from BCP 47 codes (zh-Hant-TW is served as zh-hant), so regional
     /// Chinese variants send the legacy code first, e.g. "zh-tw,zh-Hant-TW;q=0.9", like the Android app (T359822). Others send the BCP 47 code only.
     public static func acceptLanguageHeaderValue(forLanguageVariantCode languageVariantCode: String) -> String {

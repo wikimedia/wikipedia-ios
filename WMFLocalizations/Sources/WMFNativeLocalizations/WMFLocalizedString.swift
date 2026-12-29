@@ -34,6 +34,7 @@ public extension Bundle {
     /// The values map to existing `.lproj` folders.
     private static let variantContentCodeToLocalizationBundleMapping: [String: String] = [
         // Chinese variants
+        "zh-cn": "zh-hans",
         "zh-hk": "zh-hant",
         "zh-mo": "zh-hant",
         "zh-my": "zh-hans",
@@ -41,8 +42,8 @@ public extension Bundle {
         "zh-tw": "zh-hant",
         
         // Serbian variants
-        // no-op - both variants are natively available iOS localizations
-        
+        "sr-el": "sr-latn",
+
         // Kurdish variants
         "ku-arab": "ckb",
         
@@ -50,7 +51,8 @@ public extension Bundle {
         "tg-latn": "tg",
         
         // Uzbek variants
-        "uz-cyrl": "uz"
+        "uz-cyrl": "uz",
+        "uz-latn": "uz"
     ]
     
     /// The base localization bundle.

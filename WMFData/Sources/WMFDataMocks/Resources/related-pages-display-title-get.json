@@ -38,7 +38,8 @@
         "varianttitles": {
           "zh": "软件",
           "zh-hans": "软件",
-          "zh-hant": "軟體"
+          "zh-hant": "軟體",
+          "zh-tw": "軟體"
         },
         "extract": "软件是一系列按照特定顺序组织的计算机数据和指令的集合。"
       },
