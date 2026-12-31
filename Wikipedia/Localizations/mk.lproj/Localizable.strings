@@ -1014,6 +1014,8 @@
 "nearby-distance-label-miles" = "$1 милји";
 "new-explore-feed-preferences-customize-explore-feed" = "Прилагоди го тековникот „Заедница“";
 "new-explore-feed-preferences-customize-explore-feed-footer-text" = "Ако скриете вид картичка ќе направите истиот да не се појавува во тековникот „Заедница“.";
+"new-for-you-modules-tip-message" = "„Случајна статија“, „Игри“ и „Места од интерес“ се достапни во „За вас“.";
+"new-for-you-modules-tip-title" = "Нови модули за тековници на Почетна";
 "new-password-instructions" = "Се најавивте со привремена лозинка. За да ја довршите најавата, ќе мора тука да зададете нова лозинка.";
 "new-password-title" = "Ставете лозинка";
 "new-tab" = "Ново јазиче";

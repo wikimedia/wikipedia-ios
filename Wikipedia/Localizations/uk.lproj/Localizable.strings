@@ -10,6 +10,7 @@
 // Author: Green Zero
 // Author: Gzhegozh
 // Author: Ice bulldog
+// Author: IxI JOKER IxI
 // Author: JoeWalshWMF
 // Author: JorgeElias2302
 // Author: Macofe
@@ -783,8 +784,12 @@
 "for-you-error-title" = "Немає з'єднання з інтернетом";
 "for-you-header-because-you-read" = "Оскільки Ви читали: $1";
 "for-you-header-interest" = "Тому що у вас є інтерес: $1";
+"for-you-header-places-of-interest-distance" = "$1 • На основі вашого місцезнаходження в «Місцях»";
 "for-you-header-saved-article" = "З вашого списку читання";
 "for-you-menu-customize-interests" = "Налаштувати інтереси";
+"for-you-places-prompt-button" = "Перейти до «Місць»";
+"for-you-places-prompt-subtitle" = "Статті з’являтимуться на основі останнього переглянутого вами місця. Перейдіть на вкладку «Місця» та виберіть розташування.";
+"for-you-places-prompt-title" = "Історії з місць, які ви любите";
 "for-you-refreshing-accessibility-label" = "Завантаження нового вмісту";
 "forgot-password-button-title" = "Скинути";
 "forgot-password-email-sent" = "Електронний лист з інструкціями щодо скидання пароля надіслано";
@@ -829,6 +834,10 @@
 "home-feed-for-you-because-you-read-subtitle" = "Пропозиції на основі недавньої статті з вашої історії";
 "home-feed-for-you-because-you-read-title" = "Оскільки ви читали";
 "home-feed-for-you-continue-reading-subtitle" = "Поверніться до статей, які ви не дочитали до кінця";
+"home-feed-for-you-games-subtitle" = "Огляд сьогоднішньої гри";
+"home-feed-for-you-games-title" = "Ігри";
+"home-feed-for-you-places-of-interest-subtitle" = "На основі вашого місцезнаходження в «Місцях»";
+"home-feed-for-you-places-of-interest-title" = "Цікаві місця";
 "home-feed-for-you-random-subtitle" = "Нова випадкова стаття щодня";
 "home-feed-for-you-settings-header" = "Вимкнення модуля приховує його у вашій стрічці «Для вас». Ви можете будь-коли знову ввімкнути його тут.";
 "home-feed-for-you-settings-title" = "Модулі";
@@ -867,6 +876,8 @@
 "home-feed-whats-driving-settings-title" = "Що впливає на вашу стрічку";
 "home-feed-whats-driving-your-interests-subtitle" = "Редагуйте теми ваших зацікавлень";
 "home-feed-whats-driving-your-interests-title" = "Ваші інтереси";
+"home-feed-whats-driving-your-location-subtitle" = "Оновіть своє місцезнаходження в «Місцях», щоб бачити статті поблизу";
+"home-feed-whats-driving-your-location-title" = "Ваше місцеперебування";
 "home-for-you-card-position-accessibility-value" = "$1 із $2";
 "home-for-you-next-module-accessibility-action" = "Наступний модуль";
 "home-for-you-previous-module-accessibility-action" = "Попередній модуль";
@@ -981,6 +992,7 @@
 "languages-wikipedia" = "Мови Вікіпедії";
 "learn-about-editing" = "Дізнатися більше про редагування";
 "learn-more-title" = "Дізнатися більше";
+"loading-accessibility-label" = "Завантаження";
 "lockscreen-search-widget-description" = "Швидкий доступ до пошуку у Вікіпедії з екрана блокування.";
 "logged-out-continue-without-logging-in-button-title" = "Продовжити без входу";
 "logged-out-log-back-in-button-title" = "Назад до входу з обліковим записом";
@@ -1017,6 +1029,8 @@
 "nearby-distance-label-miles" = "$1 миль";
 "new-explore-feed-preferences-customize-explore-feed" = "Налаштуйте стрічку спільноти";
 "new-explore-feed-preferences-customize-explore-feed-footer-text" = "Якщо приховати тип карток, то він не відображатиметься у стрічці спільноти.";
+"new-for-you-modules-tip-message" = "«Випадкова стаття», «Ігри» та «Цікаві місця» доступні в розділі «Для вас».";
+"new-for-you-modules-tip-title" = "Нові модулі головної стрічки";
 "new-password-instructions" = "Ви увійшли до системи за допомогою тимчасового пароля. Аби завершити вхід, встановіть новий пароль тут.";
 "new-password-title" = "Встановіть свій пароль";
 "new-tab" = "Нова вкладка";
