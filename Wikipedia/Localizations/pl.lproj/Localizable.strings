@@ -13,6 +13,7 @@
 // Author: Gucio10
 // Author: InternerowyGołąb
 // Author: Jacenty359
+// Author: Jajko30
 // Author: JoeWalshWMF
 // Author: Krottyianock
 // Author: Macofe
@@ -384,6 +385,9 @@
 "diff-thanks-sent-already" = "Wysłano już podziękowanie za tę edycję";
 "diff-thanks-sent-cannot-unsend" = "Podziękowania nie mogą zostać anulowane";
 "dim-images" = "Przyciemnij obrazy";
+"discover-announcement-get-started" = "Rozpocznij";
+"discover-announcement-new-tag" = "Nowość";
+"discover-announcement-no-thanks" = "Nie, dziękuję";
 "discover-list-customize" = "Dostosuj funkcję „Odkrywaj”";
 "discover-list-title" = "Odkrywaj";
 "discover-settings-source-alert-never-mind" = "Anuluj";

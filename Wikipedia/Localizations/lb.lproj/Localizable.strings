@@ -190,6 +190,7 @@
 "article-revision-history" = "Versiounshistorique vum Artikel";
 "article-save-error-not-enough-space" = "Dir hutt net genuch op Ärem Apparat fir dësen Artikel ze späicheren";
 "article-share" = "Deelen";
+"article-tabs-button-accessibility-label" = "Artikel-Tabs";
 "article-tabs-open" = "Opmaachen";
 "article-tabs-open-background-tab" = "An engem Hannergrond-Tab opmaachen";
 "article-tabs-open-new-tab" = "An engem neien Tab opmaachen";
@@ -220,6 +221,7 @@
 "choose-editor-visual-title" = "Visuell änneren";
 "clear-title-accessibility-label" = "Eidel maachen";
 "clearing-cache-error" = "Feeler beim eidel Maache vum Cache.";
+"clearing-cache-in-progress" = "De Cache gëtt eidel gemaach.";
 "close-all-tabs" = "All Tabs zoumaachen";
 "close-all-tabs-confirmation-subtitle-with-value" = "Wëllt Dir {{PLURAL:$1|$1 Tab|$1 Tabs}} zoumaachen? Dës Aktioun kann net réckgängeg gemaach ginn.";
 "close-all-tabs-confirmation-title-with-value" = "{{PLURAL:$1|$1 Tab|$1 Tabs}} zoumaachen?";
@@ -436,7 +438,7 @@
 "editor-edit-source" = "Quelltext änneren";
 "editor-exit-confirmation-body" = "Sidd Dir sécher, datt Dir den Ännerungsmodus verloosse wëllt, ouni virdrun ze verëffentlechen?";
 "editor-exit-confirmation-message" = "Sidd Dir sécher, datt Dir dës Ännerung verwerfe wëllt?";
-"editor-find-clear-button-accessibility" = "Sichen eidelmaachen";
+"editor-find-clear-button-accessibility" = "Sich eidel maachen";
 "editor-find-close-button-accessibility" = "Sichen zoumaachen";
 "editor-find-current-match-info-zero-results-accessibility" = "Et goufe keng Iwwereneestëmmunge fonnt";
 "editor-find-next-button-accessibility" = "Nächst Sichresultat";
@@ -471,6 +473,7 @@
 "editor-replace-type-single-accessibility" = "Eenzel Instanz ersetzen";
 "editor-title" = "Editeur";
 "editor-toolbar-find-accessibility" = "Op der Säit sichen";
+"editor-toolbar-show-more-accessibility" = "Méi Formatéierungsoptioune weisen";
 "editor-wikitext-textview-accessibility" = "Wikitext-Editeur";
 "edits-last-month" = "Ännerungen de leschte Mount";
 "edits-this-month" = "Ännerungen dëse Mount";
@@ -616,7 +619,7 @@
 "field-username-placeholder" = "Benotzernumm aginn";
 "field-username-title" = "Benotzernumm";
 "filter-options-all" = "All";
-"find-clear-button-accessibility" = "Sichen eidelmaachen";
+"find-clear-button-accessibility" = "Sich eidel maachen";
 "find-infolabel-number-matches" = "$1 / $2";
 "find-next-button-accessibility" = "Nächst Sichresultat";
 "find-previous-button-accessibility" = "Viregt Sichresultat";
@@ -763,7 +766,7 @@
 "image-rec-tooltip-1-body" = "Liest Iech den Artikel duerch fir d'Theema ze verstoen.";
 "image-rec-tooltip-2-body" = "Inspizéiert d'Bild an déi dozougehéiereg Informatiounen.";
 "image-rec-tooltip-2-title" = "Inspizéieren";
-"image-rec-tooltip-3-body" = "Entscheet, ob d'Bild dem Lieser dobäi hëlleft d'Theema besser ze verstoen.";
+"image-rec-tooltip-3-body" = "Entscheet, ob d'Bild dem Lieser derbäi hëlleft d'Theema besser ze verstoen.";
 "image-rec-tooltip-3-title" = "Entscheeden";
 "image-rec-view-article" = "Artikel weisen";
 "image-recs-no-title" = "Nee";
@@ -1001,7 +1004,7 @@
 "places-empty-search-title" = "No Wikipedia-Artikele mat geographesche Plaze sichen";
 "places-enable-location-action-button-title" = "Standuert aktivéieren";
 "places-enable-location-description" = "Den Zougrëff op Äre Standuert ass just disponibel, wann d'App oder eng vun hire Funktiounen op Ärem Schierm visibel ass.";
-"places-enable-location-title" = "Entdeckt Artikelen aus Ärem Ëmfeld duerch d'Aschalte vun der Lokalisatioun";
+"places-enable-location-title" = "Entdeckt Artikelen aus Ärem Ëmfeld, andeems Dir de Standuertzougrëff aktivéiert";
 "places-filter-articles-action-sheet-title" = "Artikele filteren";
 "places-filter-button-title" = "Filteren";
 "places-filter-no-saved-places" = "Dir hutt keng gespäichert Plazen";
@@ -1181,7 +1184,7 @@
 "settings-clear-cache" = "Tëschegespäichert Date läschen";
 "settings-clear-cache-are-you-sure-message" = "D'Läsche vun tëschegespäicherten Donnéeën mécht ongeféier $1 Plaz fräi. Är gespäichert Säite ginn net geläscht.";
 "settings-clear-cache-are-you-sure-title" = "Tëschegespäichert Date läschen?";
-"settings-clear-cache-ok" = "Tëschespäicher eidelmaachen";
+"settings-clear-cache-ok" = "Cache eidel maachen";
 "settings-clear-donation-history" = "Donhistorique läschen";
 "settings-community-feed-title" = "Communautéit";
 "settings-donate" = "Spenden";
@@ -1247,6 +1250,7 @@
 "table-of-contents-subheading-label" = "Ënneriwwerschrëft $1";
 "tabs-close-tab" = "Tab zoumaachen";
 "tabs-empty-view-subtitle" = "Tippt op „+“, fir nei Tabs an dësem Beräich opzemaachen, oder haalt en Artikellink gedréckt, fir en an engem neien Tab opzemaachen.";
+"tabs-empty-view-title" = "Är Tabs ginn hei ugewisen";
 "tabs-hide-suggested-articles" = "Artikelvirschléi verstoppen";
 "tabs-main-page-description" = "Entdeckt Artikele vum Dag, déi neist Noriichten, interessant Fakten a wichteg Statistiken op der Haaptsäit vu Wikipedia.";
 "tabs-main-page-subtitle" = "Deeglech Highlighten op Wikipedia";

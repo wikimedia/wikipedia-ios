@@ -111,7 +111,7 @@
 "cancel" = "ယႃႉၶိုၼ်း";
 "cc-zero" = "လွင်ႈၶူင်သၢင်ႈၽုင်ႇ CC0";
 "clear-title-accessibility-label" = "ၽဵဝ်ႈလၢင်ႉ";
-"close-button-accessibility-label" = "ဢိုတ်း";
+"close-button-accessibility-label" = "ႁပ်း";
 "compass-direction" = "မိူဝ်ႈ $1 မူင်း";
 "continue-reading-empty-description" = "ပိုတ်ႇႁႃ ဝီႇၶီႇၽီးတီးယႃး တွၼ်ႈတႃႇလူ ပွင်ႇလိၵ်ႈထႅင်ႈ";
 "continue-reading-empty-title" = "ဢမ်ႇမီး ပွင်ႈလိၵ်ႈဢၼ်တိုၵ်ႉႁႃ တူၺ်းၵႂႃႇၼၼ်ႉ";
@@ -369,7 +369,7 @@
 "login-title" = "လွၵ်ႉဢိၼ်ႇၸူး ဢၶွင်ႉၸဝ်ႈၵဝ်ႇ";
 "main-menu-about" = "လွင်ႈဢႅပ်ႉ";
 "main-menu-account-login" = "လွၵ်ႉၶဝ်ႈ";
-"main-menu-account-logout" = "လွၵ်ႉဢွၵ်ႉ";
+"main-menu-account-logout" = "လွၵ်ႉဢွၵ်ႇ";
 "main-menu-account-logout-are-you-sure" = "ၸဝ်ႈၵဝ်ႇတေလွၵ်ႉဢွၵ်ႉၼႆ လပ်ႉလွင်းယဝ်ႉႁႃႉ?";
 "main-menu-account-title-logged-in" = "ၶဝ်ႈလွၵ်ႉဢိၼ်ႇဝႆႉၼင်ႇ $1";
 "main-menu-heading-legal" = "လွင်ႈႁူမ်ႇလူမ်ႈသုၼ်ႇတူဝ်လႄႈ ၶေႃႈမၼ်ႈၸႂ်";
@@ -585,7 +585,7 @@
 "sort-by-recently-added-action" = "ဢၼ်တိုၵ်ႉႁႃထႅမ်သႂ်ႇၵႂႃႇ";
 "sort-by-title-action" = "ႁူဝ်ၶေႃႈ";
 "table-of-contents-button-label" = "လမ်းၼႂ်း";
-"table-of-contents-close-accessibility-hint" = "ဢိုတ်း";
+"table-of-contents-close-accessibility-hint" = "ႁပ်း";
 "table-of-contents-close-accessibility-label" = "ႁပ်းလမ်းၼႂ်း";
 "table-of-contents-heading" = "ၼမ်းၼႂ်း";
 "talk-page-subscribe-to-topic" = "တိတ်းတၢမ်း";
