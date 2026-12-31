@@ -20,8 +20,10 @@ public struct WMFBasicServiceRequest: WMFServiceRequest {
     public let parameters: [String: Any]?
     public var contentType: ContentType?
     public var acceptType: AcceptType
+    /// Nil uses the default policy of the session. The policy applies to the cache on the device only.
+    public var cachePolicy: URLRequest.CachePolicy?
 
-    internal init(url: URL? = nil, method: WMFServiceRequestMethod, languageVariantCode: String? = nil, acceptLanguage: String? = nil, parameters: [String : Any]? = nil, contentType: ContentType? = nil, acceptType: AcceptType) {
+    internal init(url: URL? = nil, method: WMFServiceRequestMethod, languageVariantCode: String? = nil, acceptLanguage: String? = nil, parameters: [String : Any]? = nil, contentType: ContentType? = nil, acceptType: AcceptType, cachePolicy: URLRequest.CachePolicy? = nil) {
         self.url = url
         self.method = method
         self.languageVariantCode = languageVariantCode
@@ -29,5 +31,6 @@ public struct WMFBasicServiceRequest: WMFServiceRequest {
         self.parameters = parameters
         self.contentType = contentType
         self.acceptType = acceptType
+        self.cachePolicy = cachePolicy
     }
 }

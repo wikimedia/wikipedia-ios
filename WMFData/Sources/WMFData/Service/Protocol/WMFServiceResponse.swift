@@ -3,7 +3,8 @@ import Foundation
 /// A decoded response with the HTTP headers that came with it.
 public struct WMFServiceResponse<Value: Sendable>: Sendable {
     public let value: Value
-    private let headers: [String: String]
+    /// The header names are in lower case.
+    public let headers: [String: String]
 
     public init(value: Value, headers: [String: String] = [:]) {
         self.value = value

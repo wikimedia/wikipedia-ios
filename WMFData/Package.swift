@@ -17,7 +17,8 @@ let package = Package(
             targets: ["WMFDataTestSupport"])
     ],
     dependencies: [
-        .package(name: "WMFTestKitchen", path: "../WMFTestKitchen/")
+        .package(name: "WMFTestKitchen", path: "../WMFTestKitchen/"),
+        .package(name: "WMFTime", path: "../WMFTime/")
     ],
     targets: [
         // Targets are the basic building blocks of a package. A target can define a module or a test suite.
@@ -25,7 +26,8 @@ let package = Package(
         .target(
             name: "WMFData",
             dependencies: [
-                .product(name: "WMFTestKitchen", package: "WMFTestKitchen")
+                .product(name: "WMFTestKitchen", package: "WMFTestKitchen"),
+                .product(name: "WMFTime", package: "WMFTime")
             ],
             path: "Sources/WMFData",
             resources: [.process("Resources")]),
