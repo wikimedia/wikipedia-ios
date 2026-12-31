@@ -1,5 +1,6 @@
 import Foundation
 import WMFTestKitchen
+import WMFTime
 
 public struct WMFAppData {
     let appLanguages: [WMFLanguage]
@@ -90,6 +91,14 @@ public final class WMFDataEnvironment: ObservableObject, @unchecked Sendable {
     }
     private var _basicService: WMFService? = WMFBasicService()
 
+    /// Follows the server's time, for features that open on a date. It does not use the date and
+    /// time that are set on the device. Nothing is fetched until a caller asks it to synchronize.
+    public var serverClock: any ServerClock {
+        get { environmentLock.withLock { _serverClock } }
+        set { environmentLock.withLock { _serverClock = newValue } }
+    }
+    private var _serverClock: any ServerClock = SyncedServerClock(gateway: ServerTimeAdapter(networkGateway: WMFServiceServerTimeNetworkGateway(), config: WMFTimeConfig()))
+
     public var userAgentUtility: (() -> String)?
     public var appInstallIDUtility: (() -> String?)?
     public var acceptLanguageUtility: (() -> String)?
@@ -149,6 +158,7 @@ public final class WMFDataEnvironment: ObservableObject, @unchecked Sendable {
     fileprivate let appData: WMFAppData
     fileprivate let mediaWikiService: WMFService?
     fileprivate let basicService: WMFService?
+    fileprivate let serverClock: any ServerClock
     fileprivate let userAgentUtility: (() -> String)?
     fileprivate let appInstallIDUtility: (() -> String?)?
     fileprivate let acceptLanguageUtility: (() -> String)?
@@ -169,6 +179,7 @@ public final class WMFDataEnvironment: ObservableObject, @unchecked Sendable {
             appData: appData,
             mediaWikiService: mediaWikiService,
             basicService: basicService,
+            serverClock: serverClock,
             userAgentUtility: userAgentUtility,
             appInstallIDUtility: appInstallIDUtility,
             acceptLanguageUtility: acceptLanguageUtility,
@@ -187,6 +198,7 @@ public final class WMFDataEnvironment: ObservableObject, @unchecked Sendable {
         appData = snapshot.appData
         mediaWikiService = snapshot.mediaWikiService
         basicService = snapshot.basicService
+        serverClock = snapshot.serverClock
         userAgentUtility = snapshot.userAgentUtility
         appInstallIDUtility = snapshot.appInstallIDUtility
         acceptLanguageUtility = snapshot.acceptLanguageUtility

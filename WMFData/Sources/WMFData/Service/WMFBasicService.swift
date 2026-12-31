@@ -67,6 +67,9 @@ public final class WMFBasicService: WMFService {
         
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = request.method.rawValue
+        if let cachePolicy = basicRequest.cachePolicy {
+            urlRequest.cachePolicy = cachePolicy
+        }
         
         
         if let contentType = basicRequest.contentType {
@@ -178,6 +181,9 @@ public final class WMFBasicService: WMFService {
         
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = request.method.rawValue
+        if let cachePolicy = basicRequest.cachePolicy {
+            urlRequest.cachePolicy = cachePolicy
+        }
         urlRequest.populateCommonHeaders(request: basicRequest)
 
         let attemptedURLString = urlRequest.url?.absoluteString
